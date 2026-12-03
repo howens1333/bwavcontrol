@@ -489,7 +489,7 @@
 <link rel="stylesheet" href="theme.css">
 
 <style>
-/* System Control — refined dashboard layout */
+/* System Control — individual controls rebuilt with a single, predictable layout */
 body.system-page { width:100%; height:100dvh; min-height:0; overflow:hidden; background:var(--bg); }
 body.system-page .app {
   width:100%; max-width:1440px; height:100dvh; min-height:0; margin:0 auto;
@@ -499,10 +499,12 @@ body.system-page .bar { display:grid !important; grid-template-columns:1fr auto 
 body.system-page .home-mark { display:block; width:30px; height:30px; object-fit:contain; justify-self:start; }
 body.system-page .bar .page-title { justify-self:center; text-align:center; font-size:21px; }
 body.system-page .bar .clock { justify-self:end; margin:0; }
+
 body.system-page .controls {
   flex:1 1 auto !important; min-height:0; width:100%; padding:4px 0 0 !important;
   display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-template-rows:22px 82px 22px minmax(130px,1fr); gap:12px; align-content:stretch; overflow:hidden;
+  grid-template-rows:22px 82px 22px minmax(112px,1fr);
+  gap:12px; align-content:stretch; overflow:hidden;
 }
 body.system-page .controls::before {
   content:"SYSTEM POWER"; grid-column:1/-1; grid-row:1; align-self:center;
@@ -513,7 +515,6 @@ body.system-page .power {
   display:flex; align-items:center; justify-content:flex-start !important; gap:14px !important;
   border:1px solid var(--line) !important; border-radius:14px !important;
   background:var(--surface) !important; color:var(--text) !important; text-align:left !important;
-  transition:background .15s ease, border-color .15s ease, transform .1s ease;
 }
 body.system-page .power:active { background:var(--surface-2) !important; transform:scale(.99); }
 body.system-page .power .plate {
@@ -526,62 +527,94 @@ body.system-page .power .label { display:block; min-width:0; }
 body.system-page .power-name { display:block; font-size:20px !important; line-height:1.1; font-weight:650 !important; letter-spacing:-.02em; }
 body.system-page .power-desc { display:none !important; }
 body.system-page .power .state { font-size:12px !important; font-weight:600; margin-top:4px; color:var(--text-2); }
-body.system-page .power.startup, body.system-page .power.shutdown { grid-column:auto; }
-body.system-page .tiles {
-  grid-column:1/-1; grid-row:4; min-width:0; min-height:0; margin:0 !important; padding:0 !important;
-  display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:minmax(0,1fr);
-  gap:12px !important; position:relative;
+
+body.system-page .individual-controls {
+  grid-column:1/-1; grid-row:4; min-width:0; min-height:0;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;
 }
-body.system-page .tiles::before {
-  content:"INDIVIDUAL CONTROLS"; position:absolute; left:0; top:-34px;
-  color:var(--text-2); font-size:11px; font-weight:750; letter-spacing:.15em;
-}
-body.system-page .tile {
-  min-width:0; min-height:0; height:100% !important; padding:18px !important;
-  display:flex !important; flex-direction:column !important; align-items:stretch !important;
-  justify-content:flex-start !important; gap:14px !important;
+body.system-page .individual-control {
+  appearance:none; -webkit-appearance:none; position:relative;
+  width:100%; min-width:0; min-height:0; height:100%;
+  padding:16px !important; margin:0;
+  display:grid !important; grid-template-columns:38px minmax(0,1fr) auto;
+  grid-template-rows:minmax(0,1fr); align-items:center; column-gap:12px;
   border:1px solid var(--line) !important; border-radius:16px !important;
-  background:var(--surface) !important; color:var(--text) !important; text-align:left !important;
-  transition:background .15s ease, border-color .15s ease, transform .1s ease;
+  background:var(--surface) !important; color:var(--text) !important;
+  text-align:left !important; overflow:hidden;
+  transition:background .15s ease, transform .1s ease;
 }
-body.system-page .tile:active { background:var(--surface-2) !important; transform:scale(.99); }
-body.system-page .tile-icon { width:38px; height:38px; flex:none; display:grid; place-items:center; border-radius:11px; background:#2b3542; color:#b5c9e4; }
-body.system-page .tile-icon .ico { width:21px; height:21px; }
-body.system-page .tile-copy { display:flex; min-width:0; flex:1; flex-direction:column; align-items:flex-start; gap:5px; }
-body.system-page .tile .label { display:block; color:var(--text) !important; font-size:17px !important; line-height:1.2; font-weight:650 !important; overflow-wrap:anywhere; }
-body.system-page .tile .device-note { display:block; color:var(--text-3); font-size:10px; line-height:1.2; font-weight:750; letter-spacing:.12em; }
-body.system-page .tile .state { display:block; min-height:0; margin-top:auto; font-size:12px !important; line-height:1.25; color:var(--text-2) !important; }
-body.system-page .tile .state:empty { display:none; }
-body.system-page .tile .tile-action { margin-top:auto; padding-top:10px; border-top:1px solid var(--line); color:var(--text-2); font-size:12px; font-weight:600; }
-body.system-page .tile .switch {
-  position:absolute; top:18px; right:18px; margin:0; width:44px; height:26px;
-  background:#3b424c; border-radius:99px;
+body.system-page .individual-control:active { background:var(--surface-2) !important; transform:scale(.99); }
+body.system-page .individual-control .control-icon {
+  grid-column:1; grid-row:1; width:38px; height:38px; min-width:38px;
+  display:grid; place-items:center; border-radius:11px;
+  background:#2b3542; color:#b5c9e4;
 }
-body.system-page .toggle-tile { position:relative; }
-body.system-page .tile .switch .knob { top:3px; left:3px; width:20px; height:20px; background:#e8edf4; }
-body.system-page .tile[aria-checked="true"] .switch { background:#8eadd6; }
-body.system-page .tile[aria-checked="true"] .switch .knob { transform:translateX(18px); background:#17202a; }
+body.system-page .individual-control .control-icon .ico { width:21px; height:21px; }
+body.system-page .individual-control .control-copy {
+  grid-column:2; grid-row:1; min-width:0; width:100%;
+  display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:5px;
+}
+body.system-page .individual-control .control-name {
+  display:block; width:100%; min-width:0; color:var(--text);
+  font-size:16px; line-height:1.2; font-weight:650;
+  white-space:normal; overflow-wrap:break-word;
+}
+body.system-page .individual-control .device-note {
+  display:block; color:var(--text-3); font-size:10px; line-height:1.2;
+  font-weight:750; letter-spacing:.1em;
+}
+body.system-page .individual-control .state {
+  display:none; margin:2px 0 0; color:var(--text-2);
+  font-size:11px !important; line-height:1.2; font-weight:600;
+}
+body.system-page .individual-control[data-state] .state { display:block; }
+body.system-page .individual-control[data-state] .control-name { display:block; }
+body.system-page .individual-control .control-action {
+  grid-column:3; grid-row:1; align-self:center; justify-self:end;
+  max-width:78px; color:var(--text-2); font-size:11px; line-height:1.2;
+  font-weight:650; text-align:right;
+}
+body.system-page .individual-control .switch {
+  grid-column:3; grid-row:1; position:relative; top:auto; right:auto;
+  justify-self:end; align-self:center; flex:none; margin:0;
+  width:44px; height:26px; border-radius:99px; background:#3b424c;
+}
+body.system-page .individual-control .switch .knob {
+  position:absolute; top:3px; left:3px; width:20px; height:20px;
+  border-radius:50%; background:#e8edf4; transition:transform .18s ease;
+}
+body.system-page .individual-control[aria-checked="true"] .switch { background:#8eadd6; }
+body.system-page .individual-control[aria-checked="true"] .switch .knob {
+  transform:translateX(18px); background:#17202a;
+}
 body.system-page .drawer { display:none !important; }
-body.system-page .bottom-nav { position:fixed !important; z-index:100; left:0 !important; right:0 !important; bottom:0 !important; transform:none !important; width:100% !important; max-width:none !important; box-sizing:border-box; padding:8px 38px max(8px,env(safe-area-inset-bottom)) !important; }
+body.system-page .bottom-nav {
+  position:fixed !important; z-index:100; left:0 !important; right:0 !important;
+  bottom:0 !important; transform:none !important; width:100% !important;
+  max-width:none !important; box-sizing:border-box;
+  padding:8px 38px max(8px,env(safe-area-inset-bottom)) !important;
+}
 body.system-page .scrim { z-index:200; }
 body.system-page .dialog { border-radius:20px; background:var(--surface); }
 body.system-page .dlg-btn { border-radius:13px; }
 body.system-page .dlg-btn.cancel { background:var(--surface-2); }
 body.system-page .toast { z-index:220; }
+
 @media (orientation:landscape) and (min-width:800px) and (max-height:620px) {
   body.system-page .app { padding:8px 30px 76px; gap:9px; }
   body.system-page .bar { min-height:40px; flex-basis:40px; }
   body.system-page .home-mark { width:26px; height:26px; }
-  body.system-page .controls { grid-template-rows:18px 70px 18px minmax(112px,1fr); gap:9px; }
+  body.system-page .controls { grid-template-rows:18px 70px 18px minmax(104px,1fr); gap:9px; }
   body.system-page .power { height:70px; padding:10px 14px !important; gap:11px !important; }
   body.system-page .power .plate { width:38px; height:38px; }
   body.system-page .power-name { font-size:18px !important; }
-  body.system-page .tiles { gap:9px !important; }
-  body.system-page .tiles::before { top:-27px; }
-  body.system-page .tile { padding:12px !important; gap:9px !important; }
-  body.system-page .tile-icon { width:32px; height:32px; }
-  body.system-page .tile .label { font-size:14px !important; }
-  body.system-page .tile .switch { top:12px; right:12px; }
+  body.system-page .individual-controls { gap:9px; }
+  body.system-page .individual-control { padding:12px !important; column-gap:9px; }
+  body.system-page .individual-control .control-icon { width:32px; height:32px; min-width:32px; }
+  body.system-page .individual-control .control-name { font-size:14px; }
+  body.system-page .individual-control .switch { width:40px; height:24px; }
+  body.system-page .individual-control .switch .knob { width:18px; height:18px; }
+  body.system-page .individual-control[aria-checked="true"] .switch .knob { transform:translateX(16px); }
   body.system-page .bottom-nav { padding-top:6px !important; padding-bottom:6px !important; }
   body.system-page .bottom-nav a { min-height:40px !important; }
 }
@@ -590,26 +623,23 @@ body.system-page .toast { z-index:220; }
   body.system-page .app { height:auto; min-height:100dvh; padding:12px 16px 86px; overflow:visible; }
   body.system-page .bar { flex:0 0 48px; }
   body.system-page .home-mark { width:26px; height:26px; }
-  body.system-page .controls { flex:none !important; grid-template-columns:1fr 1fr; grid-template-rows:22px 78px 22px auto; overflow:visible; }
+  body.system-page .controls {
+    flex:none !important; grid-template-columns:1fr 1fr;
+    grid-template-rows:22px 78px 22px auto; overflow:visible;
+  }
   body.system-page .power { height:78px; padding:10px 12px !important; gap:9px !important; }
   body.system-page .power .plate { width:36px; height:36px; }
   body.system-page .power-name { font-size:17px !important; }
-  body.system-page .tiles { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:minmax(130px,auto); }
-  body.system-page .tile { min-height:130px; padding:12px !important; }
-  body.system-page .tile .label { font-size:14px !important; }
-  body.system-page .tile .switch { top:12px; right:12px; }
+  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:minmax(88px,auto); }
+  body.system-page .individual-control { min-height:88px; height:auto; }
 }
 @media (max-width:560px) {
-  body.system-page .app { padding-left:16px; padding-right:16px; }
-  body.system-page .controls { grid-template-columns:1fr; grid-template-rows:22px repeat(2,72px) 22px auto; }
+  body.system-page .controls {
+    grid-template-columns:1fr; grid-template-rows:22px repeat(2,72px) 22px auto;
+  }
   body.system-page .power { grid-column:1 !important; grid-row:auto; height:72px; }
-  body.system-page .tiles { grid-template-columns:1fr; grid-template-rows:none; }
-  body.system-page .tile { min-height:90px; height:auto !important; display:grid !important; grid-template-columns:36px 1fr auto; grid-template-rows:auto auto; align-items:center !important; gap:5px 12px !important; }
-  body.system-page .tile-icon { grid-column:1; grid-row:1/3; }
-  body.system-page .tile-copy { grid-column:2; grid-row:1/3; }
-  body.system-page .tile .label { font-size:15px !important; }
-  body.system-page .tile .switch { position:static; grid-column:3; grid-row:1/3; align-self:center; }
-  body.system-page .tile .tile-action { grid-column:2; margin:0; padding-top:6px; }
+  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:minmax(84px,auto); }
+  body.system-page .individual-control { min-height:84px; }
 }
 @media (prefers-reduced-motion:reduce) { body.system-page * { transition:none !important; } }
 </style>
@@ -661,31 +691,31 @@ body.system-page .toast { z-index:220; }
       </span>
     </button>
 
-    <div class="tiles">
-      <button class="tile command-tile" type="button" data-action="av">
-        <span class="tile-icon"><svg class="ico"><use href="#i-bulb"/></svg></span>
-        <span class="tile-copy">
-          <span class="label tile-name">Main Rack Power</span>
+    <div class="individual-controls" aria-label="Individual controls">
+      <button class="individual-control" type="button" data-action="av">
+        <span class="control-icon"><svg class="ico"><use href="#i-bulb"/></svg></span>
+        <span class="control-copy">
+          <span class="control-name">Main Rack Power</span>
           <span class="device-note">ATLAS 191</span>
           <span class="state" aria-live="polite"></span>
         </span>
-        <span class="tile-action">Send command</span>
+        <span class="control-action">Send command</span>
       </button>
 
-      <button class="tile toggle-tile" type="button" role="switch" aria-checked="false" data-action="lighting">
-        <span class="tile-icon"><svg class="ico"><use href="#i-audio"/></svg></span>
-        <span class="tile-copy">
-          <span class="label tile-name">Lighting Relay Power</span>
+      <button class="individual-control" type="button" role="switch" aria-checked="false" data-action="lighting">
+        <span class="control-icon"><svg class="ico"><use href="#i-audio"/></svg></span>
+        <span class="control-copy">
+          <span class="control-name">Lighting Relay Power</span>
           <span class="device-note">VISTA</span>
           <span class="state" aria-live="polite"></span>
         </span>
         <span class="switch" aria-hidden="true"><span class="knob"></span></span>
       </button>
 
-      <button class="tile toggle-tile" type="button" role="switch" aria-checked="false" data-action="screens">
-        <span class="tile-icon"><svg class="ico"><use href="#i-screen"/></svg></span>
-        <span class="tile-copy">
-          <span class="label tile-name">Screens Power</span>
+      <button class="individual-control" type="button" role="switch" aria-checked="false" data-action="screens">
+        <span class="control-icon"><svg class="ico"><use href="#i-screen"/></svg></span>
+        <span class="control-copy">
+          <span class="control-name">Screens Power</span>
           <span class="device-note">IR TRANSMITTER</span>
           <span class="state" aria-live="polite"></span>
         </span>
