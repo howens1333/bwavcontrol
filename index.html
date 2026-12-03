@@ -306,6 +306,7 @@
       const data = await response.json();
       announcements = Array.isArray(data.announcements) ? data.announcements : [];
       renderAnnouncements();
+      if ($("announcement-modal").classList.contains("open")) renderAnnouncementRecords();
       return true;
     } catch (error) {
       $("announcements-list").textContent = "Announcements unavailable";
