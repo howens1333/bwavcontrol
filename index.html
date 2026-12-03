@@ -214,18 +214,6 @@
 <link rel="stylesheet" href="theme.css">
 <style>
   /* Match the shared header and navigation sizing used by the other pages. */
-  .home-page .bar {
-    min-height: 54px;
-    flex: 0 0 54px;
-  }
-  .home-page .clock-time {
-    font-size: 18px;
-    font-weight: 600;
-  }
-  .home-page .clock-date {
-    margin-top: 4px;
-    font-size: 11px;
-  }
   .home-page .bottom-nav {
     padding: 9px 38px max(10px, env(safe-area-inset-bottom)) !important;
     gap: 8px !important;
@@ -239,9 +227,6 @@
     font-weight: 560 !important;
   }
   @media (max-width: 700px) {
-    .home-page .bar { min-height: 50px; flex-basis: 50px; }
-    .home-page .clock-time { font-size: 18px; }
-    .home-page .clock-date { display: none; }
     .home-page .bottom-nav {
       gap: 3px !important;
       padding: 8px 10px max(10px, env(safe-area-inset-bottom)) !important;
