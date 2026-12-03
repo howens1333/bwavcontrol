@@ -2,240 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Home</title>
-<style>
-  :root {
-    --bg: #0d0f12;
-    --surface: #15181d;
-    --raised: #1e2228;
-    --line: rgba(255,255,255,.09);
-    --text: #f1f3f6;
-    --text-2: #a8b0bb;
-    --accent: #5b9bff;
-    --accent-soft: rgba(91,155,255,.14);
-  }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  html, body {
-    height: 100%;
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 17px/1.35 Roboto, -apple-system, "Segoe UI", system-ui, sans-serif;
-  }
-
-  body {
-    overflow: hidden;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  button {
-    font: inherit;
-    color: inherit;
-    border: 0;
-    margin: 0;
-    background: none;
-    touch-action: manipulation;
-  }
-
-  :focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
-  }
-
-  .app {
-    height: 100dvh;
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: max(24px, env(safe-area-inset-top)) 36px max(28px, env(safe-area-inset-bottom));
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* ---------- header ---------- */
-
-
-
-
-
-
-  /* ---------- selector (portrait first) ---------- */
-
-  .main {
-    flex: 1;
-    min-height: 0;
-    padding-top: 40px;
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: clamp(36px, 6vw, 52px);
-    line-height: 1.05;
-    font-weight: 650;
-    letter-spacing: -.03em;
-  }
-
-  .intro p {
-    margin: 12px 0 0;
-    color: var(--text-2);
-    font-size: 20px;
-  }
-
-  .cards {
-    flex: 1;
-    min-height: 0;
-    max-height: 820px;
-    display: grid;
-    grid-template-rows: repeat(5, minmax(100px, 1fr));
-    gap: 16px;
-  }
-
-  .card {
-    position: relative;
-    padding: 26px 28px;
-    border: 1px solid var(--line);
-    border-radius: 28px;
-    background: var(--surface);
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    text-align: left;
-    cursor: pointer;
-    transition: transform .12s ease, background .12s ease, border-color .12s ease;
-  }
-
-  .card:not(:disabled):active {
-    transform: scale(.985);
-    background: var(--raised);
-    border-color: rgba(91,155,255,.55);
-  }
-
-  .card:disabled {
-    cursor: default;
-    background: transparent;
-    border-style: dashed;
-  }
-
-  .icon {
-    width: 76px;
-    height: 76px;
-    flex: none;
-    border-radius: 23px;
-    display: grid;
-    place-items: center;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .card:disabled .icon {
-    background: rgba(255,255,255,.05);
-    color: var(--text-2);
-  }
-
-  .icon svg {
-    width: 38px;
-    height: 38px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .title {
-    font-size: 30px;
-    line-height: 1.1;
-    font-weight: 650;
-    letter-spacing: -.02em;
-  }
-
-  .subtitle {
-    margin-top: 8px;
-    color: var(--text-2);
-    font-size: 18px;
-  }
-
-  .card:disabled .title {
-    color: var(--text-2);
-  }
-
-  .soon {
-    margin-left: auto;
-    padding: 7px 14px;
-    border-radius: 999px;
-    background: rgba(255,255,255,.07);
-    color: var(--text-2);
-    font-size: 15px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  @media (max-height: 640px) {
-    .main { padding-top: 16px; gap: 18px; }
-    .cards { grid-template-rows: repeat(5, minmax(72px, 1fr)); }
-    .icon { width: 60px; height: 60px; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
-  }
-
-
-  /* TSW-1060: retain the familiar stacked launcher, sized for landscape. */
-  @media (orientation: landscape) and (min-width: 800px) {
-    .main { padding-top: 24px; gap: 0; flex-direction: column; align-items: stretch; }
-    .cards { flex: 1; max-height: 480px; width: min(100%, 900px); margin: auto; grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(88px, 1fr)); gap: 12px; }
-    .card { min-height: 0; padding: 14px 22px; gap: 18px; border-radius: 22px; }
-    .icon { width: 58px; height: 58px; border-radius: 18px; }
-    .icon svg { width: 30px; height: 30px; }
-    .title { font-size: 23px; }
-    .subtitle { margin-top: 5px; font-size: 14px; }
-    .soon { padding: 5px 9px; font-size: 12px; }
-  }
-
-  /* Avoid sticky browser tap/focus highlights on the touchscreen. */
-  button, a { -webkit-tap-highlight-color: transparent !important; }
-  button:focus, button:focus-visible, a:focus, a:focus-visible { outline: none !important; box-shadow: none; }
-</style>
+<title>Home · Crosspoint AV</title>
 <link rel="stylesheet" href="theme.css">
-<style>
-  /* Match the shared header and navigation sizing used by the other pages. */
-  .home-page .bottom-nav {
-    padding: 9px 38px max(10px, env(safe-area-inset-bottom)) !important;
-    gap: 8px !important;
-    background: rgba(24,26,30,.97) !important;
-    border-top: 1px solid rgba(255,255,255,.07) !important;
-  }
-  .home-page .bottom-nav a {
-    min-height: 48px !important;
-    border-radius: 8px !important;
-    font-size: 14px !important;
-    font-weight: 560 !important;
-  }
-  @media (max-width: 700px) {
-    .home-page .bottom-nav {
-      gap: 3px !important;
-      padding: 8px 10px max(10px, env(safe-area-inset-bottom)) !important;
-    }
-    .home-page .bottom-nav a {
-      min-height: 44px !important;
-      padding: 0 3px;
-      font-size: 12px !important;
-    }
-  }
-</style>
 </head>
 <body class="home-page">
 <div class="app">
@@ -247,49 +19,73 @@
     </div>
   </header>
 
-  <main class="main">
-    <div class="cards">
-      <button class="card" type="button" data-page="services.html">
-        <div class="icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3v8"></path>
-            <path d="M6.3 6.8a8 8 0 1 0 11.4 0"></path>
-          </svg>
+  <main class="home-main">
+    <section class="welcome-panel" aria-label="Welcome to Crosspoint">
+      <img class="welcome-photo" src="assets/75ceb113-dfca-465c-a3cb-c6dcb6f1d121.webp" alt="">
+      <div class="welcome-shade"></div>
+      <div class="welcome-content">
+        <img class="welcome-logo" src="assets/cp-logo-no-tag-reverse-xsm.png" alt="Crosspoint">
+        <div class="welcome-copy">
+          <div class="eyebrow">PRODUCTION</div>
+          <div class="welcome-title">Welcome to<br>Crosspoint.</div>
+          <p>Your production overview.</p>
         </div>
-        <div>
-          <div class="title">System Control</div>
-          <div class="subtitle">Power and equipment controls</div>
+      </div>
+      <div class="countdown" aria-live="off">
+        <div class="countdown-copy">
+          <span class="eyebrow">NEXT SERVICE</span>
+          <strong id="countdown-service">Checking schedule…</strong>
+          <span class="countdown-date" id="countdown-date"></span>
         </div>
-      </button>
-      <button class="card" type="button" data-page="plan.html">
-        <div class="icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 18V6l10-2v12"></path>
-            <circle cx="6.5" cy="18" r="2.5"></circle>
-            <circle cx="16.5" cy="16" r="2.5"></circle>
-          </svg>
-        </div>
-        <div>
-          <div class="title">Today's Plan</div>
-          <div class="subtitle">Songs, team, mics and pads</div>
-        </div>
-      </button>
-      <button class="card" type="button" data-page="companion.html">
-        <div class="icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
-            <path d="M7 8h4M7 12h2M14 8h3M14 12h3M7 16h10"></path>
-          </svg>
-        </div>
-        <div>
-          <div class="title">Companion</div>
-          <div class="subtitle">Open the full Companion emulator</div>
-        </div>
-      </button>
+        <div class="countdown-time" id="countdown-time">--:--:--</div>
+      </div>
+    </section>
 
-    </div>
+    <section class="today-panel" aria-labelledby="today-heading">
+      <div class="today-heading">
+        <div>
+          <div class="eyebrow">PLANNING CENTER</div>
+          <h2 id="today-heading">Today at a Glance</h2>
+          <p id="today-date">Loading this Sunday's plan…</p>
+        </div>
+        <button class="today-refresh" id="today-refresh" type="button" aria-label="Refresh Planning Center data" title="Refresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        </button>
+      </div>
+
+      <div class="today-content">
+        <section class="songs-section" aria-labelledby="songs-heading">
+          <div class="section-heading">
+            <h3 id="songs-heading">Songs</h3>
+            <span id="song-count"></span>
+          </div>
+          <ol class="song-list" id="song-list">
+            <li class="list-message">Loading songs…</li>
+          </ol>
+        </section>
+
+        <div class="leaders-section">
+          <div class="section-heading"><h3>Team Leaders</h3></div>
+          <div class="leader-grid">
+            <div class="leader">
+              <span class="leader-role">PRODUCER</span>
+              <strong id="producer-name">—</strong>
+            </div>
+            <div class="leader">
+              <span class="leader-role">WORSHIP LEADER</span>
+              <strong id="worship-leader-name">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="today-footer">
+        <span id="pco-status">Connected to Planning Center</span>
+        <a href="plan.html">View full plan <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
   </main>
 </div>
+
 <nav class="bottom-nav" aria-label="Main navigation">
   <a href="index.html" data-nav="home">Home</a>
   <a href="services.html" data-nav="control">Control</a>
@@ -297,16 +93,140 @@
   <a href="companion.html" data-nav="companion">Companion</a>
 </nav>
 
-
 <script src="ui.js"></script>
 <script>
+(() => {
+  const $ = id => document.getElementById(id);
   AV.initHeader();
 
-  document.querySelectorAll(".card[data-page]").forEach(card => {
-    card.addEventListener("click", () => {
-      window.location.href = card.dataset.page;
+  let serviceStartsAt = null;
+  let refreshTimer = null;
+
+  const formatDate = value => {
+    if (!value) return "";
+    const date = new Date(value + (value.length === 10 ? "T12:00:00" : ""));
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString([], {
+      weekday: "long", month: "long", day: "numeric"
     });
-  });
+  };
+
+  function renderSongs(songs) {
+    const list = $("song-list");
+    list.replaceChildren();
+    const usable = (songs || []).filter(song => song && song.name);
+    $("song-count").textContent = usable.length ? String(usable.length) : "";
+    if (!usable.length) {
+      const empty = document.createElement("li");
+      empty.className = "list-message";
+      empty.textContent = "No songs have been added to the plan yet.";
+      list.append(empty);
+      return;
+    }
+    usable.forEach((song, index) => {
+      const item = document.createElement("li");
+      item.className = "song-item";
+      const number = document.createElement("span");
+      number.className = "song-number";
+      number.textContent = String(index + 1).padStart(2, "0");
+      const name = document.createElement("span");
+      name.className = "song-name";
+      name.textContent = song.name;
+      item.append(number, name);
+      list.append(item);
+    });
+  }
+
+  function renderLeader(people, matcher, targetId) {
+    const person = (people || []).find(p =>
+      matcher.test(String(p.role || "")) &&
+      String(p.status || "").toLowerCase().charAt(0) !== "d"
+    );
+    $(targetId).textContent = person ? person.name : "Not assigned";
+    $(targetId).classList.toggle("unassigned", !person);
+  }
+
+  function updateCountdown() {
+    const label = $("countdown-time");
+    if (!serviceStartsAt) {
+      label.textContent = "--:--:--";
+      return;
+    }
+    const now = Date.now();
+    const remaining = serviceStartsAt.getTime() - now;
+    if (remaining <= 0) {
+      label.textContent = "Started";
+      $("countdown-service").textContent = "Service is underway";
+      return;
+    }
+    const totalSeconds = Math.floor(remaining / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    label.textContent = days > 0
+      ? days + "d " + String(hours).padStart(2, "0") + "h"
+      : String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+  }
+
+  async function loadToday(force = false) {
+    const button = $("today-refresh");
+    button.disabled = true;
+    button.classList.add("loading");
+    try {
+      const response = await fetch("/api/pco/sunday" + (force ? "?fresh=1" : ""), { cache: "no-store" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+
+      $("today-date").textContent = data.date ? formatDate(data.date) : (data.planTitle || "Upcoming service");
+      renderSongs(data.songs || []);
+      renderLeader(data.team, /producer/i, "producer-name");
+      renderLeader(data.team, /worship\s*leader/i, "worship-leader-name");
+
+      const future = (data.times || [])
+        .filter(t => t.startsAt && new Date(t.startsAt).getTime() > Date.now())
+        .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+      const next = future[0];
+      if (next) {
+        serviceStartsAt = new Date(next.startsAt);
+        $("countdown-service").textContent = next.name || "Upcoming service";
+        $("countdown-date").textContent = serviceStartsAt.toLocaleDateString([], {
+          weekday: "short", month: "short", day: "numeric"
+        }) + " · " + serviceStartsAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      } else if ((data.times || []).length) {
+        serviceStartsAt = null;
+        $("countdown-service").textContent = "All services have started";
+        $("countdown-date").textContent = data.date ? formatDate(data.date) : "";
+        $("countdown-time").textContent = "Started";
+      } else {
+        serviceStartsAt = null;
+        $("countdown-service").textContent = "Service time unavailable";
+        $("countdown-date").textContent = "";
+        $("countdown-time").textContent = "—";
+      }
+      $("pco-status").textContent = "Updated from Planning Center";
+      updateCountdown();
+    } catch (error) {
+      $("pco-status").textContent = "Planning Center unavailable";
+      if (!$("song-list").children.length || $("song-list").textContent.includes("Loading")) {
+        $("song-list").innerHTML = '<li class="list-message">Could not load the service plan.</li>';
+      }
+      $("today-date").textContent = "Unable to load this Sunday's plan";
+      $("countdown-service").textContent = "Schedule unavailable";
+      $("countdown-date").textContent = "";
+      $("countdown-time").textContent = "—";
+      $("producer-name").textContent = "—";
+      $("worship-leader-name").textContent = "—";
+    } finally {
+      button.disabled = false;
+      button.classList.remove("loading");
+    }
+  }
+
+  $("today-refresh").addEventListener("click", () => loadToday(true));
+  loadToday();
+  refreshTimer = setInterval(() => loadToday(false), 5 * 60 * 1000);
+  setInterval(updateCountdown, 1000);
+})();
 </script>
 <script>document.querySelector('.bottom-nav [data-nav="home"]')?.setAttribute("aria-current","page");</script>
 </body>
