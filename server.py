@@ -1,56 +1,16 @@
 #!/usr/bin/env python3
 """
-Crosspoint AV controller: serves the tablet pages and the Planning Center
-endpoints (/api/pco/sunday for the Services page, /api/pco/plan for Plan Tools).
+Crosspoint AV controller.
 
-Start it with your Planning Center credentials in the environment:
-
-    export PCO_CLIENT_ID="..."
-    export PCO_PAT="..."
-    python3 server.py
-
-ProPresenter monitor (monitor.html)
------------------------------------
-Browsers cannot play NDI, so this server runs one ffmpeg process that
-receives the NDI feed and turns it into JPEG frames. Every tablet then asks
-this server for the newest frame. It needs an ffmpeg build with NDI support
-(libndi_newtek) and the NDI runtime installed. Also set:
-
-    export NDI_SOURCE="MACHINE-NAME (ProPresenter)"
-
-To list the NDI sources ffmpeg can see, run:
-
-    ffmpeg -f libndi_newtek -find_sources 1 -i dummy
-
-Optional: NDI_FFMPEG (path to ffmpeg), NDI_FPS (default 12), NDI_WIDTH
-(default 960), NDI_QUALITY (JPEG 2-31, lower is sharper, default 5),
-NDI_STALL (seconds without a frame before restarting, default 8), or
-NDI_CMD to replace the whole command (it must write JPEG frames to stdout).
-
-PTZOptics camera preview (also monitor.html)
---------------------------------------------
-The camera's RTSP stream goes through the same kind of bridge. This needs
-a normal ffmpeg, no NDI support. By default it reads stream 2 (the lighter
-SD stream) from 192.168.100.81:
-
-    export CAMERA_URL="rtsp://192.168.100.81:554/2"     # /1 is the HD stream
-
-If the camera has a password set, use rtsp://user:password@192.168.100.81:554/2.
-Set CAMERA_URL="" to turn the camera off. Optional: CAMERA_FPS (default 10),
-CAMERA_WIDTH (default 960), or CAMERA_CMD to replace the whole command.
-NDI_STALL and NDI_QUALITY apply to both video sources.
+Serves the application, Planning Center API endpoints, and the Companion
+reverse proxy. Video monitoring/NDI/camera streaming has been removed.
 """
-
-import atexit
 import base64
 import json
 import os
-import re
-import shlex
 import socket
 import select
 import http.client
-import subprocess
 import sys
 import threading
 import time
@@ -82,24 +42,6 @@ PCO_BASE = "https://api.planningcenteronline.com/services/v2"
 
 # BW Worship Services
 PCO_SERVICE_TYPE_ID = "651167"
-
-# ProPresenter NDI monitor (see the docstring at the top)
-NDI_SOURCE = os.environ.get(
-    "NDI_SOURCE",
-    "VIDEO-MAC.LOCAL (Video Mac - NDI 1)"
-)
-NDI_FFMPEG = os.environ.get("NDI_FFMPEG", "/usr/local/bin/ffmpeg")
-NDI_FPS = os.environ.get("NDI_FPS", "12")
-NDI_WIDTH = os.environ.get("NDI_WIDTH", "960")
-NDI_QUALITY = os.environ.get("NDI_QUALITY", "5")
-NDI_CMD = os.environ.get("NDI_CMD", "")
-CAMERA_URL = os.environ.get("CAMERA_URL", "rtsp://192.168.100.81:554/2")
-CAMERA_FPS = os.environ.get("CAMERA_FPS", "10")
-CAMERA_WIDTH = os.environ.get("CAMERA_WIDTH", "960")
-CAMERA_CMD = os.environ.get("CAMERA_CMD", "")
-NDI_STALL = float(os.environ.get("NDI_STALL", "8"))   # no frames this long -> restart
-NDI_IDLE_STOP = 30   # seconds with no viewers before the bridge stops
-NDI_STALE_AGE = 4    # a frame older than this is never shown as live
 
 # Planning Center is only asked once per this many seconds, however
 # many tablets are open. If it fails, the last good answer is reused.
@@ -577,291 +519,6 @@ def cached_plan_data(force=False):
 
 
 # ============================================================
-# NDI BRIDGE
-# ============================================================
-
-def clean_log(text):
-    """Hide any user:password@ that ffmpeg echoes back from a camera URL."""
-    return re.sub(r"://[^/@\s]*@", "://***@", text)
-
-
-class FrameBridge:
-    """
-    Runs one ffmpeg process that receives a video source (NDI or RTSP) and
-    writes JPEG frames, keeps the newest frame in memory, and hands it to
-    any number of viewers.
-
-    - One connection to the source no matter how many tablets are watching.
-    - Starts when someone asks for a frame, stops after NDI_IDLE_STOP
-      seconds with no viewers, so it costs nothing when nobody is looking.
-    - If frames stop arriving, the process is killed and restarted.
-    """
-
-    def __init__(self, name, build_command):
-        self.name = name
-        self.build_command = build_command
-        self.cond = threading.Condition()
-        self.proc = None
-        self.frame = None
-        self.seq = 0
-        self.frame_at = 0.0
-        self.started_at = 0.0
-        self.last_request = 0.0
-        self.state = "idle"
-        self.error = ""
-        self.fail_count = 0
-        self.next_start = 0.0
-
-        atexit.register(self._stop_proc)
-        threading.Thread(target=self._supervise, daemon=True).start()
-
-    # ---- configuration ---------------------------------------
-
-    def command(self):
-        return self.build_command()
-
-    # ---- supervisor ------------------------------------------
-
-    def _supervise(self):
-        while True:
-            time.sleep(0.5)
-            try:
-                self._tick()
-            except Exception as exc:
-                print(f"[{self.name}] supervisor error:", repr(exc))
-
-    def _tick(self):
-        now = time.time()
-        cmd = self.command()
-
-        if cmd is None:
-            self.state = "not-configured"
-            return
-
-        wanted = (now - self.last_request) < NDI_IDLE_STOP
-        proc = self.proc
-
-        if proc is not None:
-            if proc.poll() is not None:
-                self.proc = None
-                self._clear_frame()
-                self.state = "stopped"
-                self.fail_count += 1
-                self.next_start = now + min(10, 1 + self.fail_count)
-                return
-
-            if not wanted:
-                self._stop_proc()
-                self.state = "idle"
-                return
-
-            if now - max(self.frame_at, self.started_at) > NDI_STALL:
-                print(f"[{self.name}] no frames for {NDI_STALL:g}s, restarting")
-                self._stop_proc()
-                self.state = "stalled"
-                self.fail_count += 1
-                self.next_start = now + 1
-            return
-
-        if wanted and now >= self.next_start:
-            self._start(cmd)
-
-    def _start(self, cmd):
-        try:
-            env = os.environ.copy()
-            env["DYLD_LIBRARY_PATH"] = "/Library/NDI SDK for Apple/lib/macOS"
-
-            proc = subprocess.Popen(
-                cmd,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                bufsize=0,
-                env=env,
-            )
-        except OSError as exc:
-            print(f"[{self.name}] could not start:", exc)
-            self.error = clean_log(str(exc))
-            self.state = "stopped"
-            self.fail_count += 1
-            self.next_start = time.time() + min(10, 1 + self.fail_count)
-            return
-
-        print(f"[{self.name}] started")
-        self.proc = proc
-        self.started_at = time.time()
-        self.state = "starting"
-        self.error = ""
-
-        threading.Thread(target=self._read, args=(proc,), daemon=True).start()
-        threading.Thread(target=self._drain_errors, args=(proc,), daemon=True).start()
-
-    def _stop_proc(self):
-        proc, self.proc = self.proc, None
-
-        if proc is None:
-            return
-
-        try:
-            proc.terminate()
-            try:
-                proc.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=2)
-        except Exception:
-            pass
-
-        self._clear_frame()
-
-    def _clear_frame(self):
-        with self.cond:
-            self.frame = None
-
-    # ---- reading frames --------------------------------------
-
-    def _read(self, proc):
-        """Split ffmpeg's stdout into individual JPEGs (FFD8 ... FFD9)."""
-        buf = b""
-
-        while True:
-            chunk = proc.stdout.read(65536)
-            if not chunk:
-                break
-
-            buf += chunk
-
-            while True:
-                start = buf.find(b"\xff\xd8")
-
-                if start < 0:
-                    buf = buf[-1:]
-                    break
-
-                end = buf.find(b"\xff\xd9", start + 2)
-
-                if end < 0:
-                    buf = buf[start:]
-                    break
-
-                self._publish(proc, buf[start:end + 2])
-                buf = buf[end + 2:]
-
-    def _drain_errors(self, proc):
-        for raw in iter(proc.stderr.readline, b""):
-            line = raw.decode("utf-8", "replace").strip()
-            if line:
-                line = clean_log(line)
-                print(f"[{self.name}]", line)
-                self.error = line
-
-    def _publish(self, proc, frame):
-        if proc is not self.proc:
-            return
-
-        with self.cond:
-            self.frame = frame
-            self.seq += 1
-            self.frame_at = time.time()
-            self.state = "streaming"
-            self.error = ""
-            self.fail_count = 0
-            self.cond.notify_all()
-
-    # ---- used by the HTTP handler ----------------------------
-
-    def wait_frame(self, after, timeout):
-        """Newest frame newer than `after`, or None if nothing arrives in time."""
-        self.last_request = time.time()
-        deadline = time.time() + timeout
-
-        with self.cond:
-            if after > self.seq:
-                after = -1   # the server restarted and the counter reset
-
-            while True:
-                fresh = (
-                    self.frame is not None
-                    and time.time() - self.frame_at < NDI_STALE_AGE
-                )
-
-                if fresh and self.seq > after:
-                    return self.seq, self.frame
-
-                remaining = deadline - time.time()
-                if remaining <= 0:
-                    return None
-
-                self.cond.wait(remaining)
-
-    def reason(self):
-        if self.command() is None:
-            return "not-configured"
-        if self.state == "streaming":
-            return "no-signal"
-        if self.state in ("stopped", "stalled"):
-            return self.state
-        return "starting"
-
-    def error_text(self):
-        return re.sub(r"[^\x20-\x7e]", " ", self.error)[:120]
-
-    def status(self):
-        age = int((time.time() - self.frame_at) * 1000) if self.frame_at else None
-        return {
-            "configured": self.command() is not None,
-            "state": self.state,
-            "running": self.proc is not None,
-            "frameAgeMs": age,
-            "frames": self.seq,
-            "error": self.error_text(),
-        }
-
-
-def ndi_command():
-    if NDI_CMD:
-        return shlex.split(NDI_CMD)
-
-    if not NDI_SOURCE:
-        return None
-
-    return [
-        NDI_FFMPEG, "-hide_banner", "-loglevel", "error",
-        "-fflags", "nobuffer",
-        "-f", "libndi_newtek", "-i", NDI_SOURCE,
-        "-an",
-        "-vf", f"fps={NDI_FPS},scale={NDI_WIDTH}:-2",
-        "-pix_fmt", "yuvj420p",
-        "-c:v", "mjpeg", "-q:v", NDI_QUALITY,
-        "-f", "image2pipe", "-",
-    ]
-
-
-def camera_command():
-    if CAMERA_CMD:
-        return shlex.split(CAMERA_CMD)
-
-    if not CAMERA_URL:
-        return None
-
-    return [
-        NDI_FFMPEG, "-hide_banner", "-loglevel", "error",
-        "-rtsp_transport", "tcp",
-        "-fflags", "nobuffer", "-flags", "low_delay",
-        "-i", CAMERA_URL,
-        "-an",
-        "-vf", f"fps={CAMERA_FPS},scale={CAMERA_WIDTH}:-2",
-        "-pix_fmt", "yuvj420p",
-        "-c:v", "mjpeg", "-q:v", NDI_QUALITY,
-        "-f", "image2pipe", "-",
-    ]
-
-
-ndi = FrameBridge("ndi", ndi_command)
-camera = FrameBridge("camera", camera_command)
-
-
-# ============================================================
 # HTTP SERVER
 # ============================================================
 
@@ -893,39 +550,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, fmt, *args):
-        # The monitor polls many times a second; keep the log readable.
-        if self.path.startswith(("/api/ndi/", "/api/camera/")):
-            return
         super().log_message(fmt, *args)
-
-    def serve_frame(self, bridge):
-        try:
-            after = int(parse_qs(urlparse(self.path).query).get("after", ["-1"])[0])
-        except ValueError:
-            after = -1
-
-        result = bridge.wait_frame(after, 1.5)
-        self._api = True
-
-        try:
-            if result is None:
-                self.send_response(204)
-                self.send_header("X-Reason", bridge.reason())
-                self.send_header("X-Error", bridge.error_text())
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                return
-
-            seq, frame = result
-            self.send_response(200)
-            self.send_header("Content-Type", "image/jpeg")
-            self.send_header("Content-Length", str(len(frame)))
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Seq", str(seq))
-            self.end_headers()
-            self.wfile.write(frame)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
 
     def proxy_companion(self):
         """Reverse-proxy Companion, including its WebSocket connection, under /companion/."""
@@ -1069,17 +694,6 @@ class Handler(SimpleHTTPRequestHandler):
         if path == COMPANION_PREFIX or path.startswith(COMPANION_PREFIX + "/"):
             self.proxy_companion()
             return
-
-        bridges = {"/api/ndi": ndi, "/api/camera": camera}
-
-        for prefix, bridge in bridges.items():
-            if path == prefix + "/frame.jpg":
-                self.serve_frame(bridge)
-                return
-
-            if path == prefix + "/status":
-                self.send_json(200, bridge.status())
-                return
 
         if path == "/api/pco/sunday":
             try:
