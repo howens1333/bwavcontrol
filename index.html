@@ -32,11 +32,8 @@
       <section class="announcements-panel" aria-labelledby="announcements-heading">
         <div class="announcements-heading">
           <span class="countdown-label" id="announcements-heading">ANNOUNCEMENTS</span>
-          <button class="announcement-manage" id="announcement-manage" type="button">Manage</button>
         </div>
-        <div class="announcements-list" id="announcements-list" aria-live="polite">
-          <div class="announcements-empty">No new announcements</div>
-        </div>
+        <div class="announcements-empty">No new announcements</div>
       </section>
     </div>
 
@@ -84,27 +81,6 @@
     </section>
   </main>
 
-</div>
-
-<div class="announcement-scrim" id="announcement-manager" hidden>
-  <section class="announcement-dialog" role="dialog" aria-modal="true" aria-labelledby="announcement-dialog-title">
-    <header class="announcement-dialog-head">
-      <div><div class="eyebrow">AV CONTROL</div><h2 id="announcement-dialog-title">Manage announcements</h2></div>
-      <button class="announcement-close" id="announcement-close" type="button" aria-label="Close">×</button>
-    </header>
-    <div class="announcement-manager-body">
-      <div class="announcement-admin-top"><span class="announcement-admin-label">ANNOUNCEMENT LIST</span><button class="announcement-add" id="announcement-add" type="button">+ New announcement</button></div>
-      <div class="announcement-admin-list" id="announcement-admin-list"><div class="announcements-empty">Loading announcements…</div></div>
-      <form class="announcement-form" id="announcement-form" hidden>
-        <div class="announcement-form-heading" id="announcement-form-heading">New announcement</div>
-        <label>Title<input id="announcement-title" name="title" maxlength="80" required placeholder="e.g. Sunday rehearsal"></label>
-        <label>Message<textarea id="announcement-message" name="message" maxlength="280" rows="3" required placeholder="Write a short announcement…"></textarea></label>
-        <label>Expiration date <span class="field-optional">Optional</span><input id="announcement-expiration" name="expiresOn" type="date"></label>
-        <label class="announcement-enabled"><input id="announcement-enabled" name="enabled" type="checkbox" checked><span>Show on Home</span></label>
-        <div class="announcement-form-actions"><button class="announcement-cancel" id="announcement-cancel" type="button">Cancel</button><button class="announcement-save" type="submit">Save announcement</button></div>
-      </form>
-    </div>
-  </section>
 </div>
 
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -249,69 +225,6 @@
   setInterval(updateCountdown, 1000);
 })();
 </script>
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const list = $("announcements-list"), adminList = $("announcement-admin-list");
-  const dialog = $("announcement-manager"), form = $("announcement-form");
-  let announcements = [], editingId = null, saving = false;
-  const todayKey = () => { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
-  const makeId = () => window.crypto && crypto.randomUUID ? crypto.randomUUID() : "ann-" + Date.now() + "-" + Math.random().toString(36).slice(2,9);
-  const visible = item => item.enabled !== false && (!item.expiresOn || item.expiresOn >= todayKey());
-  const expiry = value => { if (!value) return ""; const d = new Date(value+"T12:00:00"); return Number.isNaN(d.getTime()) ? value : "Expires "+d.toLocaleDateString([],{month:"short",day:"numeric"}); };
-  const el = (tag,cls,text) => { const n=document.createElement(tag); if(cls)n.className=cls; if(text!==undefined)n.textContent=text; return n; };
-  function renderHome() {
-    list.replaceChildren();
-    const active=announcements.filter(visible);
-    if(!active.length){list.append(el("div","announcements-empty","No new announcements"));return;}
-    active.forEach(item=>{const row=el("article","announcement-item");row.append(el("div","announcement-item-title",item.title),el("p","announcement-item-message",item.message));if(item.expiresOn)row.append(el("span","announcement-item-expiry",expiry(item.expiresOn)));list.append(row);});
-  }
-  function renderAdmin() {
-    adminList.replaceChildren();
-    if(!announcements.length){adminList.append(el("div","announcements-empty","No announcements yet. Add one to get started."));return;}
-    announcements.forEach((item,i)=>{
-      const row=el("article","announcement-admin-item"+(item.enabled===false?" is-disabled":""));
-      const copy=el("div","announcement-admin-copy");
-      copy.append(el("strong","",item.title),el("p","",item.message),el("span","announcement-admin-meta",(item.enabled===false?"Hidden":"Visible")+" · "+(item.expiresOn?expiry(item.expiresOn):"No expiration")));
-      const actions=el("div","announcement-admin-actions");
-      const action=(label,cls,title,fn,disabled=false)=>{const b=el("button",cls,label);b.type="button";b.title=title;b.disabled=disabled;b.addEventListener("click",fn);actions.append(b);};
-      action("↑","announcement-icon-action","Move up",()=>move(i,-1),i===0);
-      action("↓","announcement-icon-action","Move down",()=>move(i,1),i===announcements.length-1);
-      action("Edit","announcement-text-action","Edit",()=>openForm(item));
-      action("Delete","announcement-text-action is-danger","Delete",()=>remove(item.id));
-      row.append(copy,actions);adminList.append(row);
-    });
-  }
-  async function load() {
-    try { const r=await fetch("/api/announcements",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();announcements=Array.isArray(data)?data:[];renderHome();renderAdmin(); }
-    catch(e){list.replaceChildren(el("div","announcements-empty","Announcements unavailable"));adminList.replaceChildren(el("div","announcements-empty","Couldn't load announcements from the server."));}
-  }
-  async function save() {
-    if(saving)return;saving=true;
-    try {const r=await fetch("/api/announcements",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(announcements)});const data=await r.json();if(!r.ok)throw Error(data.error||"Couldn't save announcements.");announcements=data;renderHome();renderAdmin();AV.toast("Announcements saved.","ok");}
-    catch(e){AV.toast(e.message||"Couldn't save announcements.","err");await load();}
-    finally{saving=false;}
-  }
-  function openForm(item) {
-    editingId=item?item.id:null;$("announcement-form-heading").textContent=item?"Edit announcement":"New announcement";
-    $("announcement-title").value=item?item.title:"";$("announcement-message").value=item?item.message:"";
-    $("announcement-expiration").value=item?(item.expiresOn||""):"";$("announcement-enabled").checked=item?item.enabled!==false:true;
-    form.hidden=false;$("announcement-title").focus();
-  }
-  function closeForm(){form.reset();form.hidden=true;editingId=null;}
-  async function move(i,delta){const j=i+delta;if(j<0||j>=announcements.length)return;[announcements[i],announcements[j]]=[announcements[j],announcements[i]];renderAdmin();await save();}
-  async function remove(id){const item=announcements.find(x=>x.id===id);if(!item||!confirm("Delete “"+item.title+"”?"))return;announcements=announcements.filter(x=>x.id!==id);if(editingId===id)closeForm();await save();}
-  $("announcement-manage").addEventListener("click",async()=>{dialog.hidden=false;await load();});
-  $("announcement-close").addEventListener("click",()=>{dialog.hidden=true;closeForm();});
-  $("announcement-add").addEventListener("click",()=>openForm(null));
-  $("announcement-cancel").addEventListener("click",closeForm);
-  dialog.addEventListener("click",e=>{if(e.target===dialog){dialog.hidden=true;closeForm();}});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dialog.hidden){dialog.hidden=true;closeForm();}});
-  form.addEventListener("submit",async e=>{e.preventDefault();const item={id:editingId||makeId(),title:$("announcement-title").value.trim(),message:$("announcement-message").value.trim(),expiresOn:$("announcement-expiration").value,enabled:$("announcement-enabled").checked};if(!item.title||!item.message)return;const i=announcements.findIndex(x=>x.id===editingId);if(i>=0)announcements[i]=item;else announcements.push(item);closeForm();await save();});
-  load();setInterval(load,30000);
-})();
-</script>
-
 <script>document.querySelector('.bottom-nav [data-nav="home"]')?.setAttribute("aria-current","page");</script>
 </body>
 </html>
