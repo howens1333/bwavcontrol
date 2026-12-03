@@ -79,7 +79,7 @@ def _put(self):
             try:
                 with os.fdopen(fd, "w", encoding="utf-8") as handle:
                     json.dump(cleaned, handle, ensure_ascii=False, indent=2)
-                    handle.write("\\n")
+                    handle.write("\n")
                 os.replace(temporary, _DATA_FILE)
             finally:
                 if os.path.exists(temporary):
