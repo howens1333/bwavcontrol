@@ -479,7 +479,7 @@ body.system-page .bar .clock { justify-self:end; margin:0; }
 body.system-page .controls {
   flex:1 1 auto !important; min-height:0; width:100%; padding:4px 0 0 !important;
   display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-template-rows:22px 92px 22px 116px;
+  grid-template-rows:22px 92px 22px 132px;
   gap:12px; align-content:stretch; overflow:hidden;
 }
 body.system-page .controls::before {
@@ -512,8 +512,8 @@ body.system-page .individual-control {
   appearance:none; -webkit-appearance:none; position:relative;
   width:100%; min-width:0; min-height:0; height:100%;
   padding:12px !important; margin:0;
-  display:grid !important; grid-template-columns:38px minmax(0,1fr);
-  grid-template-rows:minmax(0,1fr) 44px; align-items:center; column-gap:10px; row-gap:8px;
+  display:grid !important; grid-template-columns:30px minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) 58px; align-items:center; column-gap:9px; row-gap:9px;
   border:1px solid var(--line) !important; border-radius:16px !important;
   background:var(--surface) !important; color:var(--text) !important;
   text-align:left !important; overflow:hidden;
@@ -521,22 +521,22 @@ body.system-page .individual-control {
 }
 body.system-page .individual-control:active { background:var(--surface-2) !important; transform:scale(.99); }
 body.system-page .individual-control .control-icon {
-  grid-column:1; grid-row:1; width:38px; height:38px; min-width:38px;
-  display:grid; place-items:center; border-radius:11px;
-  background:#2b3542; color:#b5c9e4;
+  grid-column:1; grid-row:1; width:30px; height:30px; min-width:30px;
+  display:grid; place-items:center; border-radius:9px;
+  background:#293441; color:#9eafc3;
 }
-body.system-page .individual-control .control-icon .ico { width:21px; height:21px; }
+body.system-page .individual-control .control-icon .ico { width:17px; height:17px; }
 body.system-page .individual-control .control-copy {
   grid-column:2; grid-row:1; min-width:0; width:100%;
   display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:5px;
 }
 body.system-page .individual-control .control-name {
   display:block; width:100%; min-width:0; color:var(--text);
-  font-size:16px; line-height:1.2; font-weight:650;
+  font-size:13px; line-height:1.2; font-weight:650;
   white-space:normal; overflow-wrap:break-word;
 }
 body.system-page .individual-control .device-note {
-  display:block; color:var(--text-3); font-size:10px; line-height:1.2;
+  display:block; color:var(--text-3); font-size:9px; line-height:1.2;
   font-weight:750; letter-spacing:.1em;
 }
 body.system-page .individual-control .state {
@@ -554,18 +554,21 @@ body.system-page .individual-control .control-action {
 }
 body.system-page .individual-control .control-actions {
   grid-column:1/-1; grid-row:2; display:flex; align-items:stretch; justify-content:stretch;
-  gap:8px; min-width:0; width:100%;
+  gap:9px; min-width:0; width:100%;
 }
 body.system-page .individual-control .command-button {
-  flex:1 1 0; min-width:0; min-height:44px; width:100%; padding:0 8px; border:1px solid rgba(255,255,255,.10);
-  border-radius:9px; background:#293441; color:#dce5f0;
-  font-size:13px; line-height:1; font-weight:750; white-space:nowrap;
+  flex:1 1 0; min-width:0; min-height:58px; width:100%; padding:0 8px; border:1px solid rgba(255,255,255,.12);
+  border-radius:11px; background:#245b91; color:#f3f8ff;
+  font-size:18px; line-height:1; font-weight:800; letter-spacing:.01em; white-space:nowrap;
 }
 body.system-page .individual-control .command-button:active {
-  background:#3a4a5c; transform:scale(.97);
+  background:#3475b2; transform:scale(.98);
 }
 body.system-page .individual-control .command-button[data-position="off"] {
-  background:#302b30; color:#e4d8da;
+  background:#44343a; color:#fff0f1; border-color:rgba(255,190,195,.16);
+}
+body.system-page .individual-control .command-button[data-position="off"]:active {
+  background:#65464e;
 }
 body.system-page .drawer { display:none !important; }
 body.system-page .bottom-nav {
@@ -591,10 +594,10 @@ body.system-page .toast.show { transform:translateY(0); }
   body.system-page .app { padding:8px 30px 76px; gap:9px; }
   body.system-page .bar { min-height:40px; flex-basis:40px; }
   body.system-page .home-mark { width:26px; height:26px; }
-  body.system-page .controls { grid-template-rows:18px 78px 18px 116px; gap:9px; }
-  body.system-page .individual-control { padding:10px !important; grid-template-rows:minmax(0,1fr) 42px; row-gap:6px; }
+  body.system-page .controls { grid-template-rows:18px 78px 18px 132px; gap:9px; }
+  body.system-page .individual-control { padding:10px !important; grid-template-rows:minmax(0,1fr) 54px; row-gap:6px; }
   body.system-page .individual-control .command-button,
-  body.system-page .individual-control .control-action { min-height:42px; font-size:12px; }
+  body.system-page .individual-control .control-action { min-height:54px; font-size:16px; }
   body.system-page .power { height:78px; padding:10px 14px !important; gap:11px !important; }
   body.system-page .power .plate { width:38px; height:38px; }
   body.system-page .power-name { font-size:18px !important; }
@@ -618,16 +621,16 @@ body.system-page .toast.show { transform:translateY(0); }
   body.system-page .power { height:78px; padding:10px 12px !important; gap:9px !important; }
   body.system-page .power .plate { width:36px; height:36px; }
   body.system-page .power-name { font-size:17px !important; }
-  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:116px; }
-  body.system-page .individual-control { min-height:116px; height:116px; }
+  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:132px; }
+  body.system-page .individual-control { min-height:132px; height:132px; }
 }
 @media (max-width:560px) {
   body.system-page .controls {
     grid-template-columns:1fr; grid-template-rows:22px repeat(2,72px) 22px auto;
   }
   body.system-page .power { grid-column:1 !important; grid-row:auto; height:72px; }
-  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:112px; }
-  body.system-page .individual-control { min-height:112px; height:112px; }
+  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:128px; }
+  body.system-page .individual-control { min-height:128px; height:128px; }
 }
 @media (prefers-reduced-motion:reduce) { body.system-page * { transition:none !important; } }
 </style>
@@ -697,8 +700,8 @@ body.system-page .toast.show { transform:translateY(0); }
           <span class="state" aria-live="polite"></span>
         </span>
         <span class="control-actions">
-          <button class="command-button" type="button" data-action="lighting" data-position="on">Send ON</button>
-          <button class="command-button" type="button" data-action="lighting" data-position="off">Send OFF</button>
+          <button class="command-button" type="button" data-action="lighting" data-position="on">ON</button>
+          <button class="command-button" type="button" data-action="lighting" data-position="off">OFF</button>
         </span>
       </div>
 
