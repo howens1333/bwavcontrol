@@ -1165,3 +1165,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 @media (prefers-reduced-motion: reduce) {
   .home-page .today-refresh.loading svg { animation: none; }
 }
+
+/* Home body itself is the scroll container on narrow/portrait displays. */
+@media (max-width: 799px) {
+  body.home-page { overflow: auto; }
+}
