@@ -196,31 +196,7 @@
 
   .tile .state { font-size: 17px; }
 
-  /* Toggle switch on the Lighting and Screens tiles: left = off, right = on. */
-  .switch {
-    margin-left: auto;
-    flex: none;
-    position: relative;
-    width: 56px;
-    height: 32px;
-    border-radius: 16px;
-    background: #3a4452;
-    transition: background .18s ease;
-  }
-
-  .switch .knob {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: var(--text);
-    transition: transform .18s ease, background .18s ease;
-  }
-
-  [aria-checked="true"] .switch { background: var(--go-icon); }
-  [aria-checked="true"] .switch .knob { transform: translateX(24px); background: var(--bg); }
+  /* Individual controls use explicit commands rather than guessed equipment state. */
 
   /* =====================================================
      PLAN DRAWER
@@ -574,18 +550,20 @@ body.system-page .individual-control .control-action {
   max-width:78px; color:var(--text-2); font-size:11px; line-height:1.2;
   font-weight:650; text-align:right;
 }
-body.system-page .individual-control .switch {
-  grid-column:3; grid-row:1; position:relative; top:auto; right:auto;
-  justify-self:end; align-self:center; flex:none; margin:0;
-  width:44px; height:26px; border-radius:99px; background:#3b424c;
+body.system-page .individual-control .control-actions {
+  grid-column:3; grid-row:1; display:flex; align-items:center; justify-content:flex-end;
+  gap:6px; min-width:0;
 }
-body.system-page .individual-control .switch .knob {
-  position:absolute; top:3px; left:3px; width:20px; height:20px;
-  border-radius:50%; background:#e8edf4; transition:transform .18s ease;
+body.system-page .individual-control .command-button {
+  min-height:34px; padding:0 10px; border:1px solid rgba(255,255,255,.10);
+  border-radius:9px; background:#293441; color:#dce5f0;
+  font-size:11px; line-height:1; font-weight:700; white-space:nowrap;
 }
-body.system-page .individual-control[aria-checked="true"] .switch { background:#8eadd6; }
-body.system-page .individual-control[aria-checked="true"] .switch .knob {
-  transform:translateX(18px); background:#17202a;
+body.system-page .individual-control .command-button:active {
+  background:#3a4a5c; transform:scale(.97);
+}
+body.system-page .individual-control .command-button[data-position="off"] {
+  background:#302b30; color:#e4d8da;
 }
 body.system-page .drawer { display:none !important; }
 body.system-page .bottom-nav {
@@ -612,9 +590,7 @@ body.system-page .toast { z-index:220; }
   body.system-page .individual-control { padding:12px !important; column-gap:9px; }
   body.system-page .individual-control .control-icon { width:32px; height:32px; min-width:32px; }
   body.system-page .individual-control .control-name { font-size:14px; }
-  body.system-page .individual-control .switch { width:40px; height:24px; }
-  body.system-page .individual-control .switch .knob { width:18px; height:18px; }
-  body.system-page .individual-control[aria-checked="true"] .switch .knob { transform:translateX(16px); }
+  body.system-page .individual-control .command-button { min-height:30px; padding:0 8px; font-size:10px; }
   body.system-page .bottom-nav { padding-top:6px !important; padding-bottom:6px !important; }
   body.system-page .bottom-nav a { min-height:40px !important; }
 }
@@ -702,25 +678,31 @@ body.system-page .toast { z-index:220; }
         <span class="control-action">Send command</span>
       </button>
 
-      <button class="individual-control" type="button" role="switch" aria-checked="false" data-action="lighting">
+      <div class="individual-control" data-control="lighting">
         <span class="control-icon"><svg class="ico"><use href="#i-audio"/></svg></span>
         <span class="control-copy">
           <span class="control-name">Lighting Relay Power</span>
           <span class="device-note">VISTA</span>
           <span class="state" aria-live="polite"></span>
         </span>
-        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
-      </button>
+        <span class="control-actions">
+          <button class="command-button" type="button" data-action="lighting" data-position="on">Send ON</button>
+          <button class="command-button" type="button" data-action="lighting" data-position="off">Send OFF</button>
+        </span>
+      </div>
 
-      <button class="individual-control" type="button" role="switch" aria-checked="false" data-action="screens">
+      <div class="individual-control" data-control="screens">
         <span class="control-icon"><svg class="ico"><use href="#i-screen"/></svg></span>
         <span class="control-copy">
           <span class="control-name">Screens Power</span>
           <span class="device-note">IR TRANSMITTER</span>
           <span class="state" aria-live="polite"></span>
         </span>
-        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
-      </button>
+        <span class="control-actions">
+          <button class="command-button" type="button" data-action="screens" data-position="on">Send ON</button>
+          <button class="command-button" type="button" data-action="screens" data-position="off">Send OFF</button>
+        </span>
+      </div>
     </div>
 
 </main>
@@ -799,19 +781,10 @@ body.system-page .toast { z-index:220; }
   const BUTTONS = {
     startup:  { page: 2, row: 0, column: 7 },
     shutdown: { page: 2, row: 0, column: 8 },
-    // Toggle switches: left = off, right = on.
     lighting: { off: { page: 2, row: 0, column: 2 }, on: { page: 2, row: 0, column: 1 } },
     av:       { page: 2, row: 0, column: 3 },
     screens:  { off: { page: 2, row: 0, column: 5 }, on: { page: 2, row: 0, column: 4 } }
   };
-
-  // Switch positions. The panel can't read the equipment, so this is the
-  // position of the last successful press, remembered on this device.
-  const toggles = { lighting: false, screens: false };
-  try {
-    const saved = JSON.parse(localStorage.getItem("avToggles") || "{}");
-    Object.keys(toggles).forEach(k => { if (typeof saved[k] === "boolean") toggles[k] = saved[k]; });
-  } catch (e) { /* storage unavailable: start with switches off */ }
 
   // Listed first in the team list (lowercase).
   const TECH_ROLES = ["producer", "lights", "audio", "multimedia"];
@@ -877,22 +850,19 @@ body.system-page .toast { z-index:220; }
     }
   }
 
-  function renderToggle(action) {
-    const node = document.querySelector(`[data-action="${action}"]`);
-    node.setAttribute("aria-checked", String(toggles[action]));
-  }
-
   async function pressButton(action, position) {
     const cfg = position ? BUTTONS[action][position] : BUTTONS[action];
-    const button = document.querySelector(`[data-action="${action}"]`);
+    const button = document.querySelector(`.individual-control[data-control="${action}"]`)
+      || document.querySelector(`[data-action="${action}"]`);
 
     if (!cfg) {
       toast("This button is not set up yet.");
       return;
     }
 
-    if (sending.has(action)) return;
-    sending.add(action);
+    const requestKey = `${action}:${position || "default"}`;
+    if (sending.has(requestKey)) return;
+    sending.add(requestKey);
     showState(button, "sending", "Sending…");
 
     const url = `${COMPANION_BASE}/api/location/${cfg.page}/${cfg.row}/${cfg.column}/press`;
@@ -906,7 +876,7 @@ body.system-page .toast { z-index:220; }
       showState(button, "error", "Couldn't reach Companion", 5000);
       return false;
     } finally {
-      sending.delete(action);
+      sending.delete(requestKey);
     }
   }
 
@@ -914,33 +884,9 @@ body.system-page .toast { z-index:220; }
     button.addEventListener("click", () => {
       const action = button.dataset.action;
       if (action === "shutdown") openConfirm();
-      else if (action in toggles) toggleSwitch(action);
-      else if (action === "startup") pressButton(action).then(ok => { if (ok) setAllToggles(true); });
-      else pressButton(action);
+      else pressButton(action, button.dataset.position);
     });
   });
-
-  async function toggleSwitch(action) {
-    const target = !toggles[action];
-    const ok = await pressButton(action, target ? "on" : "off");
-    if (!ok) return;
-    toggles[action] = target;
-    renderToggle(action);
-    saveToggles();
-  }
-
-  function saveToggles() {
-    try { localStorage.setItem("avToggles", JSON.stringify(toggles)); } catch (e) {}
-  }
-
-  // Start up / Shut down move the switches along with them. This only moves
-  // the switches; it doesn't send any extra presses to Companion.
-  function setAllToggles(value) {
-    Object.keys(toggles).forEach(k => { toggles[k] = value; renderToggle(k); });
-    saveToggles();
-  }
-
-  Object.keys(toggles).forEach(renderToggle);
 
 
   /* =====================================================
@@ -967,7 +913,7 @@ body.system-page .toast { z-index:220; }
 
   $("dlgOk").addEventListener("click", () => {
     closeConfirm();
-    pressButton("shutdown").then(ok => { if (ok) setAllToggles(false); });
+    pressButton("shutdown");
   });
 
   $("confirm").addEventListener("click", e => {
