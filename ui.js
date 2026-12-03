@@ -1,7 +1,6 @@
-/* Crosspoint AV shared behaviour. Load before a page's own script.
-   Pages call AV.initHeader() for the clock and Back button, and AV.toast(msg, kind)
-   for messages (kind: "ok" or "err"). The Plan Tools page and the Live view share the
-   plan helpers (fetchPlan, enrich, renderItems). Styles live in theme.css. */
+/* Shared application behaviour. Load before page-specific scripts.
+   Provides header utilities, Planning Center plan helpers, local annotations,
+   and transient notifications. Presentation belongs in shared styles. */
 (() => {
   const $ = id => document.getElementById(id);
   const timeFmt = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
