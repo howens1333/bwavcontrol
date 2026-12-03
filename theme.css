@@ -1329,3 +1329,71 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
     border-radius: 16px;
   }
 }
+
+
+/* Home v3 — minimal countdown alongside the Planning Center glance. */
+@media (orientation: landscape) and (min-width: 800px) {
+  body.home-page { height: 100dvh; overflow: hidden; }
+  body.home-page .app {
+    height: 100dvh; min-height: 0; display: flex; flex-direction: column;
+    padding: 12px 38px 82px; gap: 12px; overflow: hidden;
+  }
+  body.home-page .bar {
+    display: grid !important; grid-template-columns: 1fr auto 1fr !important;
+    min-height: 48px; flex: 0 0 48px; align-items: center;
+  }
+  body.home-page .home-mark { display: block; width: 30px; height: 30px; object-fit: contain; justify-self: start; }
+  body.home-page .bar .page-title { justify-self: center; text-align: center; }
+  body.home-page .bar .clock { justify-self: end; margin-left: 0; }
+  body.home-page .home-main {
+    flex: 1 1 auto; min-height: 0; display: grid;
+    grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); gap: 16px;
+  }
+  body.home-page .countdown-panel {
+    min-width: 0; min-height: 0; display: flex; flex-direction: column;
+    justify-content: center; align-items: stretch; gap: clamp(18px, 3vh, 30px);
+    padding: clamp(24px, 3vw, 42px); border: 1px solid var(--line);
+    border-radius: 20px; background: linear-gradient(145deg, #252a32 0%, #1d2026 72%);
+  }
+  body.home-page .countdown-label { color: var(--text-2); font-size: 12px; font-weight: 750; letter-spacing: .16em; }
+  body.home-page .countdown-time {
+    color: #f3f5f8; font-size: clamp(38px, 5.2vw, 76px); line-height: 1;
+    font-weight: 650; letter-spacing: -.055em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  body.home-page .countdown-progress { width: 100%; height: 7px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.11); }
+  body.home-page .countdown-progress-fill { width: 0%; height: 100%; border-radius: inherit; background: #9bbfff; transition: width .35s linear; }
+  body.home-page .today-panel { height: 100%; min-height: 0; padding: 22px 26px 16px; border-radius: 20px; }
+}
+@media (orientation: landscape) and (min-width: 800px) and (max-height: 620px) {
+  body.home-page .app { padding-top: 8px; padding-bottom: 76px; gap: 8px; }
+  body.home-page .bar { min-height: 40px; flex-basis: 40px; }
+  body.home-page .home-mark { width: 26px; height: 26px; }
+  body.home-page .home-main { gap: 12px; }
+  body.home-page .countdown-panel { padding: 22px; gap: 20px; }
+  body.home-page .countdown-time { font-size: clamp(32px, 4.2vw, 56px); }
+  body.home-page .today-panel { padding: 15px 20px 11px; }
+  body.home-page .today-heading { padding-bottom: 9px; }
+  body.home-page .today-heading h2 { font-size: 24px; }
+  body.home-page .songs-section { padding: 8px 0 6px; }
+  body.home-page .song-item { min-height: 30px; }
+  body.home-page .leaders-section { padding-top: 8px; }
+  body.home-page .today-footer { padding-top: 7px; }
+}
+@media (max-width: 799px) {
+  body.home-page { overflow-y: auto; }
+  body.home-page .app { height: auto; min-height: 100dvh; padding: 12px 16px 86px; overflow: visible; }
+  body.home-page .bar { display: grid !important; grid-template-columns: 1fr auto 1fr !important; flex: 0 0 48px; }
+  body.home-page .home-mark { width: 26px; height: 26px; }
+  body.home-page .bar .page-title { justify-self: center; }
+  body.home-page .home-main { grid-template-columns: 1fr; grid-template-rows: minmax(190px, 28vh) minmax(360px, auto); }
+  body.home-page .countdown-panel {
+    min-height: 190px; padding: 24px; display: flex; flex-direction: column;
+    justify-content: center; gap: 20px; border: 1px solid var(--line);
+    border-radius: 18px; background: linear-gradient(145deg, #252a32, #1d2026);
+  }
+  body.home-page .countdown-label { color: var(--text-2); font-size: 11px; font-weight: 750; letter-spacing: .15em; }
+  body.home-page .countdown-time { font-size: clamp(36px, 10vw, 58px); font-weight: 650; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  body.home-page .countdown-progress { height: 6px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.11); }
+  body.home-page .countdown-progress-fill { width: 0%; height: 100%; border-radius: inherit; background: #9bbfff; }
+  body.home-page .today-panel { min-height: 360px; }
+}
