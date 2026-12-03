@@ -479,7 +479,7 @@ body.system-page .bar .clock { justify-self:end; margin:0; }
 body.system-page .controls {
   flex:1 1 auto !important; min-height:0; width:100%; padding:4px 0 0 !important;
   display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-template-rows:22px 92px 22px 82px;
+  grid-template-rows:22px 92px 22px 116px;
   gap:12px; align-content:stretch; overflow:hidden;
 }
 body.system-page .controls::before {
@@ -511,9 +511,9 @@ body.system-page .individual-controls {
 body.system-page .individual-control {
   appearance:none; -webkit-appearance:none; position:relative;
   width:100%; min-width:0; min-height:0; height:100%;
-  padding:16px !important; margin:0;
-  display:grid !important; grid-template-columns:38px minmax(0,1fr) auto;
-  grid-template-rows:minmax(0,1fr); align-items:center; column-gap:12px;
+  padding:12px !important; margin:0;
+  display:grid !important; grid-template-columns:38px minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) 44px; align-items:center; column-gap:10px; row-gap:8px;
   border:1px solid var(--line) !important; border-radius:16px !important;
   background:var(--surface) !important; color:var(--text) !important;
   text-align:left !important; overflow:hidden;
@@ -546,18 +546,20 @@ body.system-page .individual-control .state {
 body.system-page .individual-control[data-state] .state { display:block; }
 body.system-page .individual-control[data-state] .control-name { display:block; }
 body.system-page .individual-control .control-action {
-  grid-column:3; grid-row:1; align-self:center; justify-self:end;
-  max-width:78px; color:var(--text-2); font-size:11px; line-height:1.2;
-  font-weight:650; text-align:right;
+  grid-column:1/-1; grid-row:2; align-self:stretch; justify-self:stretch;
+  display:flex; align-items:center; justify-content:center; width:100%; max-width:none;
+  min-height:44px; border:1px solid rgba(255,255,255,.10); border-radius:10px;
+  background:#293441; color:#dce5f0; font-size:13px; line-height:1.2;
+  font-weight:750; text-align:center;
 }
 body.system-page .individual-control .control-actions {
-  grid-column:3; grid-row:1; display:flex; align-items:center; justify-content:flex-end;
-  gap:6px; min-width:0;
+  grid-column:1/-1; grid-row:2; display:flex; align-items:stretch; justify-content:stretch;
+  gap:8px; min-width:0; width:100%;
 }
 body.system-page .individual-control .command-button {
-  min-height:34px; padding:0 10px; border:1px solid rgba(255,255,255,.10);
+  flex:1 1 0; min-width:0; min-height:44px; width:100%; padding:0 8px; border:1px solid rgba(255,255,255,.10);
   border-radius:9px; background:#293441; color:#dce5f0;
-  font-size:11px; line-height:1; font-weight:700; white-space:nowrap;
+  font-size:13px; line-height:1; font-weight:750; white-space:nowrap;
 }
 body.system-page .individual-control .command-button:active {
   background:#3a4a5c; transform:scale(.97);
@@ -576,13 +578,23 @@ body.system-page .scrim { z-index:200; }
 body.system-page .dialog { border-radius:20px; background:var(--surface); }
 body.system-page .dlg-btn { border-radius:13px; }
 body.system-page .dlg-btn.cancel { background:var(--surface-2); }
-body.system-page .toast { z-index:220; }
+body.system-page .toast {
+  z-index:220; left:auto; right:24px; bottom:88px; max-width:min(360px,calc(100% - 32px));
+  transform:translateY(12px); border-radius:12px; padding:13px 18px;
+}
+body.system-page .toast.show { transform:translateY(0); }
+@media (max-width:799px) {
+  body.system-page .toast { right:16px; bottom:82px; }
+}
 
 @media (orientation:landscape) and (min-width:800px) and (max-height:620px) {
   body.system-page .app { padding:8px 30px 76px; gap:9px; }
   body.system-page .bar { min-height:40px; flex-basis:40px; }
   body.system-page .home-mark { width:26px; height:26px; }
-  body.system-page .controls { grid-template-rows:18px 78px 18px 70px; gap:9px; }
+  body.system-page .controls { grid-template-rows:18px 78px 18px 116px; gap:9px; }
+  body.system-page .individual-control { padding:10px !important; grid-template-rows:minmax(0,1fr) 42px; row-gap:6px; }
+  body.system-page .individual-control .command-button,
+  body.system-page .individual-control .control-action { min-height:42px; font-size:12px; }
   body.system-page .power { height:78px; padding:10px 14px !important; gap:11px !important; }
   body.system-page .power .plate { width:38px; height:38px; }
   body.system-page .power-name { font-size:18px !important; }
@@ -606,16 +618,16 @@ body.system-page .toast { z-index:220; }
   body.system-page .power { height:78px; padding:10px 12px !important; gap:9px !important; }
   body.system-page .power .plate { width:36px; height:36px; }
   body.system-page .power-name { font-size:17px !important; }
-  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:78px; }
-  body.system-page .individual-control { min-height:78px; height:78px; }
+  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:116px; }
+  body.system-page .individual-control { min-height:116px; height:116px; }
 }
 @media (max-width:560px) {
   body.system-page .controls {
     grid-template-columns:1fr; grid-template-rows:22px repeat(2,72px) 22px auto;
   }
   body.system-page .power { grid-column:1 !important; grid-row:auto; height:72px; }
-  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:72px; }
-  body.system-page .individual-control { min-height:72px; height:72px; }
+  body.system-page .individual-controls { grid-template-columns:1fr; grid-auto-rows:112px; }
+  body.system-page .individual-control { min-height:112px; height:112px; }
 }
 @media (prefers-reduced-motion:reduce) { body.system-page * { transition:none !important; } }
 </style>
@@ -668,15 +680,14 @@ body.system-page .toast { z-index:220; }
     </button>
 
     <div class="individual-controls" aria-label="Individual controls">
-      <button class="individual-control" type="button" data-action="av">
+      <div class="individual-control" data-control="av">
         <span class="control-icon"><svg class="ico"><use href="#i-bulb"/></svg></span>
         <span class="control-copy">
           <span class="control-name">Main Rack Power</span>
           <span class="device-note">ATLAS 191</span>
-          <span class="state" aria-live="polite"></span>
         </span>
-        <span class="control-action">Send command</span>
-      </button>
+        <button class="control-action" type="button" data-action="av">Send command</button>
+      </div>
 
       <div class="individual-control" data-control="lighting">
         <span class="control-icon"><svg class="ico"><use href="#i-audio"/></svg></span>
@@ -835,45 +846,29 @@ body.system-page .toast { z-index:220; }
      status shown is whether the press request went out.
      ===================================================== */
 
-  const stateTimers = new Map();
   const sending = new Set();
-
-  function showState(button, state, text, holdMs) {
-    clearTimeout(stateTimers.get(button));
-    button.dataset.state = state;
-    button.querySelector(".state").textContent = text;
-
-    if (holdMs) {
-      stateTimers.set(button, setTimeout(() => {
-        delete button.dataset.state;
-      }, holdMs));
-    }
-  }
 
   async function pressButton(action, position) {
     const cfg = position ? BUTTONS[action][position] : BUTTONS[action];
-    const button = document.querySelector(`.individual-control[data-control="${action}"]`)
-      || document.querySelector(`[data-action="${action}"]`);
-
     if (!cfg) {
-      toast("This button is not set up yet.");
+      toast("This button is not set up yet.", "err");
       return;
     }
 
     const requestKey = `${action}:${position || "default"}`;
     if (sending.has(requestKey)) return;
     sending.add(requestKey);
-    showState(button, "sending", "Sending…");
+    toast("Sending command…");
 
     const url = `${COMPANION_BASE}/api/location/${cfg.page}/${cfg.row}/${cfg.column}/press`;
 
     try {
       await timedFetch(url, { method: "POST", mode: "no-cors", cache: "no-store" }, 4000);
-      showState(button, "pressed", "Pressed", 2000);
+      toast("Command sent", "ok");
       return true;
     } catch (e) {
       console.error(e);
-      showState(button, "error", "Couldn't reach Companion", 5000);
+      toast("Couldn't reach Companion", "err");
       return false;
     } finally {
       sending.delete(requestKey);
