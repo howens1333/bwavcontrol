@@ -856,3 +856,30 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   .bottom-nav { gap: 3px !important; padding-left: 10px !important; padding-right: 10px !important; }
   .bottom-nav a { min-height: 44px !important; padding: 0 3px; font-size: 12px !important; }
 }
+
+/* Home frame/header alignment: match the other pages' landscape chrome exactly. */
+@media (orientation: landscape) and (min-width: 800px) {
+  body.home-page .app {
+    width: 100%;
+    max-width: 1440px;
+    height: 100dvh;
+    min-height: 0;
+    padding: 20px 38px 88px;
+    gap: 12px;
+  }
+  body.home-page .bar {
+    min-height: 54px;
+    flex: 0 0 54px;
+  }
+}
+@media (orientation: landscape) and (min-width: 800px) and (max-height: 620px) {
+  body.home-page .app {
+    padding-top: 12px;
+    padding-bottom: 82px;
+    gap: 8px;
+  }
+  body.home-page .bar {
+    min-height: 46px;
+    flex-basis: 46px;
+  }
+}
