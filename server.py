@@ -3,7 +3,7 @@
 Crosspoint AV controller.
 
 Serves the application, Planning Center API endpoints, and the Companion
-reverse proxy. Video monitoring/NDI/camera streaming has been removed.
+reverse proxy.
 """
 import base64
 import json
