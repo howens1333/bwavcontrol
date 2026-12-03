@@ -32,8 +32,11 @@
       <section class="announcements-panel" aria-labelledby="announcements-heading">
         <div class="announcements-heading">
           <span class="countdown-label" id="announcements-heading">ANNOUNCEMENTS</span>
+          <button class="announcement-manage" id="announcement-manage" type="button">Manage</button>
         </div>
-        <div class="announcements-empty">No new announcements</div>
+        <div class="announcements-list" id="announcements-list">
+          <div class="announcements-empty">No new announcements</div>
+        </div>
       </section>
     </div>
 
@@ -81,6 +84,38 @@
     </section>
   </main>
 
+</div>
+
+
+<div class="announcement-modal" id="announcement-modal" aria-hidden="true">
+  <div class="announcement-dialog" role="dialog" aria-modal="true" aria-labelledby="announcement-dialog-title">
+    <div class="announcement-dialog-header">
+      <div>
+        <div class="eyebrow">HOME PAGE</div>
+        <h2 id="announcement-dialog-title">Manage announcements</h2>
+      </div>
+      <button class="announcement-close" id="announcement-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="announcement-manager-layout">
+      <div class="announcement-records" id="announcement-records">
+        <div class="announcements-empty">Loading announcements…</div>
+      </div>
+      <form class="announcement-form" id="announcement-form">
+        <input type="hidden" id="announcement-id">
+        <label for="announcement-title">Title</label>
+        <input id="announcement-title" name="title" maxlength="80" required placeholder="Announcement title">
+        <label for="announcement-message">Message</label>
+        <textarea id="announcement-message" name="message" maxlength="280" rows="4" required placeholder="Write a short announcement"></textarea>
+        <label for="announcement-expiration">Expiration date <span>(optional)</span></label>
+        <input id="announcement-expiration" name="expires" type="date">
+        <label class="announcement-enabled"><input id="announcement-enabled" type="checkbox" checked> Show on Home</label>
+        <div class="announcement-form-actions">
+          <button class="announcement-save" type="submit" id="announcement-save">Save announcement</button>
+          <button class="announcement-cancel" type="button" id="announcement-cancel" hidden>Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
 
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -218,6 +253,207 @@
       button.classList.remove("loading");
     }
   }
+
+
+  // Announcements are stored by the lightweight companion API, separately
+  // from Planning Center. The API runs on port 8081 on this same host.
+  const announcementsApi = location.protocol + "//" + location.hostname + ":8081/api/announcements";
+  let announcements = [];
+  let editingAnnouncement = false;
+
+  function announcementToast(message, kind) {
+    if (window.AV && typeof AV.toast === "function") AV.toast(message, kind);
+  }
+
+  function activeAnnouncements() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return announcements.filter(item => {
+      if (!item.enabled) return false;
+      if (!item.expires) return true;
+      const expiry = new Date(item.expires + "T23:59:59");
+      return !Number.isNaN(expiry.getTime()) && expiry >= today;
+    });
+  }
+
+  function renderAnnouncements() {
+    const list = $("announcements-list");
+    list.replaceChildren();
+    const visible = activeAnnouncements();
+    if (!visible.length) {
+      const empty = document.createElement("div");
+      empty.className = "announcements-empty";
+      empty.textContent = "No new announcements";
+      list.append(empty);
+      return;
+    }
+    visible.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "announcement-item";
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const message = document.createElement("p");
+      message.textContent = item.message;
+      card.append(title, message);
+      list.append(card);
+    });
+  }
+
+  async function fetchAnnouncements() {
+    try {
+      const response = await fetch(announcementsApi, {cache:"no-store"});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      announcements = Array.isArray(data.announcements) ? data.announcements : [];
+      renderAnnouncements();
+      return true;
+    } catch (error) {
+      $("announcements-list").textContent = "Announcements unavailable";
+      return false;
+    }
+  }
+
+  function resetAnnouncementForm() {
+    $("announcement-form").reset();
+    $("announcement-id").value = "";
+    $("announcement-enabled").checked = true;
+    $("announcement-dialog-title").textContent = "Manage announcements";
+    $("announcement-save").textContent = "Save announcement";
+    $("announcement-cancel").hidden = true;
+    editingAnnouncement = false;
+  }
+
+  function closeAnnouncementManager() {
+    $("announcement-modal").classList.remove("open");
+    $("announcement-modal").setAttribute("aria-hidden", "true");
+    resetAnnouncementForm();
+  }
+
+  function editAnnouncement(item) {
+    $("announcement-id").value = item.id;
+    $("announcement-title").value = item.title;
+    $("announcement-message").value = item.message;
+    $("announcement-expiration").value = item.expires || "";
+    $("announcement-enabled").checked = !!item.enabled;
+    $("announcement-dialog-title").textContent = "Edit announcement";
+    $("announcement-save").textContent = "Save changes";
+    $("announcement-cancel").hidden = false;
+    editingAnnouncement = true;
+    $("announcement-title").focus();
+  }
+
+  function renderAnnouncementRecords() {
+    const container = $("announcement-records");
+    container.replaceChildren();
+    if (!announcements.length) {
+      const empty = document.createElement("div");
+      empty.className = "announcements-empty";
+      empty.textContent = "No announcements yet. Add one using the form.";
+      container.append(empty);
+      return;
+    }
+    announcements.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "announcement-record" + (item.enabled ? "" : " disabled");
+      const details = document.createElement("div");
+      details.className = "announcement-record-copy";
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const message = document.createElement("p");
+      message.textContent = item.message;
+      const meta = document.createElement("span");
+      meta.textContent = item.enabled ? "Shown on Home" : "Hidden" ;
+      if (item.expires) meta.textContent += " · Expires " + item.expires;
+      details.append(title, message, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "announcement-record-actions";
+      const edit = document.createElement("button");
+      edit.type = "button"; edit.textContent = "Edit";
+      edit.addEventListener("click", () => editAnnouncement(item));
+      const toggle = document.createElement("button");
+      toggle.type = "button"; toggle.textContent = item.enabled ? "Hide" : "Show";
+      toggle.addEventListener("click", async () => {
+        const next = announcements.map(entry => entry.id === item.id ? {...entry, enabled:!entry.enabled} : entry);
+        await saveAnnouncements(next, "Announcement updated");
+      });
+      const up = document.createElement("button");
+      up.type = "button"; up.textContent = "↑"; up.title = "Move up"; up.disabled = index === 0;
+      up.addEventListener("click", async () => {
+        const next = [...announcements]; [next[index - 1], next[index]] = [next[index], next[index - 1]];
+        await saveAnnouncements(next, "Order updated");
+      });
+      const down = document.createElement("button");
+      down.type = "button"; down.textContent = "↓"; down.title = "Move down"; down.disabled = index === announcements.length - 1;
+      down.addEventListener("click", async () => {
+        const next = [...announcements]; [next[index + 1], next[index]] = [next[index], next[index + 1]];
+        await saveAnnouncements(next, "Order updated");
+      });
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.textContent = "Delete"; remove.className = "danger";
+      remove.addEventListener("click", async () => {
+        if (!confirm("Delete this announcement?")) return;
+        await saveAnnouncements(announcements.filter(entry => entry.id !== item.id), "Announcement deleted");
+        if ($("announcement-id").value === item.id) resetAnnouncementForm();
+      });
+      actions.append(edit, toggle, up, down, remove);
+      row.append(details, actions);
+      container.append(row);
+    });
+  }
+
+  async function saveAnnouncements(next, successMessage) {
+    try {
+      const response = await fetch(announcementsApi, {
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({announcements:next})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Save failed");
+      announcements = data.announcements || next;
+      renderAnnouncementRecords();
+      renderAnnouncements();
+      announcementToast(successMessage || "Announcement saved", "ok");
+      return true;
+    } catch (error) {
+      announcementToast(error.message || "Could not save announcements", "err");
+      return false;
+    }
+  }
+
+  $("announcement-manage").addEventListener("click", async () => {
+    $("announcement-modal").classList.add("open");
+    $("announcement-modal").setAttribute("aria-hidden", "false");
+    await fetchAnnouncements();
+    renderAnnouncementRecords();
+  });
+  $("announcement-close").addEventListener("click", closeAnnouncementManager);
+  $("announcement-cancel").addEventListener("click", resetAnnouncementForm);
+  $("announcement-modal").addEventListener("click", event => {
+    if (event.target === $("announcement-modal")) closeAnnouncementManager();
+  });
+  $("announcement-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const title = $("announcement-title").value.trim();
+    const message = $("announcement-message").value.trim();
+    if (!title || !message) return;
+    const id = $("announcement-id").value || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+    const record = {
+      id, title, message,
+      expires:$("announcement-expiration").value,
+      enabled:$("announcement-enabled").checked
+    };
+    const next = editingAnnouncement
+      ? announcements.map(item => item.id === id ? record : item)
+      : [...announcements, record];
+    if (await saveAnnouncements(next, editingAnnouncement ? "Announcement updated" : "Announcement added")) {
+      resetAnnouncementForm();
+    }
+  });
+  fetchAnnouncements();
+  setInterval(fetchAnnouncements, 30000);
+
 
   $("today-refresh").addEventListener("click", () => loadToday(true));
   loadToday();
