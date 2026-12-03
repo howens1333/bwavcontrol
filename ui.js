@@ -73,7 +73,7 @@
     },
 
     initHeader() {
-      const time = $("clockTime"), date = $("clockDate"), back = $("back");
+      const time = $("clockTime"), date = $("clockDate");
       const tick = () => {
         const now = new Date();
         if (time) time.textContent = timeFmt.format(now);
@@ -81,7 +81,6 @@
       };
       tick();
       setInterval(tick, 1000);
-      if (back) back.addEventListener("click", () => { window.location.href = "index.html"; });
     },
 
     toast(message, kind) {
