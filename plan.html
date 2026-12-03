@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Today's Plan</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { overflow: hidden; user-select: none; -webkit-user-select: none; }
+  button { font: inherit; color: inherit; border: 0; margin: 0; background: none; text-align: left; cursor: pointer; touch-action: manipulation; }
+  h1 { margin: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #8ab8ff; outline-offset: 3px; }
+
+  .app { height: 100vh; height: 100dvh; margin: 0 auto; padding-top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; }
+  .plan { flex: none; padding: 8px 4px 14px; }
+  .plan-name { margin-top: 2px; font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar { flex: none; margin-bottom: 14px; }
+  .tabs { background: var(--surface); }
+  .pane { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .pane.fade { padding-bottom: calc(44px + env(safe-area-inset-bottom)); }
+
+  /* mic / pad chips inside an expanded row */
+  .opts { display: none; padding: 4px 26px 24px; background: var(--bg); }
+  .open .opts { display: block; }
+  .group { margin: 18px 0 10px; color: var(--text-3); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .grid { display: grid; gap: 10px; }
+  .grid.mics { grid-template-columns: repeat(4, 1fr); }
+  .grid.pads { grid-template-columns: repeat(6, 1fr); }
+  .chip { min-height: 56px; padding: 0 4px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: 17px; font-weight: 600; text-align: center; transition: transform .1s ease; }
+  .chip:active { transform: scale(.97); }
+  .chip.on { background: var(--go-bg); border-color: transparent; color: var(--go-ink); }
+  .chip.pad.on { background: rgba(123,227,180,.14); box-shadow: inset 0 0 0 1.5px var(--go-icon); color: var(--go-icon); }
+
+  /* team: one vertical column per Planning Center team, scrolls sideways if needed */
+  .board { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: none; align-items: flex-start; }
+  .board::-webkit-scrollbar { display: none; }
+  .col { flex: 0 0 calc((100% - 28px) / 3); min-width: 250px; scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; overflow: hidden; }
+  .col-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 16px 20px; background: var(--surface-2); }
+  .col-name { font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+  .col-n { color: var(--text-3); font-size: 15px; font-weight: 600; }
+  .person { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--line); }
+  .person:first-of-type { border-top: 0; }
+  .p-text { flex: 1; min-width: 0; }
+  .p-name { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+  .p-role { margin-top: 2px; color: var(--text-3); font-size: 15px; font-weight: 600; }
+  .status-pill { flex: none; padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .st-c { background: var(--go-bg); color: var(--go-ink); }
+  .st-u { background: rgba(244,185,66,.16); color: var(--warn); }
+  .st-d { background: rgba(255,156,162,.14); color: var(--stop-icon); }
+  .person.declined .p-name, .person.declined .p-role { opacity: .5; }
+  .person.declined .p-name { text-decoration: line-through; text-decoration-thickness: 2px; }
+
+  @media (max-width: 640px) {
+    .grid.mics { grid-template-columns: repeat(3, 1fr); }
+    .grid.pads { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .plan-name { font-size: 24px; }
+    .opts { padding: 2px 16px 18px; }
+    .chip { min-height: 50px; font-size: 16px; }
+    .col { flex-basis: 82%; }
+    .p-name { font-size: 18px; }
+  }
+
+
+  @media (orientation: landscape) and (min-width: 800px) {
+    .app { max-width: none; padding: 16px 34px 22px; }
+    .bar { min-height: 54px; }
+    .plan { padding: 8px 4px 10px; }
+    .plan-name { font-size: 27px; }
+    .tabbar { margin-bottom: 10px; }
+    .pane { padding-bottom: 10px; }
+    .opts { padding: 4px 20px 16px; }
+    .chip { min-height: 46px; font-size: 15px; border-radius: 13px; }
+    .group { margin: 12px 0 8px; }
+    .col { flex-basis: calc((100% - 42px) / 4); min-width: 220px; }
+    .person { padding: 10px 16px; }
+    .p-name { font-size: 17px; }
+  }
+
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="bar">
+    <button class="back" id="back" type="button" aria-label="Back to home"><svg class="ico"><use href="#i-back"/></svg>Back</button>
+    <h1 class="page-title">Today's Plan</h1>
+    <div class="clock">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <div class="plan">
+    <span class="plan-date" id="planDate">This Sunday</span>
+    <div class="plan-name" id="planName">Loading…</div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tabPlan" type="button" role="tab" aria-selected="true" aria-controls="panePlan">Plan<span id="planCount"></span></button>
+      <button class="tab" id="tabTeam" type="button" role="tab" aria-selected="false" aria-controls="paneTeam">Team<span id="teamCount"></span></button>
+    </div>
+    <button class="refresh" id="refreshBtn" type="button" aria-label="Refresh from Planning Center"><svg class="ico"><use href="#i-refresh"/></svg></button>
+  </div>
+
+  <div class="pane fade" id="panePlan" role="tabpanel" aria-labelledby="tabPlan"><div class="plist" id="items"><div class="empty">Loading plan…</div></div></div>
+  <div class="pane fade" id="paneTeam" role="tabpanel" aria-labelledby="tabTeam" hidden><div class="board" id="teamList"></div></div>
+</div>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a href="index.html" data-nav="home">Home</a>
+  <a href="services.html" data-nav="control">Control</a>
+  <a href="plan.html" data-nav="plan">Today's Plan</a>
+  <a href="companion.html" data-nav="companion">Companion</a>
+</nav>
+
+
+<script src="ui.js"></script>
+<script>
+  const OPTIONS = ['HH1', 'HH2', 'HH3', 'HH4', 'WL', 'Mac', 'LAV 1', 'LAV 2', 'LAV 3', 'Meredith', 'Billy'];
+  const PAD_OPTIONS = ['Pad C', 'Pad C#/Db', 'Pad D', 'Pad D#/Eb', 'Pad E', 'Pad F', 'Pad F#/Gb', 'Pad G', 'Pad G#/Ab', 'Pad A', 'Pad A#/Bb', 'Pad B'];
+  const STATUS = { c: ['Confirmed', 'st-c'], d: ['Declined', 'st-d'] };   // anything else is pending
+
+  const $ = id => document.getElementById(id);
+  let items = [], teams = [], planId = 'no-plan', lastRaw = '';
+  const open = new Set();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  AV.initHeader();
+
+  // ---------- Tabs ----------
+  function showTab(name) {
+    ['Plan', 'Team'].forEach(n => {
+      $('tab' + n).setAttribute('aria-selected', String(n === name));
+      $('pane' + n).hidden = n !== name;
+    });
+  }
+  $('tabPlan').addEventListener('click', () => showTab('Plan'));
+  $('tabTeam').addEventListener('click', () => showTab('Team'));
+
+  // ---------- Plan list ----------
+  const chipsFor = (id, tags) => `<div class="opts">
+    <div class="group">Mics / People</div>
+    <div class="grid mics">${OPTIONS.map(x => `<button class="chip${tags.includes(x) ? ' on' : ''}" data-opt="${AV.esc(x)}">${AV.esc(x)}</button>`).join('')}</div>
+    <div class="group">Pads</div>
+    <div class="grid pads">${PAD_OPTIONS.map(x => `<button class="chip pad${tags.includes(x) ? ' on' : ''}" data-opt="${AV.esc(x)}">${AV.esc(x.replace('Pad ', ''))}</button>`).join('')}</div>
+  </div>`;
+  const renderItems = () => AV.renderItems($('items'), items, { planId, open, extra: chipsFor });
+
+  $('items').addEventListener('click', e => {
+    const row = e.target.closest('.row');
+    if (!row) return;
+    const id = row.dataset.id, chip = e.target.closest('.chip');
+    if (chip) {
+      const tags = AV.tags(planId, id), opt = chip.dataset.opt, at = tags.indexOf(opt);
+      if (at >= 0) tags.splice(at, 1); else tags.push(opt);
+      AV.store.set(AV.tagKey(planId, id), tags);
+      open.add(id);
+      renderItems();
+    } else if (e.target.closest('[data-toggle]')) {
+      open.has(id) ? open.delete(id) : open.add(id);
+      row.classList.toggle('open');
+    }
+  });
+
+  // ---------- Team ----------
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  const statusOf = p => {
+    const k = String(p.status || '').trim().toLowerCase().charAt(0);
+    return STATUS[k] || ['Pending', 'st-u'];
+  };
+  function renderTeam() {
+    const box = $('teamList');
+    box.replaceChildren();
+    const active = new Set();
+    teams.forEach(t => (t.people || []).forEach(p => { if (statusOf(p)[0] !== 'Declined') active.add(p.name); }));
+    $('teamCount').textContent = active.size ? String(active.size) : '';
+    if (!teams.length) { box.append(el('div', 'empty', 'No one is scheduled yet.')); return; }
+
+    teams.forEach(team => {
+      const col = el('section', 'col');
+      const head = el('div', 'col-head');
+      head.append(el('span', 'col-name', team.name), el('span', 'col-n', String((team.people || []).length)));
+      col.append(head);
+      (team.people || []).forEach(p => {
+        const [label, cls] = statusOf(p);
+        const row = el('div', 'person' + (label === 'Declined' ? ' declined' : ''));
+        const text = el('div', 'p-text');
+        text.append(el('div', 'p-name', p.name));
+        if (p.role) text.append(el('div', 'p-role', p.role));
+        row.append(text, el('span', 'status-pill ' + cls, label));
+        col.append(row);
+      });
+      box.append(col);
+    });
+  }
+
+  // ---------- Load from the server (which asks Planning Center) ----------
+  async function loadPlan(manual) {
+    const btn = $('refreshBtn');
+    if (manual) { btn.disabled = true; btn.classList.add('spin'); }
+    try {
+      const { raw, data } = await AV.fetchPlan(manual);
+      if (raw !== lastRaw) {
+        lastRaw = raw;
+        planId = data.planId || 'no-plan';
+        items = data.items || [];
+        teams = data.teams || [];
+        $('planName').textContent = data.planTitle || 'Sunday Services';
+        $('planDate').textContent = data.date
+          ? new Date(data.date + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
+          : 'This Sunday';
+        $('planCount').textContent = items.filter(i => i.type !== 'header').length || '';
+        renderItems();
+        renderTeam();
+        await Promise.all(items.filter(i => i.type === 'song').map(s => AV.enrich(s)));
+        if (items.length) renderItems();
+      }
+    } catch (err) {
+      if (manual) AV.toast("Couldn't refresh from Planning Center.", 'err');
+      else if (!items.length) {
+        $('planName').textContent = 'Plan unavailable';
+        $('items').innerHTML = '<div class="empty error">Couldn\'t load from Planning Center.</div>';
+      }
+    } finally {
+      btn.disabled = false; btn.classList.remove('spin');
+    }
+  }
+  $('refreshBtn').addEventListener('click', () => loadPlan(true));
+
+  loadPlan(false);
+  setInterval(() => loadPlan(false), 5 * 60 * 1000);
+</script>
+<script>document.querySelector('.bottom-nav [data-nav="plan"]')?.setAttribute("aria-current","page");</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Live View</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { overflow: hidden; user-select: none; -webkit-user-select: none; }
+  button { font: inherit; color: inherit; border: 0; margin: 0; background: none; text-align: left; cursor: pointer; touch-action: manipulation; }
+  h1 { margin: 0; }
+  :focus-visible { outline: 3px solid #8ab8ff; outline-offset: 3px; }
+
+  .app.live { max-width: none; height: 100vh; height: 100dvh; margin: 0 auto; padding-top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; }
+  .views { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding-bottom: 14px; }
+
+  /* ProPresenter feed */
+  .feed { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; max-height: 46%; margin: 0 auto; border-radius: 26px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+  .feed img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .feed-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--text-2); font-size: 18px; }
+  .feed-tag { position: absolute; top: 12px; left: 14px; padding: 5px 12px; border-radius: 999px; background: rgba(0,0,0,.55); color: var(--text-2); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .feed.on .feed-tag { color: var(--go-icon); }
+  .feed.on .feed-msg { display: none; }
+
+  /* plan */
+  .plan-col { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .plan-head { flex: none; padding: 2px 4px 10px; }
+  .plan-name { font-size: 24px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pane { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .pane.fade { padding-bottom: calc(44px + env(safe-area-inset-bottom)); }
+
+  /* wide screens: plan on the left, feed on the right */
+  @media (min-width: 900px) {
+    .views { flex-direction: row; gap: 20px; }
+    .plan-col { flex: 0 0 min(440px, 40%); }
+    .feed { flex: 1; width: auto; align-self: flex-start; max-height: none; margin: 0; }
+  }
+
+
+  @media (orientation: landscape) and (min-width: 800px) {
+    .app.live { padding: 14px 28px 18px; }
+    .bar { min-height: 54px; }
+    .views { gap: 18px; padding-bottom: 0; }
+    .plan-col { flex: 0 0 40%; }
+    .plan-head { padding: 2px 4px 8px; }
+    .plan-name { font-size: 22px; }
+    .feed { align-self: stretch; aspect-ratio: auto; max-height: none; min-height: 0; }
+  }
+
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</svg>
+
+<div class="app live">
+  <header class="bar">
+    <button class="back" id="back" type="button" aria-label="Back to home"><svg class="ico"><use href="#i-back"/></svg>Back</button>
+    <h1 class="page-title">Live View</h1>
+    <div class="clock">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <main class="views">
+    <section class="plan-col" aria-label="Plan">
+      <div class="plan-head">
+        <span class="plan-date" id="planDate">This Sunday</span>
+        <div class="plan-name" id="planName">Loading…</div>
+      </div>
+      <div class="pane fade"><div class="plist compact" id="items"><div class="empty">Loading plan…</div></div></div>
+    </section>
+
+    <section class="feed" id="feed" aria-label="ProPresenter output">
+      <img id="frame" alt="">
+      <div class="feed-tag" id="feedTag">ProPresenter</div>
+      <div class="feed-msg" id="feedMsg">Connecting…</div>
+    </section>
+  </main>
+</div>
+
+<script src="ui.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  AV.initHeader();
+
+  // ---------- Plan (read-only; shows mic and pad tags set on Plan Tools) ----------
+  let planId = 'no-plan', items = [], lastRaw = '';
+  async function loadPlan() {
+    try {
+      const { raw, data } = await AV.fetchPlan(false);
+      if (raw === lastRaw) return;
+      lastRaw = raw;
+      planId = data.planId || 'no-plan';
+      items = data.items || [];
+      $('planName').textContent = data.planTitle || 'Sunday Services';
+      $('planDate').textContent = data.date
+        ? new Date(data.date + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
+        : 'This Sunday';
+      AV.renderItems($('items'), items, { planId });
+      await Promise.all(items.filter(i => i.type === 'song').map(s => AV.enrich(s)));
+      if (items.length) AV.renderItems($('items'), items, { planId });
+    } catch (e) {
+      if (!items.length) {
+        $('planName').textContent = 'Plan unavailable';
+        $('items').innerHTML = '<div class="empty error">Couldn\'t load from Planning Center.</div>';
+      }
+    }
+  }
+  loadPlan();
+  setInterval(loadPlan, 5 * 60 * 1000);
+  // Re-draw when tags change on another tab of this device.
+  window.addEventListener('storage', () => { if (items.length) AV.renderItems($('items'), items, { planId }); });
+
+  // ---------- ProPresenter feed (the server's NDI bridge, same source as the Presenter Monitor) ----------
+  const REASONS = {
+    'not-configured': 'The ProPresenter feed isn’t set up on the server.',
+    'starting': 'Starting the feed…',
+    'no-signal': 'No signal from ProPresenter.',
+    'stopped': 'The feed stopped. Retrying…',
+    'stalled': 'The feed stalled. Retrying…'
+  };
+  let seq = -1, shown = '';
+  function setLive(on, text) {
+    $('feed').classList.toggle('on', on);
+    if (text) $('feedMsg').textContent = text;
+  }
+  async function pump() {
+    for (;;) {
+      if (document.hidden) { await sleep(1000); continue; }
+      try {
+        const res = await fetch(`/api/ndi/frame.jpg?after=${seq}`, { cache: 'no-store' });
+        if (res.status === 200) {
+          seq = Number(res.headers.get('X-Seq')) || seq + 1;
+          const url = URL.createObjectURL(await res.blob());
+          $('frame').src = url;
+          if (shown) URL.revokeObjectURL(shown);
+          shown = url;
+          setLive(true);
+        } else if (res.status === 204) {
+          setLive(false, REASONS[res.headers.get('X-Reason')] || 'Waiting for the feed…');
+          await sleep(500);
+        } else {
+          setLive(false, 'Can’t reach the server.');
+          await sleep(2000);
+        }
+      } catch (e) {
+        setLive(false, 'Can’t reach the server.');
+        await sleep(2000);
+      }
+    }
+  }
+  pump();
+</script>
+</body>
+</html>

@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>System Control</title>
+<style>
+  :root {
+    --bg: #0b0e12;
+    --drawer: #141a21;
+    --surface: #1a212a;
+    --surface-2: #242d39;
+    --line: rgba(255,255,255,.08);
+
+    --text: #eef1f5;
+    --text-2: #a2acb8;
+    --text-3: #77818e;
+
+    /* Only the two power controls carry strong colour. */
+    --go-bg: #14513c;
+    --go-press: #1b6a4e;
+    --go-ink: #e6fff4;
+    --go-icon: #7be3b4;
+
+    --stop-bg: #5a2227;
+    --stop-press: #732c32;
+    --stop-ink: #fff0f0;
+    --stop-icon: #ff9ca2;
+
+    --warn: #f4b942;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.35 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  body {
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    margin: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  h1, h2, h3, p, ol { margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  :focus-visible {
+    outline: 3px solid #8ab8ff;
+    outline-offset: 3px;
+  }
+
+
+  /* =====================================================
+     FRAME
+     ===================================================== */
+
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 600px;
+    max-width: 880px;
+    margin: 0 auto;
+    padding: max(12px, env(safe-area-inset-top)) 24px 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+
+
+
+
+
+
+
+  /* =====================================================
+     CONTROLS
+     ===================================================== */
+
+  .controls {
+    flex: 1;
+    min-height: 0;
+    padding: 14px 0 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .power {
+    flex: 1 1 0;
+    min-height: 104px;
+    max-height: 420px;
+    padding: 0 34px 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    border-radius: 36px;
+    transition: transform .1s ease, background .1s ease;
+  }
+
+  .power:active { transform: scale(.985); }
+
+  .plate {
+    width: 76px;
+    height: 76px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 24px;
+    background: rgba(255,255,255,.08);
+    font-size: 40px;
+  }
+
+  .power-name {
+    font-size: 34px;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+
+  .power-desc {
+    margin-top: 6px;
+    font-size: 18px;
+    opacity: .8;
+  }
+
+  .startup { background: var(--go-bg); color: var(--go-ink); }
+  .startup .plate { color: var(--go-icon); }
+  .startup:active { background: var(--go-press); }
+
+  .shutdown { background: var(--stop-bg); color: var(--stop-ink); }
+  .shutdown .plate { color: var(--stop-icon); }
+  .shutdown:active { background: var(--stop-press); }
+
+  .tiles {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .tile {
+    height: 88px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-radius: 26px;
+    background: var(--surface);
+    transition: transform .1s ease, background .1s ease;
+  }
+
+  .tile .ico { font-size: 32px; color: var(--text-2); }
+  .tile:active { transform: scale(.985); background: var(--surface-2); }
+
+  .tile-name {
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: -.01em;
+  }
+
+  /* While a press is in flight, the label is swapped for one short line.
+     Nothing here says whether equipment is on or off, because the panel
+     cannot know. */
+  .state {
+    display: none;
+    font-size: 22px;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+
+  [data-state] .label { display: none; }
+  [data-state] .state { display: block; }
+  [data-state="error"] .state { color: var(--warn); }
+
+  .tile .state { font-size: 17px; }
+
+  /* Toggle switch on the Lighting and Screens tiles: left = off, right = on. */
+  .switch {
+    margin-left: auto;
+    flex: none;
+    position: relative;
+    width: 56px;
+    height: 32px;
+    border-radius: 16px;
+    background: #3a4452;
+    transition: background .18s ease;
+  }
+
+  .switch .knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--text);
+    transition: transform .18s ease, background .18s ease;
+  }
+
+  [aria-checked="true"] .switch { background: var(--go-icon); }
+  [aria-checked="true"] .switch .knob { transform: translateX(24px); background: var(--bg); }
+
+  /* =====================================================
+     PLAN DRAWER
+     ===================================================== */
+
+  .drawer {
+    flex: 0 0 58%;
+    min-height: 0;
+    margin: 0 -24px;
+    padding-bottom: env(safe-area-inset-bottom);
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+    border-radius: 36px 36px 0 0;
+    background: var(--drawer);
+    box-shadow: 0 -18px 40px rgba(0,0,0,.35);
+  }
+
+  .plan { padding: 24px 28px 16px; }
+
+
+  .times {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 22px;
+    font-size: 32px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .times small {
+    margin-left: 5px;
+    color: var(--text-2);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .times .sep {
+    width: 1px;
+    height: 26px;
+    align-self: center;
+    background: rgba(255,255,255,.16);
+  }
+
+  .times.msg {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text-2);
+    letter-spacing: 0;
+  }
+
+  .times.msg.error { color: var(--warn); }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    padding: 2px 28px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+  /* songs: a plain list, separated by hairlines rather than boxes */
+
+  .songs { list-style: none; }
+
+  .song {
+    min-height: 78px;
+    padding: 14px 4px;
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .song:last-child { border-bottom: 0; }
+
+  .song-n {
+    color: var(--text-3);
+    font-size: 21px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .song-title {
+    font-size: 25px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.01em;
+  }
+
+  .song-bpm {
+    min-width: 64px;
+    color: var(--text-3);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: right;
+  }
+
+  .song-bpm b {
+    display: block;
+    color: var(--text);
+    font-size: 29px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* team */
+
+
+
+
+
+
+
+
+  /* =====================================================
+     SHUT DOWN CONFIRMATION
+     ===================================================== */
+
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    padding: 24px;
+    display: grid;
+    place-items: center;
+    background: rgba(4,5,7,.74);
+  }
+
+  .dialog {
+    width: min(580px, 100%);
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 34px;
+    background: var(--drawer);
+    box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  }
+
+  .dialog h2 {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  .dialog p {
+    margin-top: 10px;
+    color: var(--text-2);
+    font-size: 19px;
+  }
+
+  .dlg-actions {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .dlg-btn {
+    min-height: 72px;
+    border-radius: 24px;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .dlg-btn.cancel { background: var(--surface-2); }
+  .dlg-btn.cancel:active { background: #303a48; }
+  .dlg-btn.danger { background: var(--stop-bg); color: var(--stop-ink); }
+  .dlg-btn.danger:active { background: var(--stop-press); }
+
+  /* =====================================================
+     TOAST
+     ===================================================== */
+
+
+
+  @media (max-height: 640px) {
+    body { overflow-y: auto; }
+  }
+
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation-duration: 1ms !important; }
+  }
+
+
+  /* TSW-1060 landscape: dedicated room-control screen. Plan has its own page. */
+  .plan-link { display: none; }
+  @media (orientation: landscape) and (min-width: 800px) {
+    .app { max-width: none; min-height: 0; padding: 18px 34px 24px; }
+    .bar { min-height: 56px; }
+    .controls { flex: 1; min-height: 0; padding: 16px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(150px, 1fr) 88px 76px; gap: 14px; }
+    .power { min-height: 0; max-height: none; padding: 0 22px; gap: 18px; border-radius: 26px; }
+    .plate { width: 62px; height: 62px; border-radius: 19px; font-size: 32px; }
+    .power-name { font-size: clamp(24px, 2.4vw, 32px); }
+    .power-desc { font-size: 15px; margin-top: 5px; }
+    .tiles { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .tile { height: 88px; min-width: 0; padding: 0 18px; border-radius: 20px; gap: 12px; }
+    .tile .ico { font-size: 27px; }
+    .tile-name { font-size: 17px; }
+    .tile .state { font-size: 15px; }
+    .switch { width: 48px; height: 28px; }
+    .switch .knob { width: 22px; height: 22px; }
+    [aria-checked="true"] .switch .knob { transform: translateX(20px); }
+    .plan-link { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: center; gap: 16px; min-width: 0; padding: 0 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--text); text-decoration: none; }
+    .plan-link:active { background: var(--surface-2); }
+    .plan-link-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: var(--accent-soft); color: var(--accent); font-size: 27px; font-weight: 700; }
+    .plan-link-copy { display: flex; flex-direction: column; gap: 3px; }
+    .plan-link-copy strong { font-size: 18px; font-weight: 700; }
+    .plan-link-copy small { color: var(--text-2); font-size: 13px; }
+    .plan-link-arrow { margin-left: auto; color: var(--text-2); font-size: 26px; }
+    .drawer { display: none; }
+  }
+
+  /* TSW-1060 landscape: keep the two system actions compact and balanced. */
+  @media (orientation: landscape) and (min-width: 800px) {
+    .controls {
+      grid-template-rows: clamp(104px, 15vh, 132px) 76px 64px;
+      gap: 12px;
+      padding-top: 14px;
+    }
+    .power {
+      height: 100%;
+      min-height: 0;
+      max-height: none;
+      flex: none;
+      padding: 0 20px;
+      gap: 16px;
+      border-radius: 22px;
+    }
+    .plate { width: 54px; height: 54px; border-radius: 16px; font-size: 28px; }
+    .power-name { font-size: clamp(22px, 2vw, 28px); }
+    .power-desc { font-size: 14px; }
+    .tiles { gap: 10px; }
+    .tile { height: 76px; min-height: 0; padding: 0 16px; border-radius: 18px; }
+    .plan-link { min-height: 64px; }
+  }
+
+  /* Prevent the touchscreen browser from leaving a colored focus/tap ring. */
+  button, a { -webkit-tap-highlight-color: transparent !important; }
+  button:focus, button:focus-visible, a:focus, a:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+</svg>
+
+<div class="app" id="app">
+
+  <header class="bar">
+    <button class="back" id="back" type="button" aria-label="Back to home">
+      <svg class="ico"><use href="#i-back"/></svg>Back
+    </button>
+
+    <h1 class="page-title">System Control</h1>
+
+    <div class="clock">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <!-- ================= CONTROLS ================= -->
+  <main class="controls" aria-label="System control">
+
+    <button class="power startup" type="button" data-action="startup">
+      <span class="plate"><svg class="ico"><use href="#i-power"/></svg></span>
+      <span>
+        <span class="label">
+          <span class="power-name" style="display:block">Power On</span>
+          <span class="power-desc" style="display:block"></span>
+        </span>
+        <span class="state" aria-live="polite"></span>
+      </span>
+    </button>
+
+    <button class="power shutdown" type="button" data-action="shutdown">
+      <span class="plate"><svg class="ico"><use href="#i-power"/></svg></span>
+      <span>
+        <span class="label">
+          <span class="power-name" style="display:block">Power Off</span>
+          <span class="power-desc" style="display:block"></span>
+        </span>
+        <span class="state" aria-live="polite"></span>
+      </span>
+    </button>
+
+    <div class="tiles">
+      <button class="tile" type="button" data-action="av">
+        <svg class="ico"><use href="#i-bulb"/></svg>
+        <span>
+          <span class="label tile-name">Main Rack Power</span><span class="device-note">ATLAS 191</span>
+          <span class="state" aria-live="polite"></span>
+        </span>
+        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+
+      <button class="tile" type="button" role="switch" aria-checked="false" data-action="lighting">
+        <svg class="ico"><use href="#i-audio"/></svg>
+        <span>
+          <span class="label tile-name">Lighting Relay Power</span><span class="device-note">VISTA</span>
+          <span class="state" aria-live="polite"></span>
+        </span>
+      </button>
+
+      <button class="tile" type="button" role="switch" aria-checked="false" data-action="screens">
+        <svg class="ico"><use href="#i-screen"/></svg>
+        <span>
+          <span class="label tile-name">Screens Power</span><span class="device-note">IR TRANSMITTER</span>
+          <span class="state" aria-live="polite"></span>
+        </span>
+        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </div>
+
+    <a class="plan-link" href="plan.html">
+      <span class="plan-link-icon">≡</span>
+      <span class="plan-link-copy"><strong>Today's Plan</strong><small>View songs, service times and team assignments</small></span>
+      <span class="plan-link-arrow" aria-hidden="true">→</span>
+    </a>
+  </main>
+
+  <!-- ================= PLAN ================= -->
+  <section class="drawer" aria-label="This Sunday's plan">
+
+    <div class="plan">
+      <span class="plan-date" id="planDate">This Sunday</span>
+      <div class="times msg" id="serviceTimes">Loading…</div>
+    </div>
+
+    <div class="body">
+
+      <div class="tabbar">
+        <div class="tabs" role="tablist">
+          <button class="tab" id="tabSongs" type="button" role="tab" aria-selected="true" aria-controls="paneSongs">
+            Songs<span id="songCount"></span>
+          </button>
+          <button class="tab" id="tabTeam" type="button" role="tab" aria-selected="false" aria-controls="paneTeam">
+            Team<span id="teamCount"></span>
+          </button>
+        </div>
+
+        <button class="refresh" id="refresh" type="button" aria-label="Refresh from Planning Center">
+          <svg class="ico"><use href="#i-refresh"/></svg>
+        </button>
+      </div>
+
+      <div class="pane" id="paneSongs" role="tabpanel" aria-labelledby="tabSongs">
+        <ol class="songs" id="songList"></ol>
+      </div>
+
+      <div class="pane" id="paneTeam" role="tabpanel" aria-labelledby="tabTeam" hidden>
+        <div class="team" id="teamList"></div>
+      </div>
+
+    </div>
+  </section>
+</div>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a href="index.html" data-nav="home">Home</a>
+  <a href="services.html" data-nav="control">Control</a>
+  <a href="plan.html" data-nav="plan">Today's Plan</a>
+  <a href="companion.html" data-nav="companion">Companion</a>
+</nav>
+
+
+<!-- Shut down confirmation -->
+<div class="scrim" id="confirm" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgBody">
+    <h2 id="dlgTitle">Shut down the system?</h2>
+    <p id="dlgBody">This presses the Shut down button.</p>
+    <div class="dlg-actions">
+      <button class="dlg-btn cancel" id="dlgCancel" type="button">Cancel</button>
+      <button class="dlg-btn danger" id="dlgOk" type="button">Shut down</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script src="ui.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  /* =====================================================
+     SETTINGS
+     ===================================================== */
+
+  const COMPANION_BASE = "http://192.168.0.100:8000";
+
+  // Companion button locations (page / row / column).
+  const BUTTONS = {
+    startup:  { page: 2, row: 0, column: 7 },
+    shutdown: { page: 2, row: 0, column: 8 },
+    // Toggle switches: left = off, right = on.
+    lighting: { off: { page: 2, row: 0, column: 2 }, on: { page: 2, row: 0, column: 1 } },
+    av:       { page: 2, row: 0, column: 3 },
+    screens:  { off: { page: 2, row: 0, column: 5 }, on: { page: 2, row: 0, column: 4 } }
+  };
+
+  // Switch positions. The panel can't read the equipment, so this is the
+  // position of the last successful press, remembered on this device.
+  const toggles = { lighting: false, screens: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem("avToggles") || "{}");
+    Object.keys(toggles).forEach(k => { if (typeof saved[k] === "boolean") toggles[k] = saved[k]; });
+  } catch (e) { /* storage unavailable: start with switches off */ }
+
+  // Listed first in the team list (lowercase).
+  const TECH_ROLES = ["producer", "lights", "audio", "multimedia"];
+
+  const $ = id => document.getElementById(id);
+  const app = $("app");
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function timedFetch(url, options, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { ...options, signal: ctrl.signal })
+      .finally(() => clearTimeout(timer));
+  }
+
+  const clockFmt = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
+
+  function clockParts(date) {
+    let main = "", period = "";
+    clockFmt.formatToParts(date).forEach(p => {
+      if (p.type === "dayPeriod") period = p.value;
+      else main += p.value;
+    });
+    return { main: main.trim(), period };
+  }
+
+  const toast = AV.toast;
+
+
+  /* =====================================================
+     CLOCK + NAVIGATION
+     ===================================================== */
+
+  AV.initHeader();
+
+
+  /* =====================================================
+     COMPANION BUTTONS
+
+     These are plain button presses. Nothing here knows whether
+     equipment is on or off, so nothing here says so. The only
+     status shown is whether the press request went out.
+     ===================================================== */
+
+  const stateTimers = new Map();
+  const sending = new Set();
+
+  function showState(button, state, text, holdMs) {
+    clearTimeout(stateTimers.get(button));
+    button.dataset.state = state;
+    button.querySelector(".state").textContent = text;
+
+    if (holdMs) {
+      stateTimers.set(button, setTimeout(() => {
+        delete button.dataset.state;
+      }, holdMs));
+    }
+  }
+
+  function renderToggle(action) {
+    const node = document.querySelector(`[data-action="${action}"]`);
+    node.setAttribute("aria-checked", String(toggles[action]));
+  }
+
+  async function pressButton(action, position) {
+    const cfg = position ? BUTTONS[action][position] : BUTTONS[action];
+    const button = document.querySelector(`[data-action="${action}"]`);
+
+    if (!cfg) {
+      toast("This button is not set up yet.");
+      return;
+    }
+
+    if (sending.has(action)) return;
+    sending.add(action);
+    showState(button, "sending", "Sending…");
+
+    const url = `${COMPANION_BASE}/api/location/${cfg.page}/${cfg.row}/${cfg.column}/press`;
+
+    try {
+      await timedFetch(url, { method: "POST", mode: "no-cors", cache: "no-store" }, 4000);
+      showState(button, "pressed", "Pressed", 2000);
+      return true;
+    } catch (e) {
+      console.error(e);
+      showState(button, "error", "Couldn't reach Companion", 5000);
+      return false;
+    } finally {
+      sending.delete(action);
+    }
+  }
+
+  document.querySelectorAll("[data-action]").forEach(button => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.action;
+      if (action === "shutdown") openConfirm();
+      else if (action in toggles) toggleSwitch(action);
+      else if (action === "startup") pressButton(action).then(ok => { if (ok) setAllToggles(true); });
+      else pressButton(action);
+    });
+  });
+
+  async function toggleSwitch(action) {
+    const target = !toggles[action];
+    const ok = await pressButton(action, target ? "on" : "off");
+    if (!ok) return;
+    toggles[action] = target;
+    renderToggle(action);
+    saveToggles();
+  }
+
+  function saveToggles() {
+    try { localStorage.setItem("avToggles", JSON.stringify(toggles)); } catch (e) {}
+  }
+
+  // Start up / Shut down move the switches along with them. This only moves
+  // the switches; it doesn't send any extra presses to Companion.
+  function setAllToggles(value) {
+    Object.keys(toggles).forEach(k => { toggles[k] = value; renderToggle(k); });
+    saveToggles();
+  }
+
+  Object.keys(toggles).forEach(renderToggle);
+
+
+  /* =====================================================
+     SHUT DOWN CONFIRMATION
+     ===================================================== */
+
+  let confirmTimer;
+
+  function openConfirm() {
+    $("confirm").hidden = false;
+    $("dlgCancel").focus();
+
+    // Walk away from the panel and it backs out on its own.
+    clearTimeout(confirmTimer);
+    confirmTimer = setTimeout(closeConfirm, 15000);
+  }
+
+  function closeConfirm() {
+    clearTimeout(confirmTimer);
+    $("confirm").hidden = true;
+  }
+
+  $("dlgCancel").addEventListener("click", closeConfirm);
+
+  $("dlgOk").addEventListener("click", () => {
+    closeConfirm();
+    pressButton("shutdown").then(ok => { if (ok) setAllToggles(false); });
+  });
+
+  $("confirm").addEventListener("click", e => {
+    if (e.target === $("confirm")) closeConfirm();
+  });
+
+
+  /* ---------- tabs ---------- */
+
+  function selectTab(name) {
+    const songs = name === "songs";
+
+    $("tabSongs").setAttribute("aria-selected", String(songs));
+    $("tabTeam").setAttribute("aria-selected", String(!songs));
+    $("paneSongs").hidden = !songs;
+    $("paneTeam").hidden = songs;
+
+    refreshFades();
+  }
+
+  $("tabSongs").addEventListener("click", () => selectTab("songs"));
+  $("tabTeam").addEventListener("click", () => selectTab("team"));
+
+
+  /* =====================================================
+     PLANNING CENTER
+     ===================================================== */
+
+  const state = {
+    loaded: false,
+    date: "",
+    title: "",
+    times: [],
+    songs: [],
+    team: []
+  };
+
+  function applyData(data) {
+    state.loaded = true;
+    state.date = data.date || "";
+    state.title = data.planTitle || "";
+
+    // Service times only (rehearsals and other times are left out).
+    state.times = (data.times || [])
+      .filter(t => !t.type || t.type === "service")
+      .map(t => {
+        let start = t.startsAt ? new Date(t.startsAt) : null;
+        if (start && isNaN(start)) start = null;
+        return { start, fallback: t.time || "--" };
+      });
+
+    state.songs = data.songs || [];
+    state.team = data.team || [];
+
+    renderAll();
+  }
+
+  function renderAll() {
+    renderTimes();
+    renderSongs();
+    renderTeam();
+    refreshFades();
+  }
+
+  function setTimesMessage(text, isError) {
+    const box = $("serviceTimes");
+    box.replaceChildren(text);
+    box.className = "times msg" + (isError ? " error" : "");
+  }
+
+  function renderTimes() {
+    const box = $("serviceTimes");
+
+    const [y, m, d] = state.date.split("-").map(Number);
+    $("planDate").textContent = y
+      ? new Date(y, m - 1, d).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })
+      : "This Sunday";
+
+    if (!state.loaded) {
+      setTimesMessage("Loading…");
+      return;
+    }
+
+    if (!state.times.length) {
+      setTimesMessage(state.title === "No Sunday plan found"
+        ? "No Sunday plan found in Planning Center"
+        : "No service times set in Planning Center");
+      return;
+    }
+
+    box.replaceChildren();
+    box.className = "times";
+
+    state.times.forEach((t, i) => {
+      if (i) box.append(el("span", "sep"));
+
+      const item = el("span");
+
+      if (t.start) {
+        const p = clockParts(t.start);
+        item.append(p.main);
+        if (p.period) item.append(el("small", null, p.period));
+      } else {
+        item.textContent = t.fallback;
+      }
+
+      box.append(item);
+    });
+  }
+
+  function renderSongs() {
+    const list = $("songList");
+    list.replaceChildren();
+
+    $("songCount").textContent = state.loaded && state.songs.length
+      ? String(state.songs.length) : "";
+
+    if (!state.loaded) {
+      list.append(el("li", "empty", "Loading songs…"));
+      return;
+    }
+
+    if (!state.songs.length) {
+      list.append(el("li", "empty", "No songs in this plan yet."));
+      return;
+    }
+
+    state.songs.forEach((song, i) => {
+      const row = el("li", "song");
+      row.append(el("div", "song-n", String(i + 1)));
+      row.append(el("div", "song-title", song.title || song.name || "Untitled"));
+
+      // Beat length in ms (60000 / BPM), only when Planning Center has a BPM.
+      const bpm = Number(song.bpm || song.tempo);
+      const meta = el("div", "song-bpm");
+      if (bpm > 0) meta.append(el("b", null, String(Math.round(60000 / bpm))), "ms");
+      row.append(meta);
+
+      list.append(row);
+    });
+  }
+
+  function isDeclined(person) {
+    return String(person.status || "").trim().toLowerCase().startsWith("d");
+  }
+
+  function renderTeam() {
+    const box = $("teamList");
+    box.replaceChildren();
+
+    // People who declined are not coming, so they are left off the wall.
+    const people = state.team.filter(p => !isDeclined(p));
+
+    $("teamCount").textContent = state.loaded && people.length
+      ? String(new Set(people.map(p => p.name)).size) : "";
+
+    if (!state.loaded) {
+      box.append(el("div", "empty", "Loading team…"));
+      return;
+    }
+
+    if (!people.length) {
+      box.append(el("div", "empty", "No one is scheduled yet."));
+      return;
+    }
+
+    const groups = new Map();
+
+    people.forEach(p => {
+      const role = p.role || "Unassigned";
+      if (!groups.has(role)) groups.set(role, []);
+
+      const names = groups.get(role);
+      if (!names.includes(p.name)) names.push(p.name);
+    });
+
+    const isTech = role => TECH_ROLES.includes(role.toLowerCase());
+
+    const tech = [...groups.keys()]
+      .filter(isTech)
+      .sort((a, b) => TECH_ROLES.indexOf(a.toLowerCase()) - TECH_ROLES.indexOf(b.toLowerCase()));
+
+    const others = [...groups.keys()].filter(r => !isTech(r)).sort();
+
+    function addRole(role) {
+      const cell = el("div", isTech(role) ? "role tech" : "role");
+      cell.append(el("div", "role-name", role));
+
+      const names = el("div", "role-people");
+      groups.get(role).sort((a, b) => a.localeCompare(b)).forEach(n => {
+        names.append(el("div", null, n));
+      });
+
+      cell.append(names);
+      box.append(cell);
+    }
+
+    tech.forEach(addRole);
+    if (tech.length && others.length) box.append(el("div", "team-rule"));
+    others.forEach(addRole);
+  }
+
+  function renderLoadError() {
+    setTimesMessage("Can't reach Planning Center", true);
+    $("songList").replaceChildren(el("li", "empty error", "Check the internet connection, then tap refresh."));
+    $("teamList").replaceChildren();
+  }
+
+
+  /* ---------- scroll fade (only when more is below) ---------- */
+
+  function updateFade(node) {
+    const more = node.scrollHeight - node.scrollTop - node.clientHeight > 6;
+    node.classList.toggle("fade", more);
+  }
+
+  function refreshFades() {
+    ["paneSongs", "paneTeam"].forEach(id => updateFade($(id)));
+  }
+
+  ["paneSongs", "paneTeam"].forEach(id => {
+    $(id).addEventListener("scroll", () => updateFade($(id)), { passive: true });
+  });
+
+  window.addEventListener("resize", refreshFades);
+
+
+  /* ---------- load ---------- */
+
+  let loading = false;
+
+  async function loadPlanningCenter(manual) {
+    if (loading) return;
+    loading = true;
+    $("refresh").classList.add("spin");
+
+    try {
+      const response = await timedFetch("/api/pco/sunday", { cache: "no-store" }, 30000);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json();
+      if (data.error) throw new Error(data.error);
+
+      applyData(data);
+    } catch (error) {
+      console.error("Planning Center error:", error);
+
+      // Keep whatever is already on screen; only say so if asked.
+      if (!state.loaded) renderLoadError();
+      else if (manual) toast("Couldn't refresh from Planning Center.");
+    } finally {
+      loading = false;
+      $("refresh").classList.remove("spin");
+    }
+  }
+
+  $("refresh").addEventListener("click", () => loadPlanningCenter(true));
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loadPlanningCenter(false);
+  });
+
+  renderAll();
+  loadPlanningCenter(false);
+  setInterval(() => loadPlanningCenter(false), 5 * 60 * 1000);
+})();
+</script>
+<script>document.querySelector('.bottom-nav [data-nav="control"]')?.setAttribute("aria-current","page");</script>
+</body>
+</html>

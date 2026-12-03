@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ProPresenter Monitor</title>
+<style>
+  :root {
+    --bg: #0b0e12;
+    --surface: #1a212a;
+    --surface-2: #242d39;
+    --line: rgba(255,255,255,.08);
+
+    --text: #eef1f5;
+    --text-2: #a2acb8;
+    --text-3: #77818e;
+
+    --stop-soft: rgba(255,107,114,.10);
+    --stop-line: rgba(255,107,114,.42);
+    --stop-ink: #ffb3b7;
+
+    --worship: #aab7ff;
+    --worship-soft: rgba(139,156,255,.16);
+    --sermon: #f2c47e;
+    --sermon-soft: rgba(240,179,90,.16);
+
+    --warn: #f4b942;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.35 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  body {
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    margin: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  h1, p { margin: 0; }
+  [hidden] { display: none !important; }
+
+  :focus-visible {
+    outline: 3px solid #8ab8ff;
+    outline-offset: 3px;
+  }
+
+  .ico {
+    width: 1em;
+    height: 1em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* =====================================================
+     FRAME
+     ===================================================== */
+
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 560px;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: max(12px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .bar {
+    min-height: 60px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+
+  .back {
+    justify-self: start;
+    height: 56px;
+    padding: 0 20px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 18px;
+    color: var(--text-2);
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  .back .ico { font-size: 28px; }
+  .back:active { background: var(--surface); color: var(--text); }
+
+  .sources {
+    padding: 4px;
+    display: flex;
+    border-radius: 999px;
+    background: var(--surface);
+  }
+
+  .src {
+    height: 48px;
+    padding: 0 24px;
+    border-radius: 999px;
+    color: var(--text-2);
+    font-size: 18px;
+    font-weight: 650;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .src[aria-selected="true"] {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* =====================================================
+     VIDEO
+     ===================================================== */
+
+  .video {
+    position: relative;
+    flex: none;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 30px;
+    background: #000;
+    border: 1px solid var(--line);
+  }
+
+  .video img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity .15s ease;
+  }
+
+  /* A frame is only ever shown while frames are really arriving, so a
+     stalled feed can't pass for live. */
+  .video.live img { opacity: 1; }
+
+  .nosignal {
+    position: absolute;
+    inset: 0;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .video.live .nosignal { display: none; }
+
+  .nosignal .ico { margin-bottom: 8px; color: var(--text-3); font-size: 44px; }
+  .ns-title { font-size: 24px; font-weight: 650; }
+  .ns-detail { max-width: 460px; color: var(--text-2); font-size: 16px; }
+
+  .expand {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: rgba(11,14,18,.62);
+    color: var(--text);
+    font-size: 26px;
+  }
+
+  .expand:active { background: rgba(11,14,18,.9); }
+
+  .video:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* =====================================================
+     SIDE: TIME, MACROS, CLEAR
+     ===================================================== */
+
+  .side {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .timeblock { padding: 2px 6px 0; }
+
+  .time {
+    font-size: clamp(64px, 11vw, 96px);
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time small {
+    margin-left: 10px;
+    color: var(--text-2);
+    font-size: .32em;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .date {
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 18px;
+  }
+
+  .macros {
+    flex: 0 1 260px;
+    min-height: 120px;
+    margin-top: auto;   /* spare height sits above the buttons, so they stay in thumb reach */
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .macro {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    border-radius: 32px;
+    background: var(--surface);
+    transition: transform .1s ease, background .1s ease;
+  }
+
+  .macro:active { transform: scale(.985); background: var(--surface-2); }
+
+  .plate {
+    width: 68px;
+    height: 68px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 22px;
+    font-size: 36px;
+  }
+
+  .macro.worship .plate { background: var(--worship-soft); color: var(--worship); }
+  .macro.sermon .plate { background: var(--sermon-soft); color: var(--sermon); }
+
+  .macro-name {
+    font-size: 32px;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+
+  .clear {
+    flex: none;
+    height: 96px;
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border: 1.5px solid var(--stop-line);
+    border-radius: 30px;
+    background: var(--stop-soft);
+    color: var(--stop-ink);
+    transition: transform .1s ease, background .1s ease;
+  }
+
+  .clear:active { transform: scale(.985); background: rgba(255,107,114,.2); }
+  .clear .ico { font-size: 36px; }
+
+  .clear-name {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  /* While a press is in flight the label is swapped for one short line.
+     It never claims anything about ProPresenter's state, because the
+     panel can't know it. */
+  .state {
+    display: none;
+    font-size: 22px;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+
+  [data-state] .label { display: none; }
+  [data-state] .state { display: block; }
+  [data-state="error"] .state { color: var(--warn); }
+
+  /* =====================================================
+     TOAST
+     ===================================================== */
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    z-index: 60;
+    max-width: calc(100% - 48px);
+    padding: 14px 22px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface-2);
+    font-size: 17px;
+    transform: translate(-50%, 12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* =====================================================
+     LANDSCAPE: video left, controls right
+     ===================================================== */
+
+  @media (orientation: landscape) and (min-width: 900px) {
+    .stage { flex-direction: row; align-items: center; gap: 22px; }
+
+    .video { flex: 1; width: auto; min-width: 0; }
+
+    .side {
+      flex: 0 0 340px;
+      align-self: stretch;
+      justify-content: center;
+    }
+
+    .time { font-size: 84px; }
+
+    .macros {
+      flex: 0 1 auto;
+      margin-top: 0;
+      grid-template-columns: 1fr;
+    }
+
+    .macro {
+      min-height: 112px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 20px;
+      padding: 0 24px 0 20px;
+    }
+
+    .plate { width: 64px; height: 64px; }
+    .macro-name { font-size: 30px; }
+  }
+
+  @media (max-height: 600px) {
+    body { overflow-y: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7C10.4 5.4 8 4.6 3.5 4.6v13.2c4.5 0 6.9.8 8.5 2.4 1.6-1.6 4-2.4 8.5-2.4V4.6C16 4.6 13.6 5.4 12 7Z"/><path d="M12 7v13.2"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M9.5 8.5l5 4M14.5 8.5l-5 4"/><path d="M8 21h8"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+</svg>
+
+<div class="app">
+
+  <header class="bar">
+    <button class="back" id="back" type="button" aria-label="Back to home">
+      <svg class="ico"><use href="#i-back"/></svg>Back
+    </button>
+    <h1 class="sr-only">Monitor</h1>
+
+    <div class="sources" role="tablist" aria-label="Video source">
+      <button class="src" type="button" role="tab" data-source="propresenter" aria-selected="true">ProPresenter</button>
+      <button class="src" type="button" role="tab" data-source="camera" aria-selected="false">Camera</button>
+    </div>
+
+    <span></span>
+  </header>
+
+  <main class="stage">
+
+    <!-- ================= VIDEO ================= -->
+    <section class="video" id="video" aria-label="Video preview">
+      <img id="frame" alt="">
+
+      <div class="nosignal" role="status" aria-live="polite">
+        <svg class="ico"><use href="#i-screen"/></svg>
+        <div class="ns-title" id="nsTitle">Connecting…</div>
+        <div class="ns-detail" id="nsDetail"></div>
+      </div>
+
+      <button class="expand" id="expand" type="button" aria-label="Full screen">
+        <svg class="ico"><use href="#i-expand"/></svg>
+      </button>
+    </section>
+
+    <!-- ================= TIME + CONTROLS ================= -->
+    <aside class="side">
+
+      <div class="timeblock">
+        <div class="time" id="time">--:--</div>
+        <div class="date" id="date"></div>
+      </div>
+
+      <div class="macros">
+        <button class="macro worship" type="button" data-action="worship">
+          <span class="plate"><svg class="ico"><use href="#i-music"/></svg></span>
+          <span>
+            <span class="label macro-name">Worship</span>
+            <span class="state" aria-live="polite"></span>
+          </span>
+        </button>
+
+        <button class="macro sermon" type="button" data-action="sermon">
+          <span class="plate"><svg class="ico"><use href="#i-book"/></svg></span>
+          <span>
+            <span class="label macro-name">Sermon</span>
+            <span class="state" aria-live="polite"></span>
+          </span>
+        </button>
+      </div>
+
+      <button class="clear" type="button" data-action="clear">
+        <svg class="ico"><use href="#i-clear"/></svg>
+        <span>
+          <span class="label clear-name">Clear all</span>
+          <span class="state" aria-live="polite"></span>
+        </span>
+      </button>
+
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(() => {
+  "use strict";
+
+  /* =====================================================
+     SETTINGS
+     ===================================================== */
+
+  const COMPANION_BASE = "http://192.168.0.100:8000";
+
+  // Companion button locations (page / row / column).
+  // Fill in the three below. Until a button has a location, pressing it
+  // only shows a note, so nothing else on the system can be triggered by
+  // accident.
+  const BUTTONS = {
+    worship: null,   // e.g. { page: 1, row: 2, column: 0 }
+    sermon:  null,   // e.g. { page: 1, row: 2, column: 1 }
+    clear:   null    // e.g. { page: 1, row: 2, column: 2 }
+  };
+
+  const $ = id => document.getElementById(id);
+
+  function timedFetch(url, options, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { ...options, signal: ctrl.signal })
+      .finally(() => clearTimeout(timer));
+  }
+
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  let toastTimer;
+  function toast(message) {
+    const node = $("toast");
+    node.textContent = message;
+    node.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.classList.remove("show"), 3500);
+  }
+
+
+  /* =====================================================
+     CLOCK + NAVIGATION
+     ===================================================== */
+
+  const clockFmt = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
+
+  function updateClock() {
+    const now = new Date();
+    const timeNode = $("time");
+
+    let main = "", period = "";
+    clockFmt.formatToParts(now).forEach(p => {
+      if (p.type === "dayPeriod") period = p.value;
+      else main += p.value;
+    });
+
+    main = main.trim();
+
+    // Only touch the DOM when the minute changes.
+    const key = main + period;
+    if (timeNode.dataset.key !== key) {
+      timeNode.dataset.key = key;
+      timeNode.replaceChildren(main);
+
+      if (period) {
+        const small = document.createElement("small");
+        small.textContent = period;
+        timeNode.append(small);
+      }
+    }
+
+    $("date").textContent = now.toLocaleDateString([], {
+      weekday: "long", month: "long", day: "numeric"
+    });
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  $("back").addEventListener("click", () => {
+    window.location.href = "index.html";
+  });
+
+
+  /* =====================================================
+     COMPANION BUTTONS
+
+     Plain button presses. Nothing here knows what ProPresenter is
+     showing, so nothing here says so. The only status shown is
+     whether the press request went out.
+     ===================================================== */
+
+  const stateTimers = new Map();
+  const sending = new Set();
+
+  function showState(button, state, text, holdMs) {
+    clearTimeout(stateTimers.get(button));
+    button.dataset.state = state;
+    button.querySelector(".state").textContent = text;
+
+    if (holdMs) {
+      stateTimers.set(button, setTimeout(() => {
+        delete button.dataset.state;
+      }, holdMs));
+    }
+  }
+
+  async function pressButton(action) {
+    const cfg = BUTTONS[action];
+    const button = document.querySelector(`[data-action="${action}"]`);
+
+    if (!cfg) {
+      toast("This button isn't linked to Companion yet.");
+      return;
+    }
+
+    if (sending.has(action)) return;
+    sending.add(action);
+    showState(button, "sending", "Sending…");
+
+    const url = `${COMPANION_BASE}/api/location/${cfg.page}/${cfg.row}/${cfg.column}/press`;
+
+    try {
+      await timedFetch(url, { method: "POST", mode: "no-cors", cache: "no-store" }, 4000);
+      showState(button, "pressed", "Pressed", 2000);
+    } catch (e) {
+      console.error(e);
+      showState(button, "error", "Couldn't reach Companion", 5000);
+    } finally {
+      sending.delete(action);
+    }
+  }
+
+  document.querySelectorAll("[data-action]").forEach(button => {
+    button.addEventListener("click", () => pressButton(button.dataset.action));
+  });
+
+
+  /* =====================================================
+     FULL SCREEN
+     ===================================================== */
+
+  const videoBox = $("video");
+
+  $("expand").addEventListener("click", () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+      return;
+    }
+
+    const request = videoBox.requestFullscreen && videoBox.requestFullscreen();
+    if (request && request.catch) {
+      request.catch(() => toast("Full screen isn't available in this browser."));
+    }
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    const full = Boolean(document.fullscreenElement);
+    $("expand").querySelector("use").setAttribute("href", full ? "#i-shrink" : "#i-expand");
+    $("expand").setAttribute("aria-label", full ? "Exit full screen" : "Full screen");
+  });
+
+
+  /* =====================================================
+     VIDEO
+
+     The server keeps the newest NDI frame. We ask for "anything newer
+     than the last one I drew"; the server answers the moment one
+     exists. Every frame is its own short request, so a network hiccup
+     only costs a frame instead of wedging a long-running stream.
+     ===================================================== */
+
+  const frame = $("frame");
+
+  const SOURCES = {
+    propresenter: {
+      path: "/api/ndi/frame.jpg",
+      from: "ProPresenter's NDI output",
+      notSet: "Set NDI_SOURCE on the server, then restart it."
+    },
+    camera: {
+      path: "/api/camera/frame.jpg",
+      from: "the camera",
+      notSet: "Set CAMERA_URL on the server, then restart it."
+    }
+  };
+
+  function messageFor(reason, source) {
+    switch (reason) {
+      case "not-configured": return ["Source not set", source.notSet];
+      case "starting":       return ["Connecting…", `Opening ${source.from}.`];
+      case "no-signal":      return ["No signal", `Nothing is coming from ${source.from}.`];
+      case "stopped":
+      case "stalled":        return ["Reconnecting…", "The connection on the server stopped. Retrying."];
+      case "server":         return ["Can't reach the server", "Check the network connection."];
+      default:               return ["No signal", ""];
+    }
+  }
+
+  // How long without a frame before the picture is hidden. Short enough
+  // that a frozen image never passes for live.
+  const HIDE_AFTER_MS = 2500;
+
+  const SOURCE_KEY = "crosspoint.monitor.source";
+
+  let current = "propresenter";
+  try {
+    const saved = localStorage.getItem(SOURCE_KEY);
+    if (SOURCES[saved]) current = saved;
+  } catch (e) {}
+
+  let generation = 0;     // bumps on every source change so stale replies are dropped
+  let inflight = null;
+  let lastSeq = -1;
+  let lastFrameAt = 0;
+  let objectUrl = null;
+
+  function setSignal(live, reason, detail) {
+    videoBox.classList.toggle("live", live);
+    if (live) return;
+
+    const [title, text] = messageFor(reason, SOURCES[current]);
+    $("nsTitle").textContent = title;
+    $("nsDetail").textContent = detail || text;
+  }
+
+  function selectSource(name, remember) {
+    current = name;
+
+    document.querySelectorAll(".src").forEach(button => {
+      button.setAttribute("aria-selected", String(button.dataset.source === name));
+    });
+
+    if (remember) {
+      try { localStorage.setItem(SOURCE_KEY, name); } catch (e) {}
+    }
+
+    // Start clean: never carry the other source's picture across.
+    generation++;
+    lastSeq = -1;
+    lastFrameAt = 0;
+    if (inflight) inflight.abort();
+    setSignal(false, "starting");
+  }
+
+  document.querySelectorAll(".src").forEach(button => {
+    button.addEventListener("click", () => {
+      if (button.dataset.source !== current) selectSource(button.dataset.source, true);
+    });
+  });
+
+  async function draw(blob) {
+    const url = URL.createObjectURL(blob);
+
+    await new Promise(resolve => {
+      frame.onload = frame.onerror = resolve;
+      frame.src = url;
+    });
+
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = url;
+  }
+
+  async function videoLoop() {
+    for (;;) {
+      if (document.hidden) {
+        await sleep(500);
+        continue;
+      }
+
+      const mine = generation;
+      const source = SOURCES[current];
+
+      try {
+        const ctrl = new AbortController();
+        inflight = ctrl;
+        const timer = setTimeout(() => ctrl.abort(), 6000);
+
+        let response;
+        try {
+          response = await fetch(`${source.path}?after=${lastSeq}`, {
+            cache: "no-store",
+            signal: ctrl.signal
+          });
+        } finally {
+          clearTimeout(timer);
+        }
+
+        if (mine !== generation) continue;
+
+        if (response.status === 200) {
+          const seq = Number(response.headers.get("X-Seq"));
+          const blob = await response.blob();
+          if (mine !== generation) continue;
+
+          await draw(blob);
+          if (mine !== generation) continue;
+
+          lastSeq = Number.isFinite(seq) ? seq : lastSeq + 1;
+          lastFrameAt = performance.now();
+          setSignal(true);
+        } else if (response.status === 204) {
+          if (performance.now() - lastFrameAt > HIDE_AFTER_MS) {
+            setSignal(false, response.headers.get("X-Reason"), response.headers.get("X-Error"));
+          }
+          await sleep(200);
+        } else {
+          throw new Error(`HTTP ${response.status}`);
+        }
+      } catch (error) {
+        if (mine !== generation) continue;   // we aborted it ourselves
+
+        if (performance.now() - lastFrameAt > HIDE_AFTER_MS) {
+          setSignal(false, "server");
+        }
+        await sleep(1000);
+      }
+    }
+  }
+
+  selectSource(current, false);
+  videoLoop();
+})();
+</script>
+</body>
+</html>
