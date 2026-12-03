@@ -21,15 +21,11 @@
   </header>
 
   <main class="home-main">
-    <section class="welcome-panel" aria-label="Welcome to Crosspoint">
-      <img class="welcome-photo" src="assets/75ceb113-dfca-465c-a3cb-c6dcb6f1d121.webp" alt="">
-      <div class="welcome-shade"></div>
-      <div class="welcome-content">
-        <div class="welcome-copy">
-          <div class="eyebrow">PRODUCTION</div>
-          <div class="welcome-title">Welcome to<br>Crosspoint.</div>
-          <p>Your production overview.</p>
-        </div>
+    <section class="countdown-panel" aria-label="Next service countdown" aria-live="off">
+      <div class="countdown-label">NEXT SERVICE</div>
+      <div class="countdown-time" id="countdown-time">--:--:--</div>
+      <div class="countdown-progress" role="progressbar" aria-label="Time elapsed toward next service" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="countdown-progress-fill" id="countdown-progress-fill"></div>
       </div>
     </section>
 
@@ -77,14 +73,6 @@
     </section>
   </main>
 
-  <section class="countdown" aria-label="Next service countdown" aria-live="off">
-    <div class="countdown-copy">
-      <span class="eyebrow">NEXT SERVICE</span>
-      <strong id="countdown-service">Checking schedule…</strong>
-      <span class="countdown-date" id="countdown-date"></span>
-    </div>
-    <div class="countdown-time" id="countdown-time">--:--:--</div>
-  </section>
 </div>
 
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -148,15 +136,20 @@
 
   function updateCountdown() {
     const label = $("countdown-time");
+    const fill = $("countdown-progress-fill");
+    const progress = document.querySelector(".countdown-progress");
     if (!serviceStartsAt) {
       label.textContent = "--:--:--";
+      if (fill) fill.style.width = "0%";
+      if (progress) progress.setAttribute("aria-valuenow", "0");
       return;
     }
     const now = Date.now();
     const remaining = serviceStartsAt.getTime() - now;
     if (remaining <= 0) {
-      label.textContent = "Started";
-      $("countdown-service").textContent = "Service is underway";
+      label.textContent = "00:00:00";
+      if (fill) fill.style.width = "100%";
+      if (progress) progress.setAttribute("aria-valuenow", "100");
       return;
     }
     const totalSeconds = Math.floor(remaining / 1000);
@@ -165,8 +158,12 @@
     const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
     label.textContent = days > 0
-      ? days + "d " + String(hours).padStart(2, "0") + "h"
+      ? String(days).padStart(2, "0") + ":" + String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0")
       : String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+    const windowMs = 7 * 24 * 60 * 60 * 1000;
+    const percent = Math.max(0, Math.min(100, (1 - remaining / windowMs) * 100));
+    if (fill) fill.style.width = percent + "%";
+    if (progress) progress.setAttribute("aria-valuenow", String(Math.round(percent)));
   }
 
   async function loadToday(force = false) {
@@ -189,19 +186,12 @@
       const next = future[0];
       if (next) {
         serviceStartsAt = new Date(next.startsAt);
-        $("countdown-service").textContent = next.name || "Upcoming service";
-        $("countdown-date").textContent = serviceStartsAt.toLocaleDateString([], {
-          weekday: "short", month: "short", day: "numeric"
-        }) + " · " + serviceStartsAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        // Countdown display is intentionally minimal; its target comes from Planning Center.
       } else if ((data.times || []).length) {
         serviceStartsAt = null;
-        $("countdown-service").textContent = "All services have started";
-        $("countdown-date").textContent = data.date ? formatDate(data.date) : "";
-        $("countdown-time").textContent = "Started";
+        $("countdown-time").textContent = "00:00:00";
       } else {
         serviceStartsAt = null;
-        $("countdown-service").textContent = "Service time unavailable";
-        $("countdown-date").textContent = "";
         $("countdown-time").textContent = "—";
       }
       $("pco-status").textContent = "Updated from Planning Center";
@@ -212,8 +202,6 @@
         $("song-list").innerHTML = '<li class="list-message">Could not load the service plan.</li>';
       }
       $("today-date").textContent = "Unable to load this Sunday's plan";
-      $("countdown-service").textContent = "Schedule unavailable";
-      $("countdown-date").textContent = "";
       $("countdown-time").textContent = "—";
       $("producer-name").textContent = "—";
       $("worship-leader-name").textContent = "—";
