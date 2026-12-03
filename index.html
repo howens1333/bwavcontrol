@@ -12,6 +12,7 @@
 <body class="home-page">
 <div class="app">
   <header class="bar home">
+    <img class="home-mark" src="assets/crosspoint-white-mark-only.png" alt="Crosspoint">
     <h1 class="page-title">Home</h1>
     <div class="clock">
       <div class="clock-time" id="clockTime">--:--</div>
@@ -24,20 +25,11 @@
       <img class="welcome-photo" src="assets/75ceb113-dfca-465c-a3cb-c6dcb6f1d121.webp" alt="">
       <div class="welcome-shade"></div>
       <div class="welcome-content">
-        <img class="welcome-logo" src="assets/cp-logo-no-tag-reverse-xsm.png" alt="Crosspoint">
         <div class="welcome-copy">
           <div class="eyebrow">PRODUCTION</div>
           <div class="welcome-title">Welcome to<br>Crosspoint.</div>
           <p>Your production overview.</p>
         </div>
-      </div>
-      <div class="countdown" aria-live="off">
-        <div class="countdown-copy">
-          <span class="eyebrow">NEXT SERVICE</span>
-          <strong id="countdown-service">Checking schedule…</strong>
-          <span class="countdown-date" id="countdown-date"></span>
-        </div>
-        <div class="countdown-time" id="countdown-time">--:--:--</div>
       </div>
     </section>
 
@@ -84,6 +76,15 @@
       </div>
     </section>
   </main>
+
+  <section class="countdown" aria-label="Next service countdown" aria-live="off">
+    <div class="countdown-copy">
+      <span class="eyebrow">NEXT SERVICE</span>
+      <strong id="countdown-service">Checking schedule…</strong>
+      <span class="countdown-date" id="countdown-date"></span>
+    </div>
+    <div class="countdown-time" id="countdown-time">--:--:--</div>
+  </section>
 </div>
 
 <nav class="bottom-nav" aria-label="Main navigation">
