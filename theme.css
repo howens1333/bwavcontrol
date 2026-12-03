@@ -1397,3 +1397,134 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   body.home-page .countdown-progress-fill { width: 0%; height: 100%; border-radius: inherit; background: #9bbfff; }
   body.home-page .today-panel { min-height: 360px; }
 }
+
+
+/* Home layout correction: stacked left cards and contained Today panel. */
+@media (orientation: landscape) and (min-width: 800px) {
+  body.home-page .app {
+    box-sizing: border-box;
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 88px;
+    overflow: hidden;
+  }
+  body.home-page .home-main {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 0;
+    grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+    align-items: stretch;
+    overflow: hidden;
+  }
+  body.home-page .home-left-stack {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  body.home-page .countdown-panel,
+  body.home-page .announcements-panel,
+  body.home-page .today-panel {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  body.home-page .countdown-panel {
+    justify-content: center;
+    gap: clamp(14px, 2.4vh, 26px);
+    padding: clamp(20px, 2.4vw, 34px);
+  }
+  body.home-page .countdown-time {
+    font-size: clamp(32px, 4.4vw, 64px);
+  }
+  body.home-page .announcements-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: clamp(18px, 2.2vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--surface);
+  }
+  body.home-page .announcements-empty {
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  body.home-page .today-panel {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(15px, 1.8vw, 24px);
+  }
+  body.home-page .today-heading {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  body.home-page .today-content {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.home-page .songs-section {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+  body.home-page .song-list {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  body.home-page .leaders-section {
+    flex: 0 0 auto;
+  }
+  body.home-page .today-footer {
+    flex: 0 0 auto;
+  }
+}
+@media (orientation: landscape) and (min-width: 800px) and (max-height: 620px) {
+  body.home-page .home-left-stack { gap: 10px; }
+  body.home-page .countdown-panel { padding: 18px; gap: 14px; }
+  body.home-page .announcements-panel { padding: 15px 18px; gap: 10px; }
+  body.home-page .today-panel { padding: 12px 17px 10px; }
+  body.home-page .today-heading { padding-bottom: 7px; }
+  body.home-page .today-heading h2 { font-size: 22px; }
+  body.home-page .today-heading p { margin-top: 3px; font-size: 12px; }
+  body.home-page .songs-section { padding: 6px 0; }
+  body.home-page .song-item { min-height: 27px; }
+  body.home-page .leaders-section { padding-top: 6px; }
+  body.home-page .today-footer { padding-top: 5px; }
+}
+@media (max-width: 799px) {
+  body.home-page .home-main {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+  body.home-page .home-left-stack {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(180px, auto) minmax(140px, auto);
+    gap: 12px;
+  }
+  body.home-page .countdown-panel,
+  body.home-page .announcements-panel {
+    min-height: 140px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: linear-gradient(145deg, #252a32, #1d2026);
+  }
+  body.home-page .announcements-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  body.home-page .announcements-empty { color: var(--text-2); font-size: 14px; }
+}
