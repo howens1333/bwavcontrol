@@ -77,10 +77,6 @@
           </div>
         </div>
       </div>
-      <div class="today-footer">
-        <span id="pco-status">Connected to Planning Center</span>
-        <a href="plan.html">View full plan <span aria-hidden="true">→</span></a>
-      </div>
     </section>
   </main>
 
@@ -237,10 +233,8 @@
         serviceStartsAt = null;
         $("countdown-time").textContent = "—";
       }
-      $("pco-status").textContent = "Updated from Planning Center";
       updateCountdown();
     } catch (error) {
-      $("pco-status").textContent = "Planning Center unavailable";
       if (!$("song-list").children.length || $("song-list").textContent.includes("Loading")) {
         $("song-list").innerHTML = '<li class="list-message">Could not load the service plan.</li>';
       }
@@ -410,8 +404,14 @@
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({announcements:next})
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Save failed");
+      const responseText = await response.text();
+      let data = {};
+      try {
+        data = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        throw new Error("The AV Control server returned an invalid response (HTTP " + response.status + "). Restart the server and try again.");
+      }
+      if (!response.ok) throw new Error(data.error || "Save failed (HTTP " + response.status + ")");
       announcements = data.announcements || next;
       renderAnnouncementRecords();
       renderAnnouncements();
