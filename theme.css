@@ -1613,3 +1613,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   body.home-page .announcements-panel { gap:12px; }
   body.home-page .announcements-list { flex:1; }
 }
+
+/* Keep transient notifications clear of the fixed bottom navigation. */
+.toast {
+  bottom: 82px;
+}
