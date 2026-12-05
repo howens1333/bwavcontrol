@@ -181,7 +181,8 @@ button:focus, button:focus-visible, a:focus, a:focus-visible {
 /* Minimal Auditorium Control visual system */
 :root{--bg:#1d1d1d;--drawer:#121416;--surface:#202226;--surface-2:#272a2f;--raised:#292c31;--line:#3b3f45;--text:#eceef2;--text-2:#aeb5bf;--text-3:#8e98a5;--accent:#aeb5bf;--go-bg:#193c2d;--go-press:#214b38;--go-ink:#edf8f1;--go-icon:#6fc79a;--stop-bg:#432022;--stop-press:#57292c;--stop-ink:#fff0f0;--stop-icon:#d77c82;--warn:#d6b66b;--pad:30px}
 html,body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-.app{width:100%;max-width:1280px;margin:0 auto;padding:24px 38px 92px;height:100dvh;min-height:0;gap:14px}
+.app{width:100%;max-width:1280px;margin:0 auto;padding:24px 38px 92px;height: 100vh;
+  height: 100dvh;min-height:0;gap:14px}
 .bar{min-height:54px;grid-template-columns:1fr auto 1fr}.bar.home{grid-template-columns:1fr auto}.page-title{font-size:23px;font-weight:600;letter-spacing:0}.clock-time{font-size:19px;font-weight:500}.clock-date{font-size:12px;color:var(--text-2)}
 .back{height:42px;padding:0 12px 0 0;font-size:15px}.back .ico{font-size:20px}
 .bottom-nav{position:fixed;z-index:50;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,1280px);padding:10px 38px max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:rgba(29,29,29,.97);border-top:1px solid #34373c}
@@ -230,7 +231,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
    ========================================================= */
 @media (orientation: landscape) and (min-width: 800px) {
   body:not(.home-page) .app {
-    height: 100dvh;
+    height: 100vh;
+  height: 100dvh;
     min-height: 0;
     max-width: 1280px;
     padding: 18px 34px 84px;
@@ -444,7 +446,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   body:not(.home-page) .app {
     width: 100%;
     max-width: 1440px;
-    height: 100dvh;
+    height: 100vh;
+  height: 100dvh;
     min-height: 0;
     padding: 20px 38px 88px;
     gap: 12px;
@@ -862,7 +865,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   body.home-page .app {
     width: 100%;
     max-width: 1440px;
-    height: 100dvh;
+    height: 100vh;
+  height: 100dvh;
     min-height: 0;
     padding: 20px 38px 88px;
     gap: 12px;
@@ -889,6 +893,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 .home-page .app {
   width: 100%;
   max-width: 1440px;
+  height: 100vh;
   height: 100dvh;
   min-height: 0;
   padding: 20px 38px 88px;
@@ -1159,7 +1164,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 }
 @media (max-width: 799px) {
   .home-page body { overflow: auto; }
-  .home-page .app { height: auto; min-height: 100dvh; padding: 14px 16px 86px; }
+  .home-page .app { height: auto; min-height: 100vh;
+  min-height: 100dvh; padding: 14px 16px 86px; }
   .home-page .home-main { grid-template-columns: 1fr; grid-template-rows: minmax(280px, 38vh) minmax(420px, auto); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1176,7 +1182,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 @media (orientation: landscape) and (min-width: 800px) {
   body.home-page {
     width: 100%;
-    height: 100dvh;
+    height: 100vh;
+  height: 100dvh;
     min-height: 0;
     margin: 0;
     overflow: hidden;
@@ -1187,7 +1194,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
     box-sizing: border-box;
     width: 100%;
     max-width: 1440px;
-    height: 100dvh;
+    height: 100vh;
+  height: 100dvh;
     min-height: 0;
     margin: 0 auto;
     padding: 12px 38px 88px;
@@ -1297,12 +1305,14 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 }
 
 @media (max-width: 799px) {
-  body.home-page { min-height: 100dvh; overflow-y: auto; }
+  body.home-page { min-height: 100vh;
+  min-height: 100dvh; overflow-y: auto; }
   body.home-page .app {
     display: flex;
     flex-direction: column;
     height: auto;
-    min-height: 100dvh;
+    min-height: 100vh;
+  min-height: 100dvh;
     padding: 12px 16px 86px;
     overflow: visible;
   }
@@ -1333,9 +1343,11 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 
 /* Home v3 — minimal countdown alongside the Planning Center glance. */
 @media (orientation: landscape) and (min-width: 800px) {
-  body.home-page { height: 100dvh; overflow: hidden; }
+  body.home-page { height: 100vh;
+  height: 100dvh; overflow: hidden; }
   body.home-page .app {
-    height: 100dvh; min-height: 0; display: flex; flex-direction: column;
+    height: 100vh;
+  height: 100dvh; min-height: 0; display: flex; flex-direction: column;
     padding: 12px 38px 82px; gap: 12px; overflow: hidden;
   }
   body.home-page .bar {
@@ -1381,7 +1393,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 }
 @media (max-width: 799px) {
   body.home-page { overflow-y: auto; }
-  body.home-page .app { height: auto; min-height: 100dvh; padding: 12px 16px 86px; overflow: visible; }
+  body.home-page .app { height: auto; min-height: 100vh;
+  min-height: 100dvh; padding: 12px 16px 86px; overflow: visible; }
   body.home-page .bar { display: grid !important; grid-template-columns: 1fr auto 1fr !important; flex: 0 0 48px; }
   body.home-page .home-mark { width: 26px; height: 26px; }
   body.home-page .bar .page-title { justify-self: center; }
@@ -1403,7 +1416,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 @media (orientation: landscape) and (min-width: 800px) {
   body.home-page .app {
     box-sizing: border-box;
-    height: 100dvh;
+    height: 100vh;
+  height: 100dvh;
     min-height: 0;
     padding-bottom: 88px;
     overflow: hidden;
@@ -1548,7 +1562,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 }
 .announcement-modal.open { display:flex; }
 .announcement-dialog {
-  width:min(900px,100%); max-height:min(760px,92dvh); overflow:auto;
+  width:min(900px,100%); max-height: min(760px,92vh);
+  max-height: min(760px,92dvh); overflow:auto;
   padding:26px; border:1px solid var(--line); border-radius:20px;
   background:#171d25; box-shadow:0 24px 80px rgba(0,0,0,.45);
 }
@@ -1586,7 +1601,8 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 .announcement-cancel { border:1px solid var(--line); color:var(--text); background:var(--surface-2); }
 @media (max-width:799px) {
   .announcement-modal { padding:10px; }
-  .announcement-dialog { max-height:94dvh; padding:18px; }
+  .announcement-dialog { max-height: 94vh;
+  max-height: 94dvh; padding:18px; }
   .announcement-manager-layout { grid-template-columns:1fr; gap:16px; }
   .announcement-record { flex-direction:column; }
   .announcement-record-actions { max-width:none; justify-content:flex-start; }
