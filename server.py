@@ -695,7 +695,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
 
-        if path == "/api/announcements":
+        if path.rstrip("/") == "/api/announcements":
             announcements._get(self)
             return
 
@@ -738,7 +738,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(405)
 
     def do_PUT(self):
-        if urlparse(self.path).path == "/api/announcements":
+        if urlparse(self.path).path.rstrip("/") == "/api/announcements":
             announcements._put(self)
             return
         if not self._proxy_companion_if_needed():
