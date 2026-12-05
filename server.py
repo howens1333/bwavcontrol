@@ -19,6 +19,8 @@ from datetime import date, datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import announcements
+
 
 # ============================================================
 # SETTINGS
@@ -749,6 +751,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not self._proxy_companion_if_needed():
             self.send_error(405)
 
+
+# Register the Home page announcement read/write endpoints.
+announcements.install(Handler)
 
 if __name__ == "__main__":
     if not (PCO_CLIENT_ID and PCO_PAT):
