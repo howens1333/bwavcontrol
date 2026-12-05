@@ -691,7 +691,11 @@ class Handler(SimpleHTTPRequestHandler):
                     pass
 
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        path = urlparse(self.path).path
+
+        if path == "/api/announcements":
+            announcements._get(self)
+            return
 
         if path == COMPANION_PREFIX or path.startswith(COMPANION_PREFIX + "/"):
             self.proxy_companion()
@@ -732,6 +736,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(405)
 
     def do_PUT(self):
+        if urlparse(self.path).path == "/api/announcements":
+            announcements._put(self)
+            return
         if not self._proxy_companion_if_needed():
             self.send_error(405)
 
@@ -750,10 +757,6 @@ class Handler(SimpleHTTPRequestHandler):
     def do_HEAD(self):
         if not self._proxy_companion_if_needed():
             self.send_error(405)
-
-
-# Register the Home page announcement read/write endpoints.
-announcements.install(Handler)
 
 if __name__ == "__main__":
     if not (PCO_CLIENT_ID and PCO_PAT):
