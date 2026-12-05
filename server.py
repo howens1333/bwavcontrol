@@ -751,6 +751,15 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(405)
 
     def do_OPTIONS(self):
+        if urlparse(self.path).path.rstrip("/") == "/api/announcements":
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, PUT, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Max-Age", "600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if not self._proxy_companion_if_needed():
             self.send_error(405)
 
