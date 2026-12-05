@@ -1563,6 +1563,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 .announcement-modal.open { display:flex; }
 .announcement-dialog {
   width:min(900px,100%); max-height: min(760px,92vh);
+  max-height: min(760px,92vh);
   max-height: min(760px,92dvh); overflow:auto;
   padding:26px; border:1px solid var(--line); border-radius:20px;
   background:#171d25; box-shadow:0 24px 80px rgba(0,0,0,.45);
@@ -1602,6 +1603,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 @media (max-width:799px) {
   .announcement-modal { padding:10px; }
   .announcement-dialog { max-height: 94vh;
+  max-height: 94vh;
   max-height: 94dvh; padding:18px; }
   .announcement-manager-layout { grid-template-columns:1fr; gap:16px; }
   .announcement-record { flex-direction:column; }
