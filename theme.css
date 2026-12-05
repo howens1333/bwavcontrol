@@ -1618,3 +1618,9 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 .toast {
   bottom: 82px;
 }
+
+
+/* Home dashboard refinements */
+body.home-page .countdown-panel {
+  justify-content: flex-start;
+}
