@@ -98,7 +98,7 @@
     min-height: 0;
     max-height: 820px;
     display: grid;
-    grid-template-rows: repeat(5, minmax(100px, 1fr));
+    grid-template-rows: repeat(4, minmax(100px, 1fr));
     gap: 16px;
   }
 
@@ -184,7 +184,7 @@
 
   @media (max-height: 640px) {
     .main { padding-top: 16px; gap: 18px; }
-    .cards { grid-template-rows: repeat(5, minmax(72px, 1fr)); }
+    .cards { grid-template-rows: repeat(4, minmax(72px, 1fr)); }
     .icon { width: 60px; height: 60px; }
   }
 
@@ -251,6 +251,17 @@
         <div>
           <div class="title">Today's Plan</div>
           <div class="subtitle">Songs, team, mics and pads</div>
+        </div>
+      </button>
+      <button class="card" type="button" data-page="sound.html">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 12h3l2.2-7 4.1 14 2.4-9 1.8 5H22"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="title">Sound Monitoring</div>
+          <div class="subtitle">Operator assignment and training notes</div>
         </div>
       </button>
       <button class="card" type="button" data-page="companion.html">
