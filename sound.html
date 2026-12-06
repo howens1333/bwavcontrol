@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e12">
+<title>Sound Monitoring</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .app { min-height: 100dvh; height: auto; padding-bottom: 36px; }
+  .content { width: min(100%, 820px); margin: 20px auto 0; display: grid; gap: 18px; }
+  .service { padding: 22px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+  .eyebrow { color: var(--text-3); font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  .service-title { margin-top: 6px; font-size: 24px; font-weight: 650; }
+  .service-date { margin-top: 4px; color: var(--text-2); font-size: 14px; }
+  .form { padding: 24px; display: grid; gap: 18px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+  .field { display: grid; gap: 7px; }
+  .field label, .field-title { font-size: 14px; font-weight: 650; }
+  .hint { color: var(--text-2); font-size: 13px; line-height: 1.4; }
+  input[type="text"], textarea {
+    width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--bg); color: var(--text); font: inherit;
+  }
+  textarea { min-height: 112px; resize: vertical; }
+  .check { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+  .check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #8ab8ff; }
+  .check-copy { display: grid; gap: 3px; }
+  .save { min-height: 50px; padding: 0 18px; border-radius: 13px; background: #245a9b; color: white; font-weight: 650; text-align: center; }
+  .save:disabled { opacity: .55; }
+  .status { min-height: 18px; color: var(--text-2); font-size: 13px; }
+  .status.error { color: #ff9ca2; }
+  .footnote { color: var(--text-3); font-size: 12px; line-height: 1.5; }
+  @media (max-width: 560px) { .content { margin-top: 12px; } .form,.service { padding: 18px; } .service-title { font-size: 21px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <button class="back" id="back" type="button" aria-label="Back to home">‹ Back</button>
+    <h1 class="page-title">Sound Monitoring</h1>
+    <div class="clock"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
+  </header>
+
+  <main class="content">
+    <section class="service" aria-live="polite">
+      <div class="eyebrow">Planning Center service</div>
+      <div class="service-title" id="serviceTitle">Loading upcoming service…</div>
+      <div class="service-date" id="serviceDate"></div>
+    </section>
+
+    <form class="form" id="operatorForm">
+      <div class="field">
+        <div class="field-title">Scheduled sound operator</div>
+        <input id="scheduledOperator" type="text" list="operatorNames" autocomplete="off" placeholder="Not assigned in Planning Center">
+        <div class="hint" id="scheduledHint">Suggested from the PCO team roster when a sound/audio role is present. You can correct it here.</div>
+      </div>
+
+      <div class="field">
+        <label for="actualOperator">Actual sound operator</label>
+        <input id="actualOperator" type="text" list="operatorNames" autocomplete="off" placeholder="Who is mixing this service?" required>
+        <div class="hint">Confirm who is actually at the console. This can differ from the scheduled assignment.</div>
+        <datalist id="operatorNames"></datalist>
+      </div>
+
+      <label class="check">
+        <input id="training" type="checkbox">
+        <span class="check-copy">
+          <span class="field-title">Training / shadowing session</span>
+          <span class="hint">Flag this service for coaching or follow-up.</span>
+        </span>
+      </label>
+
+      <div class="field">
+        <label for="notes">Operator notes</label>
+        <textarea id="notes" maxlength="2000" placeholder="Optional context: training focus, guest team, unusual stage volume, or anything worth noting for follow-up."></textarea>
+      </div>
+
+      <button class="save" id="saveButton" type="submit">Save operator assignment</button>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="footnote">This saves the operator and training context against the current PCO plan on this Mac. It does not start or stop the CM170 logger; linking these details to meter sessions is a separate integration step.</div>
+    </form>
+  </main>
+</div>
+
+<script src="ui.js"></script>
+<script>
+  AV.initHeader();
+  const $ = id => document.getElementById(id);
+  let planId = "";
+
+  function setStatus(message, error) {
+    $("status").textContent = message;
+    $("status").classList.toggle("error", !!error);
+  }
+
+  async function loadPage() {
+    try {
+      const responses = await Promise.all([
+        fetch("/api/pco/plan", { cache: "no-store" }),
+        fetch("/api/sound/operator", { cache: "no-store" })
+      ]);
+      if (!responses[0].ok) throw new Error("Planning Center returned HTTP " + responses[0].status);
+      if (!responses[1].ok) throw new Error("Could not load the saved operator assignment.");
+      const plan = await responses[0].json();
+      const saved = await responses[1].json();
+      planId = String(plan.planId || "");
+      if (!planId) throw new Error("No upcoming PCO service plan was found.");
+
+      $("serviceTitle").textContent = plan.planTitle || "Upcoming service";
+      $("serviceDate").textContent = plan.date || "";
+
+      const roster = [];
+      (plan.teams || []).forEach(team => (team.people || []).forEach(person => roster.push(person)));
+      const names = Array.from(new Set(roster.map(person => String(person.name || "").trim()).filter(Boolean))).sort();
+      $("operatorNames").innerHTML = "";
+      names.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        $("operatorNames").appendChild(option);
+      });
+
+      const suggestions = roster.filter(person => /sound|audio|foh|front of house|mix engineer/i.test(person.role || ""));
+      const suggestedName = suggestions.length === 1 ? suggestions[0].name : "";
+      const assignment = saved.assignment && String(saved.planId) === planId ? saved.assignment : null;
+
+      $("scheduledOperator").value = assignment ? (assignment.scheduledOperator || "") : suggestedName;
+      $("actualOperator").value = assignment ? (assignment.actualOperator || "") : suggestedName;
+      $("training").checked = assignment ? !!assignment.training : false;
+      $("notes").value = assignment ? (assignment.notes || "") : "";
+
+      if (suggestions.length > 1) {
+        $("scheduledHint").textContent = "Multiple PCO sound/audio role matches: " + suggestions.map(person => person.name).join(", ") + ". Confirm the scheduled person.";
+      } else if (suggestions.length === 0) {
+        $("scheduledHint").textContent = "No sound/audio role was identified in the PCO roster. Enter the scheduled operator if known.";
+      }
+      setStatus(assignment ? "Saved assignment loaded." : "Review the operator and save this service.");
+    } catch (error) {
+      $("serviceTitle").textContent = "Service information unavailable";
+      setStatus(error.message || "Could not load service data.", true);
+    }
+  }
+
+  $("operatorForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!planId) return setStatus("No service plan is loaded.", true);
+    const actualOperator = $("actualOperator").value.trim();
+    if (!actualOperator) return setStatus("Enter the actual sound operator.", true);
+
+    $("saveButton").disabled = true;
+    setStatus("Saving…");
+    try {
+      const response = await fetch("/api/sound/operator", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planId,
+          scheduledOperator: $("scheduledOperator").value.trim(),
+          actualOperator,
+          training: $("training").checked,
+          notes: $("notes").value.trim()
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Save failed.");
+      setStatus("Operator assignment saved.");
+    } catch (error) {
+      setStatus(error.message || "Could not save operator assignment.", true);
+    } finally {
+      $("saveButton").disabled = false;
+    }
+  });
+
+  loadPage();
+</script>
+</body>
+</html>
