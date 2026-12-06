@@ -75,8 +75,8 @@ COMPANION_PREFIX = "/companion"
 
 # Credentials come from the environment so they never sit in a file
 # that this server can hand out over the network.
-PCO_CLIENT_ID = os.environ.get("PCO_CLIENT_ID", "ca01efe2027ad5522eaabd1e48ff1750ec1f65eb2db3143c10555206bd6f0ff44f539ef3")
-PCO_PAT = os.environ.get("PCO_PAT", "pco_pat_ca01efe20250e516e73548ee566de3dfbe3b2239597afa76ce54e2bb0a0458c390f7ac47")
+PCO_CLIENT_ID = os.environ.get("PCO_CLIENT_ID", "")
+PCO_PAT = os.environ.get("PCO_PAT", "")
 
 PCO_BASE = "https://api.planningcenteronline.com/services/v2"
 
@@ -574,6 +574,59 @@ def cached_plan_data(force=False):
             # Planning Center is unreachable: keep serving the last good copy.
 
         return _plan_cache["data"]
+
+
+# ============================================================
+# SOUND OPERATOR ASSIGNMENTS
+# ============================================================
+
+OPERATOR_DATA_FILE = os.path.join(
+    os.path.expanduser("~"),
+    "Library", "Application Support", "Crosspoint AV Control",
+    "sound-operator-assignments.json"
+)
+_operator_data_lock = threading.Lock()
+
+
+def read_operator_assignments():
+    try:
+        with open(OPERATOR_DATA_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_operator_assignment(payload):
+    plan_id = str(payload.get("planId") or "").strip()
+    actual = str(payload.get("actualOperator") or "").strip()
+    scheduled = str(payload.get("scheduledOperator") or "").strip()
+    notes = str(payload.get("notes") or "").strip()[:2000]
+    training = bool(payload.get("training"))
+
+    if not plan_id or not actual:
+        raise ValueError("A service plan and actual sound operator are required.")
+
+    assignment = {
+        "planId": plan_id,
+        "scheduledOperator": scheduled,
+        "actualOperator": actual,
+        "training": training,
+        "notes": notes,
+        "savedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+    }
+
+    with _operator_data_lock:
+        assignments = read_operator_assignments()
+        assignments[plan_id] = assignment
+        folder = os.path.dirname(OPERATOR_DATA_FILE)
+        os.makedirs(folder, exist_ok=True)
+        temporary = OPERATOR_DATA_FILE + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(assignments, handle, ensure_ascii=False, indent=2)
+        os.replace(temporary, OPERATOR_DATA_FILE)
+
+    return assignment
 
 
 # ============================================================
@@ -1096,6 +1149,19 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json(500, {"error": str(exc)})
             return
 
+        if path == "/api/sound/operator":
+            try:
+                plan = cached_plan_data()
+                plan_id = str(plan.get("planId") or "")
+                assignments = read_operator_assignments()
+                self.send_json(200, {
+                    "planId": plan_id,
+                    "assignment": assignments.get(plan_id),
+                })
+            except Exception as exc:
+                self.send_json(500, {"error": str(exc)})
+            return
+
         # Never hand out source files over the network.
         if path.endswith(".py"):
             self.send_error(404)
@@ -1112,6 +1178,21 @@ class Handler(SimpleHTTPRequestHandler):
         return False
 
     def do_POST(self):
+        path = urlparse(self.path).path
+        if path == "/api/sound/operator":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 16384:
+                    raise ValueError("Invalid request size.")
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                assignment = save_operator_assignment(payload)
+                self.send_json(200, {"ok": True, "assignment": assignment})
+            except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self.send_json(400, {"error": str(exc)})
+            except Exception as exc:
+                self.send_json(500, {"error": str(exc)})
+            return
+
         if not self._proxy_companion_if_needed():
             self.send_error(405)
 
