@@ -112,6 +112,38 @@
     .p-name { font-size: 17px; }
   }
 
+
+  /* Older TSW-1060 WebView fallback: avoid CSS Grid and modern viewport units. */
+  @supports not (display: grid) {
+    .app { height:100vh; padding:10px 18px 78px; }
+    body.plan-page .bar { display:flex !important; min-height:48px; flex:0 0 48px; justify-content:space-between; }
+    body.plan-page .home-mark { width:26px; height:26px; }
+    body.plan-page .bar .page-title { margin:0 auto; font-size:19px; }
+    body.plan-page .bar .clock { margin-left:auto; }
+    .plan { padding:6px 2px 10px; }
+    .plan-name { font-size:23px; }
+    .tabbar { display:flex; align-items:center; }
+    .tabs { display:flex; flex:1; }
+    .tabs .tab { flex:1; }
+    .pane { min-height:0; }
+    .plist { border-radius:14px; }
+    .plist .main { padding:12px 14px; min-height:68px; gap:10px; }
+    .plist .title { font-size:18px; }
+    .plist .art { width:46px; height:46px; }
+    .opts { padding:4px 12px 16px; }
+    .grid { display:flex !important; flex-wrap:wrap; margin-right:-6px; }
+    .grid.mics .chip { width:calc(25% - 8px); margin:0 6px 8px 0; }
+    .grid.pads .chip { width:calc(16.66% - 8px); margin:0 6px 8px 0; }
+    .chip { min-height:46px; font-size:14px; border-radius:10px; }
+    .board { display:flex; overflow-x:auto; }
+    .col { flex:0 0 46%; min-width:190px; border-radius:14px; }
+    .col-head { padding:11px 13px; }
+    .person { padding:10px 13px; }
+    .p-name { font-size:16px; }
+    .bottom-nav { position:fixed !important; display:flex !important; left:0; right:0; bottom:0; width:100%; box-sizing:border-box; padding:7px 12px; background:#181a1e; border-top:1px solid #393d45; }
+    .bottom-nav a { display:block; flex:1; min-width:0; text-align:center; padding:10px 2px; font-size:12px; white-space:nowrap; }
+  }
+
 </style>
 <link rel="stylesheet" href="theme.css">
 </head>
@@ -154,173 +186,7 @@
 </nav>
 
 
-<script src="ui.js"></script>
-<script>
-  const OPTIONS = ['HH1', 'HH2', 'HH3', 'HH4', 'WL', 'Mac', 'LAV 1', 'LAV 2', 'LAV 3', 'Meredith', 'Billy'];
-  const PAD_OPTIONS = ['Pad C', 'Pad C#/Db', 'Pad D', 'Pad D#/Eb', 'Pad E', 'Pad F', 'Pad F#/Gb', 'Pad G', 'Pad G#/Ab', 'Pad A', 'Pad A#/Bb', 'Pad B'];
-  const STATUS = { c: ['Confirmed', 'st-c'], d: ['Declined', 'st-d'] };   // anything else is pending
 
-  const $ = id => document.getElementById(id);
-  let items = [], teams = [], planId = 'no-plan', lastRaw = '', sharedTags = {};
-  const open = new Set();
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  AV.initHeader();
-
-
-  // Shared item assignments live on the AV Control Mac, not in panel-local storage.
-  async function loadSharedTags() {
-    if (!planId || planId === 'no-plan') return;
-    try {
-      const response = await fetch('/api/plan-annotations?planId=' + encodeURIComponent(planId), { cache: 'no-store' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json();
-      const next = data.annotations || {};
-      // One-time migration: preserve assignments previously stored only in this panel's localStorage.
-      for (let i = 0; i < items.length; i++) {
-        const itemId = AV.idOf(items[i], i);
-        if (!Object.prototype.hasOwnProperty.call(next, itemId)) {
-          const legacy = AV.tags(planId, itemId);
-          if (legacy && legacy.length) {
-            next[itemId] = legacy.slice();
-            saveSharedTags(itemId, legacy);
-          }
-        }
-      }
-      if (JSON.stringify(next) !== JSON.stringify(sharedTags)) {
-        sharedTags = next;
-        renderItems();
-      }
-    } catch (error) {
-      console.warn('Could not load shared item assignments:', error);
-    }
-  }
-  async function saveSharedTags(itemId, tags) {
-    try {
-      const response = await fetch('/api/plan-annotations', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId, itemId, tags })
-      });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json();
-      sharedTags[itemId] = data.tags || tags;
-    } catch (error) {
-      AV.toast('Assignment could not be synced. Check the server.', 'err');
-    }
-  }
-
-  // ---------- Tabs ----------
-  function showTab(name) {
-    ['Plan', 'Team'].forEach(n => {
-      $('tab' + n).setAttribute('aria-selected', String(n === name));
-      $('pane' + n).hidden = n !== name;
-    });
-  }
-  $('tabPlan').addEventListener('click', () => showTab('Plan'));
-  $('tabTeam').addEventListener('click', () => showTab('Team'));
-
-  // ---------- Plan list ----------
-  const chipsFor = (id) => { const tags = sharedTags[id] || []; return `<div class="opts">
-    <div class="group">Mics / People</div>
-    <div class="grid mics">${OPTIONS.map(x => `<button class="chip${tags.includes(x) ? ' on' : ''}" data-opt="${AV.esc(x)}">${AV.esc(x)}</button>`).join('')}</div>
-    <div class="group">Pads</div>
-    <div class="grid pads">${PAD_OPTIONS.map(x => `<button class="chip pad${tags.includes(x) ? ' on' : ''}" data-opt="${AV.esc(x)}">${AV.esc(x.replace('Pad ', ''))}</button>`).join('')}</div>
-  </div>`; };
-  const renderItems = () => AV.renderItems($('items'), items, { planId, open, extra: chipsFor });
-
-  $('items').addEventListener('click', e => {
-    const row = e.target.closest('.row');
-    if (!row) return;
-    const id = row.dataset.id, chip = e.target.closest('.chip');
-    if (chip) {
-      const tags = (sharedTags[id] || []).slice(), opt = chip.dataset.opt, at = tags.indexOf(opt);
-      if (at >= 0) tags.splice(at, 1); else tags.push(opt);
-      sharedTags[id] = tags;
-      open.add(id);
-      renderItems();
-      saveSharedTags(id, tags);
-    } else if (e.target.closest('[data-toggle]')) {
-      open.has(id) ? open.delete(id) : open.add(id);
-      row.classList.toggle('open');
-    }
-  });
-
-  // ---------- Team ----------
-  function el(tag, cls, text) {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text !== undefined) n.textContent = text;
-    return n;
-  }
-  const statusOf = p => {
-    const k = String(p.status || '').trim().toLowerCase().charAt(0);
-    return STATUS[k] || ['Pending', 'st-u'];
-  };
-  function renderTeam() {
-    const box = $('teamList');
-    box.replaceChildren();
-    const active = new Set();
-    teams.forEach(t => (t.people || []).forEach(p => { if (statusOf(p)[0] !== 'Declined') active.add(p.name); }));
-    $('teamCount').textContent = active.size ? String(active.size) : '';
-    if (!teams.length) { box.append(el('div', 'empty', 'No one is scheduled yet.')); return; }
-
-    teams.forEach(team => {
-      const col = el('section', 'col');
-      const head = el('div', 'col-head');
-      head.append(el('span', 'col-name', team.name), el('span', 'col-n', String((team.people || []).length)));
-      col.append(head);
-      (team.people || []).forEach(p => {
-        const [label, cls] = statusOf(p);
-        const row = el('div', 'person' + (label === 'Declined' ? ' declined' : ''));
-        const text = el('div', 'p-text');
-        text.append(el('div', 'p-name', p.name));
-        if (p.role) text.append(el('div', 'p-role', p.role));
-        row.append(text, el('span', 'status-pill ' + cls, label));
-        col.append(row);
-      });
-      box.append(col);
-    });
-  }
-
-  // ---------- Load from the server (which asks Planning Center) ----------
-  async function loadPlan(manual) {
-    const btn = $('refreshBtn');
-    if (manual) { btn.disabled = true; btn.classList.add('spin'); }
-    try {
-      const { raw, data } = await AV.fetchPlan(manual);
-      if (raw !== lastRaw) {
-        lastRaw = raw;
-        planId = data.planId || 'no-plan';
-        items = data.items || [];
-        teams = data.teams || [];
-        $('planName').textContent = data.planTitle || 'Sunday Services';
-        $('planDate').textContent = data.date
-          ? new Date(data.date + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
-          : 'This Sunday';
-        $('planCount').textContent = items.filter(i => i.type !== 'header').length || '';
-        sharedTags = {};
-        renderItems();
-        renderTeam();
-        await loadSharedTags();
-        await Promise.all(items.filter(i => i.type === 'song').map(s => AV.enrich(s)));
-        if (items.length) renderItems();
-      }
-    } catch (err) {
-      if (manual) AV.toast("Couldn't refresh from Planning Center.", 'err');
-      else if (!items.length) {
-        $('planName').textContent = 'Plan unavailable';
-        $('items').innerHTML = '<div class="empty error">Couldn\'t load from Planning Center.</div>';
-      }
-    } finally {
-      btn.disabled = false; btn.classList.remove('spin');
-    }
-  }
-  $('refreshBtn').addEventListener('click', () => loadPlan(true));
-
-  loadPlan(false);
-  setInterval(() => loadPlan(false), 5 * 60 * 1000);
-  setInterval(loadSharedTags, 4000);
-</script>
-<script>document.querySelector('.bottom-nav [data-nav="plan"]')?.setAttribute("aria-current","page");</script>
-</body>
+<script src="plan-legacy.js?v=20261213"></script>
+<script>var planNav = document.querySelector('.bottom-nav [data-nav="plan"]'); if (planNav) planNav.setAttribute("aria-current","page");</script></body>
 </html>
