@@ -20,7 +20,7 @@
 </style>
 <link rel="stylesheet" href="components.css?v=20261213-1">
 </head>
-<body>
+<body class="companion-page">
 <div class="app">
   <header class="bar">
     <h1 class="page-title">Companion</h1>
@@ -41,11 +41,11 @@
   <a href="index.html" data-nav="home">Home</a>
   <a href="services.html" data-nav="control">Control</a>
   <a href="plan.html" data-nav="plan">Today's Plan</a>
-  <a href="companion.html" data-nav="companion">Companion</a>
+  <a href="companion.html" data-nav="companion" aria-current="page">Companion</a>
 </nav>
 
 <script src="ui.js"></script>
 <script>AV.initHeader();</script>
-<script>document.querySelector('.bottom-nav [data-nav="companion"]')?.setAttribute("aria-current","page");</script>
+
 </body>
 </html>
