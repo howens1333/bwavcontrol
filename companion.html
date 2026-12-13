@@ -8,35 +8,176 @@
 <link rel="stylesheet" href="theme.css">
 <style>
   html, body { width:100%; height:100%; margin:0; overflow:hidden; }
-  .app { display:flex; flex-direction:column; box-sizing:border-box; width:100%; max-width:none; height:100vh; height:100dvh; min-height:0; padding: max(8px, env(safe-area-inset-top)) 16px 84px; }
+  .app {
+    display:flex;
+    display:-webkit-flex;
+    -webkit-flex-direction:column;
+    flex-direction:column;
+    box-sizing:border-box;
+    width:100%;
+    max-width:none;
+    height:100vh;
+    min-height:0;
+    padding:8px 16px 88px;
+  }
 
-  .bar-actions { display:flex; align-items:center; gap:18px; margin-left:auto; position:relative; z-index:3; }
-  .bar-actions .clock { margin-left:0 !important; }
-  .companion-open { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 14px; border:1px solid var(--line); border-radius:9px; color:var(--text); background:var(--surface); text-decoration:none; font:600 13px/1 system-ui,sans-serif; white-space:nowrap; }
-  .companion-open:active { background:var(--surface-2); }
-  .companion-frame-wrap { flex:1; min-height:0; overflow:hidden; border:1px solid var(--line); border-radius:18px; background:#111; }
-  .companion-frame { display:block; width:100%; height:100%; border:0; background:#111; }
-  @media (max-width:560px) { .app { padding-left:10px; padding-right:10px; } .companion-frame-wrap { border-radius:12px; } }
+  .companion-controls {
+    display:-webkit-flex;
+    display:flex;
+    -webkit-flex:1 1 auto;
+    flex:1 1 auto;
+    -webkit-flex-direction:column;
+    flex-direction:column;
+    width:100%;
+    min-height:0;
+    overflow:hidden;
+  }
+
+  .companion-grid {
+    display:-webkit-flex;
+    display:flex;
+    -webkit-flex:1 1 auto;
+    flex:1 1 auto;
+    -webkit-flex-direction:column;
+    flex-direction:column;
+    min-height:0;
+    gap:8px;
+  }
+
+  .companion-grid-row {
+    display:-webkit-flex;
+    display:flex;
+    -webkit-flex:1 1 0;
+    flex:1 1 0;
+    min-height:0;
+    gap:8px;
+  }
+
+  .companion-button,
+  .companion-grid-empty {
+    display:-webkit-flex;
+    display:flex;
+    -webkit-box-flex:1;
+    -webkit-flex:1 1 0;
+    flex:1 1 0;
+    min-width:0;
+    min-height:0;
+    height:100%;
+  }
+
+  .companion-button {
+    -webkit-appearance:none;
+    appearance:none;
+    -webkit-align-items:center;
+    align-items:center;
+    -webkit-justify-content:center;
+    justify-content:center;
+    padding:8px 6px;
+    border:1px solid #3a4654;
+    border-radius:13px;
+    background:#202833;
+    color:#eef1f5;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+    font:600 18px/1.16 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+    text-align:center;
+    white-space:normal;
+    word-wrap:break-word;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    cursor:pointer;
+  }
+
+  .companion-button:active {
+    background:#303c4a;
+    border-color:#6884a2;
+  }
+
+  .companion-button:focus {
+    outline:2px solid #6d9dcb;
+    outline-offset:-3px;
+  }
+
+  .companion-button.system-on {
+    background:#214768;
+    border-color:#37678d;
+    color:#f3f8ff;
+  }
+
+  .companion-button.system-on:active { background:#2b5a82; }
+
+  .companion-button.system-off {
+    background:#54282e;
+    border-color:#7a4149;
+    color:#fff4f4;
+  }
+
+  .companion-button.system-off:active { background:#71353d; }
+
+  .companion-button.camera { background:#202b38; }
+  .companion-button.is-sending { opacity:.58; }
+  .companion-button:disabled { cursor:default; }
+
+  @media (max-width:900px) {
+    .app { padding-left:10px; padding-right:10px; }
+    .companion-grid, .companion-grid-row { gap:5px; }
+    .companion-button { padding:6px 3px; border-radius:9px; font-size:15px; }
+  }
+
+  @media (max-height:650px) {
+    .companion-grid, .companion-grid-row { gap:5px; }
+    .companion-button { padding-top:4px; padding-bottom:4px; font-size:16px; }
+  }
 </style>
 <link rel="stylesheet" href="components.css?v=20261213-1">
 </head>
 <body class="companion-page">
-<div class="app">
+<div class="app" id="app">
   <header class="bar">
     <h1 class="page-title">Companion</h1>
-    <div class="bar-actions">
-      <a class="companion-open" href="/companion/emulator/XQxG51Yssza-YdrVysFYb">Open directly</a>
-      <div class="clock"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
+    <div class="clock">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
     </div>
   </header>
-  <main class="companion-frame-wrap">
-    <iframe class="companion-frame"
-      src="/companion/emulator/XQxG51Yssza-YdrVysFYb"
-      title="Bitfocus Companion Emulator"
-      allow="fullscreen; clipboard-read; clipboard-write"
-      allowfullscreen></iframe>
+
+  <main class="companion-controls" aria-label="Companion controls">
+    <div class="companion-grid">
+      <div class="companion-grid-row">
+        <button class="companion-button" type="button" data-label="Lighting Pwr On" data-page="1" data-row="0" data-column="1">Lighting Pwr On</button>
+        <button class="companion-button" type="button" data-label="Lighting Pwr Off" data-page="1" data-row="0" data-column="2">Lighting Pwr Off</button>
+        <button class="companion-button" type="button" data-label="Main Rack Toggle" data-page="1" data-row="0" data-column="3">Main Rack Toggle</button>
+        <button class="companion-button" type="button" data-label="Proj On" data-page="1" data-row="0" data-column="4">Proj On</button>
+        <button class="companion-button" type="button" data-label="Proj Off" data-page="1" data-row="0" data-column="5">Proj Off</button>
+        <button class="companion-button" type="button" data-label="Conf Mon Toggle" data-page="1" data-row="0" data-column="6">Conf Mon Toggle</button>
+        <button class="companion-button system-on" type="button" data-label="Whole System On" data-page="1" data-row="0" data-column="7">Whole System On</button>
+        <button class="companion-button system-off" type="button" data-label="Whole System Off" data-page="1" data-row="0" data-column="8">Whole System Off</button>
+      </div>
+
+      <div class="companion-grid-row">
+        <button class="companion-button" type="button" data-label="Clear Slides" data-page="1" data-row="1" data-column="1">Clear Slides</button>
+        <button class="companion-button" type="button" data-label="Worship Macro" data-page="1" data-row="1" data-column="2">Worship Macro</button>
+        <button class="companion-button" type="button" data-label="Scripture Macro" data-page="1" data-row="1" data-column="3">Scripture Macro</button>
+        <button class="companion-button" type="button" data-label="Sermon Point Macro" data-page="1" data-row="1" data-column="4">Sermon Point Macro</button>
+        <button class="companion-button" type="button" data-label="Image Macro" data-page="1" data-row="1" data-column="5">Image Macro</button>
+        <button class="companion-button" type="button" data-label="Video Macro" data-page="1" data-row="1" data-column="6">Video Macro</button>
+        <div class="companion-grid-empty" aria-hidden="true"></div>
+        <div class="companion-grid-empty" aria-hidden="true"></div>
+      </div>
+
+      <div class="companion-grid-row">
+        <button class="companion-button camera" type="button" data-label="MOVESE Presets" data-page="1" data-row="2" data-column="1">MOVESE Presets</button>
+        <button class="companion-button camera" type="button" data-label="0 Wide" data-page="1" data-row="2" data-column="2">0 Wide</button>
+        <button class="companion-button camera" type="button" data-label="1 SR" data-page="1" data-row="2" data-column="3">1 SR</button>
+        <button class="companion-button camera" type="button" data-label="2 CS" data-page="1" data-row="2" data-column="4">2 CS</button>
+        <button class="companion-button camera" type="button" data-label="3 SL" data-page="1" data-row="2" data-column="5">3 SL</button>
+        <button class="companion-button camera" type="button" data-label="4 SR Wide" data-page="1" data-row="2" data-column="6">4 SR Wide</button>
+        <button class="companion-button camera" type="button" data-label="5 CS Wide" data-page="1" data-row="2" data-column="7">5 CS Wide</button>
+        <button class="companion-button camera" type="button" data-label="6 SL Wide" data-page="1" data-row="2" data-column="8">6 SL Wide</button>
+      </div>
+    </div>
   </main>
 </div>
+
 <nav class="bottom-nav" aria-label="Main navigation">
   <a href="index.html" data-nav="home">Home</a>
   <a href="services.html" data-nav="control">Control</a>
@@ -46,6 +187,6 @@
 
 <script src="ui.js"></script>
 <script>AV.initHeader();</script>
-
+<script src="companion-grid.js?v=20261213-1"></script>
 </body>
 </html>
