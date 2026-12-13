@@ -20,6 +20,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import announcements
+import plan_annotations
 
 
 # ============================================================
@@ -699,6 +700,10 @@ class Handler(SimpleHTTPRequestHandler):
             announcements._get(self)
             return
 
+        if path == "/api/plan-annotations":
+            plan_annotations.get(self)
+            return
+
         if path == COMPANION_PREFIX or path.startswith(COMPANION_PREFIX + "/"):
             self.proxy_companion()
             return
@@ -740,6 +745,9 @@ class Handler(SimpleHTTPRequestHandler):
     def do_PUT(self):
         if urlparse(self.path).path.rstrip("/") == "/api/announcements":
             announcements._put(self)
+            return
+        if urlparse(self.path).path == "/api/plan-annotations":
+            plan_annotations.put(self)
             return
         if not self._proxy_companion_if_needed():
             self.send_error(405)
