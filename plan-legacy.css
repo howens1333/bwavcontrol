@@ -1,0 +1,94 @@
+/* TSW-1060 legacy Plan layout. Loaded after theme.css so these rules win. */
+html, body { width:100%; height:100%; margin:0; padding:0; overflow:hidden; }
+body.plan-page { overflow:hidden; }
+body.plan-page .app {
+  width:100% !important; max-width:none !important; height:100vh !important;
+  min-height:0 !important; margin:0 !important; padding:12px 22px 84px !important;
+  display:-webkit-box; display:-webkit-flex; display:flex;
+  -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column;
+  -webkit-box-sizing:border-box; box-sizing:border-box; gap:0 !important;
+}
+body.plan-page .bar {
+  width:100%; min-height:50px !important; height:50px; padding:0 2px 8px !important;
+  display:-webkit-box !important; display:-webkit-flex !important; display:flex !important;
+  -webkit-box-align:center; -webkit-align-items:center; align-items:center;
+  -webkit-box-pack:justify; -webkit-justify-content:space-between; justify-content:space-between;
+}
+body.plan-page .home-mark { width:28px !important; height:28px !important; }
+body.plan-page .page-title { margin:0 12px !important; font-size:19px !important; text-align:center; }
+body.plan-page .clock { margin-left:auto !important; text-align:right; }
+body.plan-page .clock-time { font-size:21px !important; }
+body.plan-page .clock-date { font-size:12px !important; }
+body.plan-page .plan { display:block; width:100%; padding:10px 4px 14px !important; }
+body.plan-page .plan-date { display:block; margin-bottom:3px; }
+body.plan-page .plan-name { margin:0 !important; font-size:25px !important; line-height:1.15; }
+body.plan-page .tabbar {
+  display:-webkit-box; display:-webkit-flex; display:flex; width:100%;
+  -webkit-box-align:center; -webkit-align-items:center; align-items:center;
+  gap:10px; margin:0 0 12px !important; padding:0 2px;
+}
+body.plan-page .tabs {
+  display:-webkit-box; display:-webkit-flex; display:flex; -webkit-box-flex:1;
+  -webkit-flex:1; flex:1; min-width:0; padding:4px !important; border-radius:12px !important;
+}
+body.plan-page .tab { -webkit-box-flex:1; -webkit-flex:1; flex:1; height:44px !important; min-height:44px; font-size:16px !important; }
+body.plan-page .refresh { width:46px !important; height:44px !important; min-width:46px; border-radius:10px !important; }
+body.plan-page .pane {
+  display:block; -webkit-box-flex:1; -webkit-flex:1; flex:1; min-height:0;
+  width:100%; overflow-x:hidden; overflow-y:auto; padding:0 2px 18px !important;
+  -webkit-overflow-scrolling:touch;
+}
+body.plan-page .plist { width:100%; margin:0; border-radius:14px !important; overflow:hidden; }
+body.plan-page .plist .row { display:block; width:100%; }
+body.plan-page .plist .head {
+  display:-webkit-box; display:-webkit-flex; display:flex; width:100%;
+  min-height:48px; padding:12px 16px !important; font-size:13px !important;
+}
+body.plan-page .plist .main {
+  display:-webkit-box; display:-webkit-flex; display:flex; width:100%;
+  -webkit-box-align:center; -webkit-align-items:center; align-items:center;
+  min-height:68px !important; padding:12px 16px !important; gap:10px !important;
+}
+body.plan-page .plist .song .main { min-height:78px !important; }
+body.plan-page .plist .art { display:block; width:46px !important; height:46px !important; line-height:46px; text-align:center; border-radius:9px !important; }
+body.plan-page .plist .text { -webkit-box-flex:1; -webkit-flex:1; flex:1; min-width:0; }
+body.plan-page .plist .title { font-size:17px !important; line-height:1.25; }
+body.plan-page .plist .sub { margin-top:3px; font-size:12px !important; }
+body.plan-page .plist .tags { margin-top:5px; }
+body.plan-page .opts { display:none; padding:5px 14px 16px !important; }
+body.plan-page .row.open .opts { display:block !important; }
+body.plan-page .group { margin:12px 0 8px !important; font-size:11px !important; }
+body.plan-page .grid {
+  display:-webkit-box !important; display:-webkit-flex !important; display:flex !important;
+  -webkit-flex-wrap:wrap; flex-wrap:wrap; margin:0 -4px 0 0;
+}
+body.plan-page .grid.mics .chip { width:23%; margin:0 1.5% 7px 0; }
+body.plan-page .grid.pads .chip { width:15%; margin:0 1.66% 7px 0; }
+body.plan-page .chip { min-height:42px !important; height:auto; padding:5px 2px !important; font-size:13px !important; border-radius:9px !important; }
+body.plan-page .board {
+  display:-webkit-box; display:-webkit-flex; display:flex; width:100%;
+  overflow-x:auto; overflow-y:hidden; padding:4px 2px 12px; gap:12px;
+}
+body.plan-page .col { -webkit-box-flex:0; -webkit-flex:0 0 46%; flex:0 0 46%; min-width:190px; border-radius:12px !important; }
+body.plan-page .col-head { padding:11px 13px !important; }
+body.plan-page .person { display:-webkit-box; display:-webkit-flex; display:flex; padding:10px 13px !important; }
+body.plan-page .p-name { font-size:15px !important; }
+body.plan-page .p-role { font-size:12px !important; }
+body.plan-page .bottom-nav {
+  position:fixed !important; left:0; right:0; bottom:0; z-index:100;
+  display:-webkit-box !important; display:-webkit-flex !important; display:flex !important;
+  width:100% !important; max-width:none !important; padding:6px 10px !important;
+  background:#181a1e !important; border-top:1px solid #393d45 !important;
+}
+body.plan-page .bottom-nav a {
+  display:block; -webkit-box-flex:1; -webkit-flex:1; flex:1; min-width:0;
+  min-height:42px !important; padding:10px 2px !important; text-align:center;
+  font-size:11px !important; white-space:nowrap;
+}
+@media (orientation:landscape) {
+  body.plan-page .app { padding-left:30px !important; padding-right:30px !important; }
+  body.plan-page .plan { padding-top:6px !important; padding-bottom:9px !important; }
+  body.plan-page .plan-name { font-size:23px !important; }
+  body.plan-page .tabbar { margin-bottom:8px !important; }
+  body.plan-page .chip { min-height:38px !important; }
+}
