@@ -3,8 +3,8 @@
    and transient notifications. Presentation belongs in shared styles. */
 (() => {
   const $ = id => document.getElementById(id);
-  const timeFmt = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
-  const dateFmt = new Intl.DateTimeFormat([], { weekday: "long", month: "short", day: "numeric" });
+  const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
+  const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Chicago" });
   let toastTimer;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
