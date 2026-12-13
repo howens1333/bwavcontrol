@@ -161,10 +161,43 @@
   const STATUS = { c: ['Confirmed', 'st-c'], d: ['Declined', 'st-d'] };   // anything else is pending
 
   const $ = id => document.getElementById(id);
-  let items = [], teams = [], planId = 'no-plan', lastRaw = '';
+  let items = [], teams = [], planId = 'no-plan', lastRaw = '', sharedTags = {};
   const open = new Set();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   AV.initHeader();
+
+
+  // Shared item assignments live on the AV Control Mac, not in panel-local storage.
+  let annotationRequest = false;
+  async function loadSharedTags() {
+    if (!planId || planId === 'no-plan') return;
+    try {
+      const response = await fetch('/api/plan-annotations?planId=' + encodeURIComponent(planId), { cache: 'no-store' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const data = await response.json();
+      const next = data.annotations || {};
+      if (JSON.stringify(next) !== JSON.stringify(sharedTags)) {
+        sharedTags = next;
+        renderItems();
+      }
+    } catch (error) {
+      console.warn('Could not load shared item assignments:', error);
+    }
+  }
+  async function saveSharedTags(itemId, tags) {
+    try {
+      const response = await fetch('/api/plan-annotations', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId, itemId, tags })
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const data = await response.json();
+      sharedTags[itemId] = data.tags || tags;
+    } catch (error) {
+      AV.toast('Assignment could not be synced. Check the server.', 'err');
+    }
+  }
 
   // ---------- Tabs ----------
   function showTab(name) {
@@ -177,12 +210,12 @@
   $('tabTeam').addEventListener('click', () => showTab('Team'));
 
   // ---------- Plan list ----------
-  const chipsFor = (id, tags) => `<div class="opts">
+  const chipsFor = (id) => { const tags = sharedTags[id] || []; return `<div class="opts">
     <div class="group">Mics / People</div>
     <div class="grid mics">${OPTIONS.map(x => `<button class="chip${tags.includes(x) ? ' on' : ''}" data-opt="${AV.esc(x)}">${AV.esc(x)}</button>`).join('')}</div>
     <div class="group">Pads</div>
     <div class="grid pads">${PAD_OPTIONS.map(x => `<button class="chip pad${tags.includes(x) ? ' on' : ''}" data-opt="${AV.esc(x)}">${AV.esc(x.replace('Pad ', ''))}</button>`).join('')}</div>
-  </div>`;
+  </div>`; };
   const renderItems = () => AV.renderItems($('items'), items, { planId, open, extra: chipsFor });
 
   $('items').addEventListener('click', e => {
@@ -190,11 +223,12 @@
     if (!row) return;
     const id = row.dataset.id, chip = e.target.closest('.chip');
     if (chip) {
-      const tags = AV.tags(planId, id), opt = chip.dataset.opt, at = tags.indexOf(opt);
+      const tags = (sharedTags[id] || []).slice(), opt = chip.dataset.opt, at = tags.indexOf(opt);
       if (at >= 0) tags.splice(at, 1); else tags.push(opt);
-      AV.store.set(AV.tagKey(planId, id), tags);
+      sharedTags[id] = tags;
       open.add(id);
       renderItems();
+      saveSharedTags(id, tags);
     } else if (e.target.closest('[data-toggle]')) {
       open.has(id) ? open.delete(id) : open.add(id);
       row.classList.toggle('open');
@@ -254,8 +288,10 @@
           ? new Date(data.date + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
           : 'This Sunday';
         $('planCount').textContent = items.filter(i => i.type !== 'header').length || '';
+        sharedTags = {};
         renderItems();
         renderTeam();
+        await loadSharedTags();
         await Promise.all(items.filter(i => i.type === 'song').map(s => AV.enrich(s)));
         if (items.length) renderItems();
       }
@@ -273,6 +309,7 @@
 
   loadPlan(false);
   setInterval(() => loadPlan(false), 5 * 60 * 1000);
+  setInterval(loadSharedTags, 4000);
 </script>
 <script>document.querySelector('.bottom-nav [data-nav="plan"]')?.setAttribute("aria-current","page");</script>
 </body>
