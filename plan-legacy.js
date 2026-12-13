@@ -85,7 +85,7 @@
       tagHtml = '';
       for (var j = 0; j < tags.length; j++) tagHtml += '<span class="tag' + (tags[j].indexOf('Pad ') === 0 ? ' pad' : '') + '">' + esc(tags[j].replace('Pad ','') ) + '</span>';
       ms = song && bpm > 0 ? '<div class="ms"><b>' + Math.round(60000 / bpm) + '</b><span>ms</span></div>' : '';
-      art = song ? '<div class="art">♪</div>' : '';
+      art = song ? (it.artwork ? '<div class="art"><img src="' + esc(it.artwork) + '" alt="" onerror="this.style.display=\'none\';this.parentNode.innerHTML=\'♪\';"></div>' : '<div class="art">♪</div>') : '';
       html += '<div class="row' + (song ? ' song' : '') + cls + '" data-id="' + esc(id) + '"><button type="button" class="main" data-toggle>' + art +
         '<div class="text"><div class="title">' + esc(it.title) + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') +
         '<div class="tags">' + tagHtml + '</div></div>' + ms + '<span class="chev">▶</span></button>' + chipsFor(id) + '</div>';
