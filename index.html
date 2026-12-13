@@ -1635,6 +1635,55 @@ body.home-page .countdown-panel {
   justify-content: flex-start;
 }
 
+
+/* Legacy Android WebView layout fallback (TSW-1060 early firmware). */
+@supports not (display: grid) {
+  html, body { background:#181a1e !important; color:#f0f2f5 !important; font-family:Arial,Helvetica,sans-serif !important; }
+  body.home-page { width:100%; height:100vh; margin:0; overflow:hidden !important; }
+  body.home-page .app { display:flex !important; flex-direction:column !important; width:100% !important; max-width:none !important; height:100vh !important; min-height:0 !important; box-sizing:border-box; padding:12px 24px 76px !important; overflow:hidden !important; background:#181a1e !important; }
+  body.home-page .bar { display:flex !important; flex:0 0 46px !important; min-height:46px !important; align-items:center; justify-content:space-between; }
+  body.home-page .home-mark { display:block; width:28px; height:28px; object-fit:contain; }
+  body.home-page .bar .page-title { color:#f0f2f5 !important; font-size:20px !important; margin:0 auto; }
+  body.home-page .bar .clock { margin-left:auto; text-align:right; }
+  body.home-page .clock-time { color:#f0f2f5 !important; font-size:18px !important; }
+  body.home-page .clock-date { color:#a5acb7 !important; font-size:11px !important; }
+  body.home-page .home-main { display:flex !important; flex:1 1 auto !important; min-height:0 !important; height:auto !important; overflow:hidden !important; }
+  body.home-page .home-left-stack { display:flex !important; flex:0 0 39% !important; min-width:0; min-height:0; flex-direction:column !important; margin-right:12px; }
+  body.home-page .countdown-panel, body.home-page .announcements-panel { display:flex !important; flex:1 1 50% !important; min-width:0; min-height:0 !important; height:auto !important; flex-direction:column !important; overflow:hidden !important; margin:0 0 10px 0; padding:16px !important; border:1px solid #3b3f45 !important; border-radius:12px !important; background:#22252b !important; }
+  body.home-page .countdown-panel { justify-content:center !important; }
+  body.home-page .countdown-label, body.home-page .eyebrow, body.home-page .section-heading h3 { color:#a5acb7 !important; }
+  body.home-page .countdown-time { display:block; color:#f3f5f8 !important; font-size:38px !important; line-height:1.15 !important; }
+  body.home-page .countdown-progress { display:block; height:7px; margin-top:14px; overflow:hidden; border-radius:8px; background:#414650; }
+  body.home-page .countdown-progress-fill { height:100%; background:#9bbfff; }
+  body.home-page .today-panel { display:flex !important; flex:1 1 auto !important; min-width:0; min-height:0 !important; height:auto !important; flex-direction:column !important; overflow:hidden !important; margin:0; padding:16px !important; border:1px solid #3b3f45 !important; border-radius:12px !important; background:#22252b !important; }
+  body.home-page .today-heading { display:flex !important; justify-content:space-between !important; border-bottom:1px solid #3b3f45 !important; padding-bottom:10px !important; }
+  body.home-page .today-heading h2 { color:#f0f2f5 !important; font-size:24px !important; }
+  body.home-page .today-heading p, body.home-page .today-footer { color:#a5acb7 !important; }
+  body.home-page .today-content { display:flex !important; flex:1 1 auto !important; min-height:0 !important; flex-direction:column !important; }
+  body.home-page .songs-section { display:block !important; flex:1 1 auto !important; min-height:0 !important; overflow:hidden !important; padding:10px 0 !important; }
+  body.home-page .song-list { display:block !important; max-height:100% !important; overflow-y:auto !important; padding:0 !important; }
+  body.home-page .song-item { display:block !important; padding:7px 0 !important; border-bottom:1px solid #383d45 !important; }
+  body.home-page .song-number { display:inline-block; width:28px; color:#929aa6 !important; }
+  body.home-page .song-name { color:#f0f2f5 !important; }
+  body.home-page .leaders-section { display:block !important; border-top:1px solid #3b3f45 !important; padding-top:10px !important; }
+  body.home-page .leader-grid { display:flex !important; flex-wrap:wrap; }
+  body.home-page .leader { flex:1 1 45%; min-width:0; margin:6px 6px 0 0; }
+  body.home-page .leader strong { color:#f0f2f5 !important; }
+  body.home-page .announcements-heading { display:flex !important; justify-content:space-between !important; margin-bottom:8px; }
+  body.home-page .announcements-list { display:block !important; overflow-y:auto !important; }
+  body.home-page .announcement-item { border-bottom:1px solid #3b3f45 !important; padding:8px 0 !important; }
+  body.home-page .announcement-item strong { color:#f0f2f5 !important; }
+  body.home-page .announcement-item p, body.home-page .announcements-empty { color:#a5acb7 !important; }
+  .announcement-manager-layout { display:block !important; }
+  .announcement-records, .announcement-form { margin-bottom:12px; }
+  .announcement-dialog { max-height:90vh !important; overflow:auto !important; }
+  .bottom-nav { position:fixed !important; display:flex !important; left:0 !important; right:0 !important; bottom:0 !important; transform:none !important; width:100% !important; max-width:none !important; box-sizing:border-box; padding:7px 16px !important; background:#181a1e !important; border-top:1px solid #393d45 !important; }
+  .bottom-nav a { display:block !important; flex:1 1 25% !important; min-width:0; text-align:center !important; color:#a5acb7 !important; background:transparent !important; padding:10px 3px !important; font-size:12px !important; white-space:nowrap; }
+  .bottom-nav a[aria-current="page"] { color:#fff !important; background:#2a2e35 !important; }
+  .today-refresh, .announcement-manage { color:#e5e8ed !important; background:#2c3038 !important; }
+  .announcement-dialog, .announcement-form, .announcement-record { background:#22252b !important; color:#f0f2f5 !important; border-color:#3b3f45 !important; }
+}
+
 </style>
 </head>
 <body class="home-page">
@@ -1748,348 +1797,7 @@ body.home-page .countdown-panel {
   <a href="plan.html" data-nav="plan">Today's Plan</a>
   <a href="companion.html" data-nav="companion">Companion</a>
 </nav>
-
-<script src="ui.js"></script>
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  AV.initHeader();
-
-  let serviceStartsAt = null;
-  let refreshTimer = null;
-
-  const formatDate = value => {
-    if (!value) return "";
-    const date = new Date(value + (value.length === 10 ? "T12:00:00" : ""));
-    return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString([], {
-      weekday: "long", month: "long", day: "numeric"
-    });
-  };
-
-  function renderSongs(songs) {
-    const list = $("song-list");
-    list.replaceChildren();
-    const usable = (songs || []).filter(song => song && song.name);
-    $("song-count").textContent = usable.length ? String(usable.length) : "";
-    if (!usable.length) {
-      const empty = document.createElement("li");
-      empty.className = "list-message";
-      empty.textContent = "No songs have been added to the plan yet.";
-      list.append(empty);
-      return;
-    }
-    usable.forEach((song, index) => {
-      const item = document.createElement("li");
-      item.className = "song-item";
-      const number = document.createElement("span");
-      number.className = "song-number";
-      number.textContent = String(index + 1).padStart(2, "0");
-      const name = document.createElement("span");
-      name.className = "song-name";
-      name.textContent = song.name;
-      item.append(number, name);
-      list.append(item);
-    });
-  }
-
-  function renderLeader(people, matcher, targetId) {
-    const person = (people || []).find(p =>
-      matcher.test(String(p.role || "")) &&
-      String(p.status || "").toLowerCase().charAt(0) !== "d"
-    );
-    $(targetId).textContent = person ? person.name : "Not assigned";
-    $(targetId).classList.toggle("unassigned", !person);
-  }
-
-  function updateCountdown() {
-    const label = $("countdown-time");
-    const fill = $("countdown-progress-fill");
-    const progress = document.querySelector(".countdown-progress");
-    if (!serviceStartsAt) {
-      label.textContent = "--:--:--";
-      if (fill) fill.style.width = "0%";
-      if (progress) progress.setAttribute("aria-valuenow", "0");
-      return;
-    }
-    const now = Date.now();
-    const remaining = serviceStartsAt.getTime() - now;
-    if (remaining <= 0) {
-      label.textContent = "00:00:00";
-      if (fill) fill.style.width = "100%";
-      if (progress) progress.setAttribute("aria-valuenow", "100");
-      return;
-    }
-    const totalSeconds = Math.floor(remaining / 1000);
-    const days = Math.floor(totalSeconds / 86400);
-    const hours = Math.floor((totalSeconds % 86400) / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-    label.textContent = days > 0
-      ? String(days).padStart(2, "0") + ":" + String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0")
-      : String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
-    const windowMs = 7 * 24 * 60 * 60 * 1000;
-    const percent = Math.max(0, Math.min(100, (1 - remaining / windowMs) * 100));
-    if (fill) fill.style.width = percent + "%";
-    if (progress) progress.setAttribute("aria-valuenow", String(Math.round(percent)));
-  }
-
-  async function loadToday(force = false) {
-    const button = $("today-refresh");
-    button.disabled = true;
-    button.classList.add("loading");
-    try {
-      const response = await fetch("/api/pco/sunday" + (force ? "?fresh=1" : ""), { cache: "no-store" });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.json();
-
-      $("today-date").textContent = data.date ? formatDate(data.date) : (data.planTitle || "Upcoming service");
-      renderSongs(data.songs || []);
-      renderLeader(data.team, /producer/i, "producer-name");
-      renderLeader(data.team, /worship\s*leader/i, "worship-leader-name");
-
-      const future = (data.times || [])
-        .filter(t => t.startsAt && new Date(t.startsAt).getTime() > Date.now())
-        .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
-      const next = future[0];
-      if (next) {
-        serviceStartsAt = new Date(next.startsAt);
-        // Countdown display is intentionally minimal; its target comes from Planning Center.
-      } else if ((data.times || []).length) {
-        serviceStartsAt = null;
-        $("countdown-time").textContent = "00:00:00";
-      } else {
-        serviceStartsAt = null;
-        $("countdown-time").textContent = "—";
-      }
-      updateCountdown();
-    } catch (error) {
-      if (!$("song-list").children.length || $("song-list").textContent.includes("Loading")) {
-        $("song-list").innerHTML = '<li class="list-message">Could not load the service plan.</li>';
-      }
-      $("today-date").textContent = "Unable to load this Sunday's plan";
-      $("countdown-time").textContent = "—";
-      $("producer-name").textContent = "—";
-      $("worship-leader-name").textContent = "—";
-    } finally {
-      button.disabled = false;
-      button.classList.remove("loading");
-    }
-  }
-
-
-  // Announcements are stored by the lightweight companion API, separately
-  // from Planning Center. The API runs on port 8081 on this same host.
-  const announcementsApi = "/api/announcements";
-  let announcements = [];
-  let editingAnnouncement = false;
-
-  function announcementToast(message, kind) {
-    if (window.AV && typeof AV.toast === "function") AV.toast(message, kind);
-  }
-
-  function activeAnnouncements() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return announcements.filter(item => {
-      if (!item.enabled) return false;
-      if (!item.expires) return true;
-      const expiry = new Date(item.expires + "T23:59:59");
-      return !Number.isNaN(expiry.getTime()) && expiry >= today;
-    });
-  }
-
-  function renderAnnouncements() {
-    const list = $("announcements-list");
-    list.replaceChildren();
-    const visible = activeAnnouncements();
-    if (!visible.length) {
-      const empty = document.createElement("div");
-      empty.className = "announcements-empty";
-      empty.textContent = "No new announcements";
-      list.append(empty);
-      return;
-    }
-    visible.forEach(item => {
-      const card = document.createElement("article");
-      card.className = "announcement-item";
-      const title = document.createElement("strong");
-      title.textContent = item.title;
-      const message = document.createElement("p");
-      message.textContent = item.message;
-      card.append(title, message);
-      list.append(card);
-    });
-  }
-
-  async function fetchAnnouncements() {
-    try {
-      const response = await fetch(announcementsApi, {cache:"no-store"});
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.json();
-      announcements = Array.isArray(data.announcements) ? data.announcements : [];
-      renderAnnouncements();
-      if ($("announcement-modal").classList.contains("open")) renderAnnouncementRecords();
-      return true;
-    } catch (error) {
-      $("announcements-list").textContent = "Announcements unavailable";
-      return false;
-    }
-  }
-
-  function resetAnnouncementForm() {
-    $("announcement-form").reset();
-    $("announcement-id").value = "";
-    $("announcement-enabled").checked = true;
-    $("announcement-dialog-title").textContent = "Manage announcements";
-    $("announcement-save").textContent = "Save announcement";
-    $("announcement-cancel").hidden = true;
-    editingAnnouncement = false;
-  }
-
-  function closeAnnouncementManager() {
-    $("announcement-modal").classList.remove("open");
-    $("announcement-modal").setAttribute("aria-hidden", "true");
-    resetAnnouncementForm();
-  }
-
-  function editAnnouncement(item) {
-    $("announcement-id").value = item.id;
-    $("announcement-title").value = item.title;
-    $("announcement-message").value = item.message;
-    $("announcement-expiration").value = item.expires || "";
-    $("announcement-enabled").checked = !!item.enabled;
-    $("announcement-dialog-title").textContent = "Edit announcement";
-    $("announcement-save").textContent = "Save changes";
-    $("announcement-cancel").hidden = false;
-    editingAnnouncement = true;
-    $("announcement-title").focus();
-  }
-
-  function renderAnnouncementRecords() {
-    const container = $("announcement-records");
-    container.replaceChildren();
-    if (!announcements.length) {
-      const empty = document.createElement("div");
-      empty.className = "announcements-empty";
-      empty.textContent = "No announcements yet. Add one using the form.";
-      container.append(empty);
-      return;
-    }
-    announcements.forEach((item, index) => {
-      const row = document.createElement("div");
-      row.className = "announcement-record" + (item.enabled ? "" : " disabled");
-      const details = document.createElement("div");
-      details.className = "announcement-record-copy";
-      const title = document.createElement("strong");
-      title.textContent = item.title;
-      const message = document.createElement("p");
-      message.textContent = item.message;
-      const meta = document.createElement("span");
-      meta.textContent = item.enabled ? "Shown on Home" : "Hidden" ;
-      if (item.expires) meta.textContent += " · Expires " + item.expires;
-      details.append(title, message, meta);
-
-      const actions = document.createElement("div");
-      actions.className = "announcement-record-actions";
-      const edit = document.createElement("button");
-      edit.type = "button"; edit.textContent = "Edit";
-      edit.addEventListener("click", () => editAnnouncement(item));
-      const toggle = document.createElement("button");
-      toggle.type = "button"; toggle.textContent = item.enabled ? "Hide" : "Show";
-      toggle.addEventListener("click", async () => {
-        const next = announcements.map(entry => entry.id === item.id ? {...entry, enabled:!entry.enabled} : entry);
-        await saveAnnouncements(next, "Announcement updated");
-      });
-      const up = document.createElement("button");
-      up.type = "button"; up.textContent = "↑"; up.title = "Move up"; up.disabled = index === 0;
-      up.addEventListener("click", async () => {
-        const next = [...announcements]; [next[index - 1], next[index]] = [next[index], next[index - 1]];
-        await saveAnnouncements(next, "Order updated");
-      });
-      const down = document.createElement("button");
-      down.type = "button"; down.textContent = "↓"; down.title = "Move down"; down.disabled = index === announcements.length - 1;
-      down.addEventListener("click", async () => {
-        const next = [...announcements]; [next[index + 1], next[index]] = [next[index], next[index + 1]];
-        await saveAnnouncements(next, "Order updated");
-      });
-      const remove = document.createElement("button");
-      remove.type = "button"; remove.textContent = "Delete"; remove.className = "danger";
-      remove.addEventListener("click", async () => {
-        if (!confirm("Delete this announcement?")) return;
-        await saveAnnouncements(announcements.filter(entry => entry.id !== item.id), "Announcement deleted");
-        if ($("announcement-id").value === item.id) resetAnnouncementForm();
-      });
-      actions.append(edit, toggle, up, down, remove);
-      row.append(details, actions);
-      container.append(row);
-    });
-  }
-
-  async function saveAnnouncements(next, successMessage) {
-    try {
-      const response = await fetch(announcementsApi, {
-        method:"PUT",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({announcements:next})
-      });
-      const responseText = await response.text();
-      let data = {};
-      try {
-        data = responseText ? JSON.parse(responseText) : {};
-      } catch {
-        throw new Error("The AV Control server returned an invalid response (HTTP " + response.status + "). Restart the server and try again.");
-      }
-      if (!response.ok) throw new Error(data.error || "Save failed (HTTP " + response.status + ")");
-      announcements = data.announcements || next;
-      renderAnnouncementRecords();
-      renderAnnouncements();
-      announcementToast(successMessage || "Announcement saved", "ok");
-      return true;
-    } catch (error) {
-      announcementToast(error.message || "Could not save announcements", "err");
-      return false;
-    }
-  }
-
-  $("announcement-manage").addEventListener("click", async () => {
-    $("announcement-modal").classList.add("open");
-    $("announcement-modal").setAttribute("aria-hidden", "false");
-    await fetchAnnouncements();
-    renderAnnouncementRecords();
-  });
-  $("announcement-close").addEventListener("click", closeAnnouncementManager);
-  $("announcement-cancel").addEventListener("click", resetAnnouncementForm);
-  $("announcement-modal").addEventListener("click", event => {
-    if (event.target === $("announcement-modal")) closeAnnouncementManager();
-  });
-  $("announcement-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    const title = $("announcement-title").value.trim();
-    const message = $("announcement-message").value.trim();
-    if (!title || !message) return;
-    const id = $("announcement-id").value || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
-    const record = {
-      id, title, message,
-      expires:$("announcement-expiration").value,
-      enabled:$("announcement-enabled").checked
-    };
-    const next = editingAnnouncement
-      ? announcements.map(item => item.id === id ? record : item)
-      : [...announcements, record];
-    if (await saveAnnouncements(next, editingAnnouncement ? "Announcement updated" : "Announcement added")) {
-      resetAnnouncementForm();
-    }
-  });
-  fetchAnnouncements();
-  setInterval(fetchAnnouncements, 30000);
-
-
-  $("today-refresh").addEventListener("click", () => loadToday(true));
-  loadToday();
-  refreshTimer = setInterval(() => loadToday(false), 5 * 60 * 1000);
-  setInterval(updateCountdown, 1000);
-})();
-</script>
-<script>document.querySelector('.bottom-nav [data-nav="home"]')?.setAttribute("aria-current","page");</script>
+<script src="home-legacy.js?v=20261213"></script>
+<script>var homeNav = document.querySelector('.bottom-nav [data-nav="home"]'); if (homeNav) homeNav.setAttribute("aria-current","page");</script>
 </body>
 </html>
