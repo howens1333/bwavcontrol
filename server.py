@@ -370,7 +370,7 @@ def plan_page_data():
     included = []
     raw_items = fetch_all(
         f"/service_types/{PCO_SERVICE_TYPE_ID}/plans/{first['id']}"
-        "/items?per_page=100&include=arrangement",
+        "/items?per_page=100&include=arrangement,song",
         included,
     )
 
@@ -385,6 +385,33 @@ def plan_page_data():
         for res in included if res.get("type") == "Arrangement"
     }
 
+    # Fetch image attachments for each unique song in the plan.
+    song_ids = set()
+    for raw_item in raw_items:
+        song_rel = (raw_item.get("relationships", {}).get("song", {}).get("data") or {})
+        if song_rel.get("id"):
+            song_ids.add(str(song_rel["id"]))
+
+    artwork_by_song = {}
+    image_extensions = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+    for song_id in song_ids:
+        try:
+            attachments = fetch_all(f"/songs/{song_id}/attachments?per_page=100")
+            choices = []
+            for attachment in attachments:
+                attrs = attachment.get("attributes", {})
+                mime = str(attrs.get("content_type") or "").lower()
+                filename = str(attrs.get("filename") or attrs.get("filetype") or "").lower()
+                if not (mime.startswith("image/") or filename.endswith(image_extensions)):
+                    continue
+                image_url = attrs.get("thumbnail_url") or attrs.get("url") or attrs.get("linked_url") or attrs.get("remote_link")
+                if image_url:
+                    choices.append((str(attrs.get("page_order") or ""), str(image_url)))
+            if choices:
+                choices.sort(key=lambda pair: pair[0])
+                artwork_by_song[song_id] = choices[0][1]
+        except Exception as exc:
+            print("Song artwork error for", song_id, ":", repr(exc))
     items = []
     raw_items.sort(key=lambda i: i.get("attributes", {}).get("sequence") or 0)
 
@@ -411,6 +438,10 @@ def plan_page_data():
             )
             entry["bpm"] = clean_bpm(bpm_by_arrangement.get(arrangement.get("id")))
             entry["key"] = song_key(a, arrangement_attrs.get(arrangement.get("id"), {}))
+            song_rel = (item.get("relationships", {}).get("song", {}).get("data") or {})
+            song_id = str(song_rel.get("id") or "")
+            if song_id and artwork_by_song.get(song_id):
+                entry["artwork"] = artwork_by_song[song_id]
 
         items.append(entry)
 
