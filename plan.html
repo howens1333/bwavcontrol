@@ -55,35 +55,6 @@
   .person.declined .p-name, .person.declined .p-role { opacity: .5; }
   .person.declined .p-name { text-decoration: line-through; text-decoration-thickness: 2px; }
 
-  /* Match the shared header used by Home and System Control. */
-  body.plan-page .bar {
-    display: grid !important;
-    grid-template-columns: 1fr auto 1fr !important;
-    min-height: 54px;
-    flex: 0 0 54px;
-    align-items: center;
-  }
-  body.plan-page .home-mark {
-    display: block;
-    width: 30px;
-    height: 30px;
-    object-fit: contain;
-    justify-self: start;
-  }
-  body.plan-page .bar .page-title {
-    justify-self: center;
-    text-align: center;
-  }
-  body.plan-page .bar .clock {
-    justify-self: end;
-    margin: 0;
-  }
-
-  @media (max-width: 700px) {
-    body.plan-page .bar { min-height: 50px; flex-basis: 50px; }
-    body.plan-page .home-mark { width: 26px; height: 26px; }
-  }
-
   @media (max-width: 640px) {
     .grid.mics { grid-template-columns: repeat(3, 1fr); }
     .grid.pads { grid-template-columns: repeat(4, 1fr); }
@@ -116,10 +87,7 @@
   /* Older TSW-1060 WebView fallback: avoid CSS Grid and modern viewport units. */
   @supports not (display: grid) {
     .app { height:100vh; padding:10px 18px 78px; }
-    body.plan-page .bar { display:flex !important; min-height:48px; flex:0 0 48px; justify-content:space-between; }
-    body.plan-page .home-mark { width:26px; height:26px; }
-    body.plan-page .bar .page-title { margin:0 auto; font-size:19px; }
-    body.plan-page .bar .clock { margin-left:auto; }
+
     .plan { padding:6px 2px 10px; }
     .plan-name { font-size:23px; }
     .tabbar { display:flex; align-items:center; }
