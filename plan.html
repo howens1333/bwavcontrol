@@ -168,7 +168,6 @@
 
 
   // Shared item assignments live on the AV Control Mac, not in panel-local storage.
-  let annotationRequest = false;
   async function loadSharedTags() {
     if (!planId || planId === 'no-plan') return;
     try {
@@ -176,6 +175,17 @@
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const data = await response.json();
       const next = data.annotations || {};
+      // One-time migration: preserve assignments previously stored only in this panel's localStorage.
+      for (let i = 0; i < items.length; i++) {
+        const itemId = AV.idOf(items[i], i);
+        if (!Object.prototype.hasOwnProperty.call(next, itemId)) {
+          const legacy = AV.tags(planId, itemId);
+          if (legacy && legacy.length) {
+            next[itemId] = legacy.slice();
+            saveSharedTags(itemId, legacy);
+          }
+        }
+      }
       if (JSON.stringify(next) !== JSON.stringify(sharedTags)) {
         sharedTags = next;
         renderItems();
