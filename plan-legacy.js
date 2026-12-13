@@ -1,0 +1,220 @@
+(function () {
+  var OPTIONS = ['HH1','HH2','HH3','HH4','WL','Mac','LAV 1','LAV 2','LAV 3','Meredith','Billy'];
+  var PAD_OPTIONS = ['Pad C','Pad C#/Db','Pad D','Pad D#/Eb','Pad E','Pad F','Pad F#/Gb','Pad G','Pad G#/Ab','Pad A','Pad A#/Bb','Pad B'];
+  var STATUS = { c:['Confirmed','st-c'], d:['Declined','st-d'] };
+  var items = [], teams = [], planId = 'no-plan', lastRaw = '', sharedTags = {}, openItems = {};
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function request(method, url, payload, callback) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.setRequestHeader('Cache-Control', 'no-cache');
+    if (method === 'PUT') xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        var data = null;
+        try { data = xhr.responseText ? JSON.parse(xhr.responseText) : {}; } catch (e) {}
+        callback(null, data, xhr.responseText);
+      } else callback(new Error('HTTP ' + xhr.status));
+    };
+    xhr.onerror = function () { callback(new Error('Network error')); };
+    xhr.send(payload ? JSON.stringify(payload) : null);
+  }
+  function toast(message, kind) {
+    var node = $('toast');
+    if (!node) {
+      node = document.createElement('div');
+      node.id = 'toast'; node.setAttribute('role','status'); node.setAttribute('aria-live','polite');
+      document.body.appendChild(node);
+    }
+    node.className = 'toast show' + (kind ? ' ' + kind : '');
+    node.textContent = message;
+    window.setTimeout(function () { node.className = 'toast'; }, kind === 'err' ? 6000 : 3000);
+  }
+  function itemId(item, index) {
+    return item.id !== undefined && item.id !== null && item.id !== '' ? String(item.id) : 'idx-' + index;
+  }
+  function clockTick() {
+    var now = new Date();
+    $('clockTime').textContent = now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    $('clockDate').textContent = now.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'});
+  }
+  function showTab(name) {
+    var plan = name === 'Plan';
+    $('tabPlan').setAttribute('aria-selected', plan ? 'true' : 'false');
+    $('tabTeam').setAttribute('aria-selected', plan ? 'false' : 'true');
+    $('panePlan').hidden = !plan;
+    $('paneTeam').hidden = plan;
+  }
+  function chipsFor(id) {
+    var tags = sharedTags[id] || [], html = '<div class="opts"><div class="group">Mics / People</div><div class="grid mics">';
+    var i, x, on;
+    for (i = 0; i < OPTIONS.length; i++) {
+      x = OPTIONS[i]; on = tags.indexOf(x) >= 0;
+      html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-opt="' + esc(x) + '">' + esc(x) + '</button>';
+    }
+    html += '</div><div class="group">Pads</div><div class="grid pads">';
+    for (i = 0; i < PAD_OPTIONS.length; i++) {
+      x = PAD_OPTIONS[i]; on = tags.indexOf(x) >= 0;
+      html += '<button type="button" class="chip pad' + (on ? ' on' : '') + '" data-opt="' + esc(x) + '">' + esc(x.replace('Pad ','') ) + '</button>';
+    }
+    return html + '</div></div>';
+  }
+  function renderItems() {
+    var box = $('items'), html = '', i, it, id, song, bpm, tags, tagHtml, sub, key, ms, art, cls;
+    if (!items.length) { box.innerHTML = '<div class="empty">No plan items yet.</div>'; return; }
+    for (i = 0; i < items.length; i++) {
+      it = items[i]; id = itemId(it,i); tags = sharedTags[id] || []; cls = openItems[id] ? ' open' : '';
+      if (it.type === 'header') {
+        html += '<div class="row' + cls + '" data-id="' + esc(id) + '"><button type="button" class="head" data-toggle><span>' + esc(it.title) + '</span><span class="chev">▶</span></button>' + chipsFor(id) + '</div>';
+        continue;
+      }
+      song = it.type === 'song'; bpm = Number(it.bpm); key = song && typeof it.key === 'string' ? it.key.replace(/^\s+|\s+$/g,'') : '';
+      sub = '';
+      if (song) {
+        if (it.artist) sub += esc(it.artist);
+        if (key) sub += (sub ? ' · ' : '') + 'Key: ' + esc(key);
+        if (bpm > 0) sub += (sub ? ' · ' : '') + esc(it.bpm) + ' BPM';
+        else sub += (sub ? ' · ' : '') + '<span class="nobpm">no BPM set</span>';
+      }
+      tagHtml = '';
+      for (var j = 0; j < tags.length; j++) tagHtml += '<span class="tag' + (tags[j].indexOf('Pad ') === 0 ? ' pad' : '') + '">' + esc(tags[j].replace('Pad ','') ) + '</span>';
+      ms = song && bpm > 0 ? '<div class="ms"><b>' + Math.round(60000 / bpm) + '</b><span>ms</span></div>' : '';
+      art = song ? '<div class="art">♪</div>' : '';
+      html += '<div class="row' + (song ? ' song' : '') + cls + '" data-id="' + esc(id) + '"><button type="button" class="main" data-toggle>' + art +
+        '<div class="text"><div class="title">' + esc(it.title) + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') +
+        '<div class="tags">' + tagHtml + '</div></div>' + ms + '<span class="chev">▶</span></button>' + chipsFor(id) + '</div>';
+    }
+    box.innerHTML = html;
+  }
+  function statusOf(person) {
+    var key = String(person.status || '').toLowerCase().charAt(0);
+    return STATUS[key] || ['Pending','st-u'];
+  }
+  function addText(parent, tag, cls, value) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    node.textContent = value == null ? '' : String(value);
+    parent.appendChild(node);
+    return node;
+  }
+  function renderTeam() {
+    var box = $('teamList'), active = {}, count = 0, i, j, team, person, status, col, head, row, textBox;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!teams.length) { addText(box,'div','empty','No one is scheduled yet.'); $('teamCount').textContent = ''; return; }
+    for (i = 0; i < teams.length; i++) {
+      team = teams[i];
+      for (j = 0; j < (team.people || []).length; j++) {
+        person = team.people[j];
+        if (statusOf(person)[0] !== 'Declined' && !active[person.name]) { active[person.name] = true; count++; }
+      }
+    }
+    $('teamCount').textContent = count ? String(count) : '';
+    for (i = 0; i < teams.length; i++) {
+      team = teams[i]; col = document.createElement('section'); col.className = 'col';
+      head = document.createElement('div'); head.className = 'col-head';
+      addText(head,'span','col-name',team.name);
+      addText(head,'span','col-n',String((team.people || []).length));
+      col.appendChild(head);
+      for (j = 0; j < (team.people || []).length; j++) {
+        person = team.people[j]; status = statusOf(person);
+        row = document.createElement('div'); row.className = 'person' + (status[0] === 'Declined' ? ' declined' : '');
+        textBox = document.createElement('div'); textBox.className = 'p-text';
+        addText(textBox,'div','p-name',person.name);
+        if (person.role) addText(textBox,'div','p-role',person.role);
+        row.appendChild(textBox); addText(row,'span','status-pill ' + status[1],status[0]);
+        col.appendChild(row);
+      }
+      box.appendChild(col);
+    }
+  }
+  function loadSharedTags() {
+    if (!planId || planId === 'no-plan') return;
+    request('GET','/api/plan-annotations?planId=' + encodeURIComponent(planId),null,function (err,data) {
+      if (err) return;
+      var next = data.annotations || {}, changed = false, i, id, old, k;
+      for (i = 0; i < items.length; i++) {
+        id = itemId(items[i],i);
+        if (!Object.prototype.hasOwnProperty.call(next,id)) {
+          try { old = JSON.parse(localStorage.getItem('pco-notes:' + planId + ':' + id) || '[]'); } catch (e) { old = []; }
+          if (old && old.length) {
+            next[id] = old.slice(0);
+            saveSharedTags(id,old);
+          }
+        }
+      }
+      for (k in next) if (Object.prototype.hasOwnProperty.call(next,k)) {
+        if (JSON.stringify(next[k]) !== JSON.stringify(sharedTags[k] || [])) changed = true;
+      }
+      if (changed || JSON.stringify(next) !== JSON.stringify(sharedTags)) {
+        sharedTags = next;
+        renderItems();
+      }
+    });
+  }
+  function saveSharedTags(id,tags) {
+    request('PUT','/api/plan-annotations',{planId:planId,itemId:id,tags:tags},function (err,data) {
+      if (err) { toast('Assignment could not be synced. Check the server.','err'); return; }
+      sharedTags[id] = data.tags || tags;
+    });
+  }
+  function loadPlan(manual) {
+    var btn = $('refreshBtn');
+    if (manual) { btn.disabled = true; btn.className += ' spin'; }
+    request('GET','/api/pco/plan' + (manual ? '?fresh=1' : ''),null,function (err,data,raw) {
+      if (manual) { btn.disabled = false; btn.className = btn.className.replace(/\bspin\b/g,''); }
+      if (err) {
+        if (manual) toast("Couldn't refresh from Planning Center.",'err');
+        else if (!items.length) { $('planName').textContent = 'Plan unavailable'; $('items').innerHTML = '<div class="empty error">Could not load from Planning Center.</div>'; }
+        return;
+      }
+      if (raw === lastRaw) return;
+      lastRaw = raw; planId = data.planId || 'no-plan'; items = data.items || []; teams = data.teams || [];
+      $('planName').textContent = data.planTitle || 'Sunday Services';
+      $('planDate').textContent = data.date ? new Date(data.date + 'T12:00:00').toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'}) : 'This Sunday';
+      var count = 0, i;
+      for (i = 0; i < items.length; i++) if (items[i].type !== 'header') count++;
+      $('planCount').textContent = count ? String(count) : '';
+      sharedTags = {}; openItems = {};
+      renderItems(); renderTeam(); loadSharedTags();
+    });
+  }
+  function findParent(node, className, stop) {
+    while (node && node !== stop) {
+      if (node.classList && node.classList.contains(className)) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+  $('items').addEventListener('click',function (event) {
+    var target = event.target, row = findParent(target,'row',$('items')), chip, toggle, id, tags, opt, at;
+    if (!row) return;
+    id = row.getAttribute('data-id'); chip = findParent(target,'chip',row);
+    if (chip) {
+      tags = (sharedTags[id] || []).slice(0); opt = chip.getAttribute('data-opt'); at = tags.indexOf(opt);
+      if (at >= 0) tags.splice(at,1); else tags.push(opt);
+      sharedTags[id] = tags; openItems[id] = true; renderItems(); saveSharedTags(id,tags);
+      return;
+    }
+    toggle = findParent(target,'main',$('items')) || findParent(target,'head',$('items'));
+    if (toggle) {
+      openItems[id] = !openItems[id];
+      row.className = row.className.replace(/\sopen\b/g,'');
+      if (openItems[id]) row.className += ' open';
+    }
+  });
+  $('tabPlan').addEventListener('click',function () { showTab('Plan'); });
+  $('tabTeam').addEventListener('click',function () { showTab('Team'); });
+  $('refreshBtn').addEventListener('click',function () { loadPlan(true); });
+  var nav = document.querySelector('.bottom-nav [data-nav="plan"]');
+  if (nav) nav.setAttribute('aria-current','page');
+  clockTick(); window.setInterval(clockTick,1000);
+  loadPlan(false);
+  window.setInterval(function () { loadPlan(false); },300000);
+  window.setInterval(loadSharedTags,4000);
+}());
