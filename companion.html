@@ -10,6 +10,10 @@
   html, body { width:100%; height:100%; margin:0; overflow:hidden; }
   .app { display:flex; flex-direction:column; box-sizing:border-box; width:100%; max-width:none; height:100vh; height:100dvh; min-height:0; padding: max(8px, env(safe-area-inset-top)) 16px 84px; }
 
+  .bar-actions { display:flex; align-items:center; gap:18px; margin-left:auto; position:relative; z-index:3; }
+  .bar-actions .clock { margin-left:0 !important; }
+  .companion-open { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 14px; border:1px solid var(--line); border-radius:9px; color:var(--text); background:var(--surface); text-decoration:none; font:600 13px/1 system-ui,sans-serif; white-space:nowrap; }
+  .companion-open:active { background:var(--surface-2); }
   .companion-frame-wrap { flex:1; min-height:0; overflow:hidden; border:1px solid var(--line); border-radius:18px; background:#111; }
   .companion-frame { display:block; width:100%; height:100%; border:0; background:#111; }
   @media (max-width:560px) { .app { padding-left:10px; padding-right:10px; } .companion-frame-wrap { border-radius:12px; } }
@@ -20,7 +24,10 @@
 <div class="app">
   <header class="bar">
     <h1 class="page-title">Companion</h1>
-    <div class="clock"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
+    <div class="bar-actions">
+      <a class="companion-open" href="/companion/emulator/XQxG51Yssza-YdrVysFYb">Open directly</a>
+      <div class="clock"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
+    </div>
   </header>
   <main class="companion-frame-wrap">
     <iframe class="companion-frame"
