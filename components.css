@@ -1,0 +1,137 @@
+/* Crosspoint shared shell components.
+   Loaded last on every page so headers and navigation have one source of truth.
+   Flex/absolute positioning is intentional for the older TSW-1060 WebView. */
+* { box-sizing: border-box; }
+
+.bar,
+.bar.home {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 58px !important;
+  height: 58px !important;
+  flex: 0 0 58px !important;
+  display: -webkit-box !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-box-pack: justify !important;
+  -webkit-justify-content: space-between !important;
+  justify-content: space-between !important;
+  padding: 0 2px !important;
+}
+.bar .home-mark {
+  display: block !important;
+  width: 32px !important;
+  height: 32px !important;
+  flex: 0 0 32px !important;
+  object-fit: contain;
+}
+.bar .page-title {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 60% !important;
+  max-width: 60% !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  -webkit-transform: translate(-50%, -50%) !important;
+  transform: translate(-50%, -50%) !important;
+  text-align: center !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 22px !important;
+  line-height: 1.15 !important;
+  font-weight: 650 !important;
+  z-index: 1;
+}
+.bar .clock {
+  position: relative !important;
+  z-index: 2;
+  display: block !important;
+  flex: 0 0 auto !important;
+  margin: 0 0 0 auto !important;
+  text-align: right !important;
+}
+.bar .clock-time { font-size: 22px !important; line-height: 1.05 !important; }
+.bar .clock-date { display: block !important; margin-top: 3px !important; font-size: 12px !important; }
+
+.bottom-nav {
+  position: fixed !important;
+  z-index: 100 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 70px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 8px 18px max(8px, env(safe-area-inset-bottom)) !important;
+  display: -webkit-box !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-align-items: stretch !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  background: rgba(29,29,29,.98) !important;
+  border-top: 1px solid #41454b !important;
+}
+.bottom-nav a {
+  display: -webkit-box !important;
+  display: -webkit-flex !important;
+  display: flex !important;
+  -webkit-box-flex: 1 !important;
+  -webkit-flex: 1 1 0 !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 52px !important;
+  height: 52px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  -webkit-align-items: center !important;
+  align-items: center !important;
+  -webkit-box-pack: center !important;
+  -webkit-justify-content: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  font-size: 16px !important;
+  line-height: 1.1 !important;
+  font-weight: 600 !important;
+  color: var(--text-2) !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+}
+.bottom-nav a[aria-current="page"] {
+  color: var(--text) !important;
+  background: #292c30 !important;
+  border-color: #41454b !important;
+}
+.bottom-nav a:active { background: #30343a !important; }
+
+/* Keep page content clear of the fixed navigation bar. */
+.app { padding-bottom: 88px !important; }
+body.plan-page .app { padding-bottom: 88px !important; }
+
+@media (max-width: 700px) {
+  .bar, .bar.home { min-height: 52px !important; height: 52px !important; flex-basis: 52px !important; }
+  .bar .home-mark { width: 28px !important; height: 28px !important; flex-basis: 28px !important; }
+  .bar .page-title { width: 58% !important; max-width: 58% !important; font-size: 19px !important; }
+  .bar .clock-time { font-size: 19px !important; }
+  .bar .clock-date { display: none !important; }
+  .bottom-nav { min-height: 66px !important; padding: 7px 8px max(7px, env(safe-area-inset-bottom)) !important; gap: 4px !important; }
+  .bottom-nav a { min-height: 50px !important; height: 50px !important; padding: 0 2px !important; font-size: 14px !important; }
+}
+@media (orientation: landscape) and (min-width: 800px) {
+  .bar, .bar.home { min-height: 58px !important; height: 58px !important; flex-basis: 58px !important; }
+  .bottom-nav { min-height: 70px !important; }
+  .bottom-nav a { font-size: 16px !important; }
+}
+body.plan-page .plist .song-key {
+  display: inline-block !important;
+  margin: 0 8px !important;
+  white-space: nowrap;
+}
