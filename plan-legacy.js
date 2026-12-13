@@ -135,8 +135,9 @@
   }
   function loadSharedTags() {
     if (!planId || planId === 'no-plan') return;
-    request('GET','/api/plan-annotations?planId=' + encodeURIComponent(planId),null,function (err,data) {
-      if (err) return;
+    request('GET','/api/plan-annotations?planId=' + encodeURIComponent(planId) + '&_=' + new Date().getTime(),null,function (err,data) {
+      if (err) { if (!window._annotationReadWarned) { window._annotationReadWarned = true; toast('Could not load shared assignments from the Mac server.','err'); } return; }
+      window._annotationReadWarned = false;
       var next = data.annotations || {}, changed = false, i, id, old, k;
       for (i = 0; i < items.length; i++) {
         id = itemId(items[i],i);
@@ -159,8 +160,9 @@
   }
   function saveSharedTags(id,tags) {
     request('PUT','/api/plan-annotations',{planId:planId,itemId:id,tags:tags},function (err,data) {
-      if (err) { toast('Assignment could not be synced. Check the server.','err'); return; }
+      if (err) { if (!window._annotationWriteWarned) { window._annotationWriteWarned = true; toast('Assignment could not be saved to the Mac server.','err'); } return; }
       sharedTags[id] = data.tags || tags;
+      window._annotationWriteWarned = false;
     });
   }
   function loadPlan(manual) {
