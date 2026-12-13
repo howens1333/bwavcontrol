@@ -24,20 +24,24 @@
 
     var path = "/companion/api/location/" + page + "/" + row + "/" + column + "/press";
     var request = new XMLHttpRequest();
+    var settled = false;
 
     button.disabled = true;
     button.className += " is-sending";
 
     function finish() {
+      if (settled) return false;
+      settled = true;
       button.disabled = false;
       removeClass(button, "is-sending");
+      return true;
     }
 
     request.open("POST", path, true);
     request.timeout = 8000;
 
     request.onreadystatechange = function () {
-      if (request.readyState !== 4) return;
+      if (request.readyState !== 4 || settled) return;
 
       finish();
 
@@ -51,19 +55,19 @@
     };
 
     request.onerror = function () {
-      finish();
+      if (!finish()) return;
       showToast("Could not reach Companion. Check its connection.", "err");
     };
 
     request.ontimeout = function () {
-      finish();
+      if (!finish()) return;
       showToast("Companion did not respond. Try again.", "err");
     };
 
     try {
       request.send(null);
     } catch (error) {
-      finish();
+      if (!finish()) return;
       showToast("Could not send the Companion command.", "err");
     }
   }
