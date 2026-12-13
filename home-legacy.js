@@ -46,8 +46,8 @@
 
   function updateClock() {
     var now = new Date();
-    if (byId("clockTime")) byId("clockTime").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    if (byId("clockDate")) byId("clockDate").textContent = now.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+    if (byId("clockTime")) byId("clockTime").textContent = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
+    if (byId("clockDate")) byId("clockDate").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Chicago" });
   }
   function formatDate(value) {
     if (!value) return "";
