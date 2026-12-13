@@ -41,8 +41,8 @@
   }
   function clockTick() {
     var now = new Date();
-    $('clockTime').textContent = now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    $('clockDate').textContent = now.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'});
+    $('clockTime').textContent = now.toLocaleTimeString('en-US', {hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'});
+    $('clockDate').textContent = now.toLocaleDateString('en-US', {weekday:'long',month:'short',day:'numeric',timeZone:'America/Chicago'});
   }
   function showTab(name) {
     var plan = name === 'Plan';
@@ -71,14 +71,14 @@
     for (i = 0; i < items.length; i++) {
       it = items[i]; id = itemId(it,i); tags = sharedTags[id] || []; cls = openItems[id] ? ' open' : '';
       if (it.type === 'header') {
-        html += '<div class="row' + cls + '" data-id="' + esc(id) + '"><button type="button" class="head" data-toggle><span>' + esc(it.title) + '</span><span class="chev">▶</span></button>' + chipsFor(id) + '</div>';
+        html += '<div class="row section-heading"><div class="head"><span>' + esc(it.title) + '</span></div></div>';
         continue;
       }
       song = it.type === 'song'; bpm = Number(it.bpm); key = song && typeof it.key === 'string' ? it.key.replace(/^\s+|\s+$/g,'') : '';
       sub = '';
       if (song) {
         if (it.artist) sub += esc(it.artist);
-        if (key) sub += (sub ? ' · ' : '') + 'Key: ' + esc(key);
+        if (key) sub += (sub ? ' · ' : '') + '<span class="song-key">Key: ' + esc(key) + '</span>';
         if (bpm > 0) sub += (sub ? ' · ' : '') + esc(it.bpm) + ' BPM';
         else sub += (sub ? ' · ' : '') + '<span class="nobpm">no BPM set</span>';
       }
