@@ -8,25 +8,8 @@ body.plan-page .app {
   -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column;
   -webkit-box-sizing:border-box; box-sizing:border-box; gap:0 !important;
 }
-body.plan-page .bar {
-  width:100%; min-height:50px !important; height:50px; padding:0 2px 8px !important;
-  display:-webkit-box !important; display:-webkit-flex !important; display:flex !important;
-  -webkit-box-align:center; -webkit-align-items:center; align-items:center;
-  -webkit-box-pack:justify; -webkit-justify-content:space-between; justify-content:space-between;
-}
-body.plan-page .home-mark { width:28px !important; height:28px !important; }
-body.plan-page .page-title { margin:0 12px !important; font-size:19px !important; text-align:center; }
-body.plan-page .clock { margin-left:auto !important; text-align:right; }
-body.plan-page .clock-time { font-size:21px !important; }
-body.plan-page .clock-date { font-size:12px !important; }
-body.plan-page .plan { display:block; width:100%; padding:10px 4px 14px !important; }
-body.plan-page .plan-date { display:block; margin-bottom:3px; }
-body.plan-page .plan-name { margin:0 !important; font-size:25px !important; line-height:1.15; }
-body.plan-page .tabbar {
-  display:-webkit-box; display:-webkit-flex; display:flex; width:100%;
-  -webkit-box-align:center; -webkit-align-items:center; align-items:center;
-  gap:10px; margin:0 0 12px !important; padding:0 2px;
-}
+/* Shared header layout is owned by components.css. */
+
 body.plan-page .tabs {
   display:-webkit-box; display:-webkit-flex; display:flex; -webkit-box-flex:1;
   -webkit-flex:1; flex:1; min-width:0; padding:4px !important; border-radius:12px !important;
@@ -74,17 +57,8 @@ body.plan-page .col-head { padding:11px 13px !important; }
 body.plan-page .person { display:-webkit-box; display:-webkit-flex; display:flex; padding:10px 13px !important; }
 body.plan-page .p-name { font-size:15px !important; }
 body.plan-page .p-role { font-size:12px !important; }
-body.plan-page .bottom-nav {
-  position:fixed !important; left:0; right:0; bottom:0; z-index:100;
-  display:-webkit-box !important; display:-webkit-flex !important; display:flex !important;
-  width:100% !important; max-width:none !important; padding:6px 10px !important;
-  background:#181a1e !important; border-top:1px solid #393d45 !important;
-}
-body.plan-page .bottom-nav a {
-  display:block; -webkit-box-flex:1; -webkit-flex:1; flex:1; min-width:0;
-  min-height:42px !important; padding:10px 2px !important; text-align:center;
-  font-size:11px !important; white-space:nowrap;
-}
+/* Shared bottom navigation is owned by components.css. */
+
 @media (orientation:landscape) {
   body.plan-page .app { padding-left:30px !important; padding-right:30px !important; }
   body.plan-page .plan { padding-top:6px !important; padding-bottom:9px !important; }
