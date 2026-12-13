@@ -92,3 +92,7 @@ body.plan-page .bottom-nav a {
   body.plan-page .tabbar { margin-bottom:8px !important; }
   body.plan-page .chip { min-height:38px !important; }
 }
+
+/* Planning Center song artwork thumbnails */
+body.plan-page .plist .art { overflow:hidden; }
+body.plan-page .plist .art img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
