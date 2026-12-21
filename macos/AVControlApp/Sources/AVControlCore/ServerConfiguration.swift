@@ -45,7 +45,7 @@ public enum ServerLocator {
 }
 
 public enum ServerConfigurationBuilder {
-    /// Builds the launch configuration from the bundle, Keychain and settings.
+    /// Builds the launch configuration from the bundle, credentials file and settings.
     /// The child gets a minimal, explicit environment: nothing is inherited
     /// from whatever launched the app.
     public static func build(defaults: UserDefaults = .standard) throws -> ServerLaunchConfiguration {

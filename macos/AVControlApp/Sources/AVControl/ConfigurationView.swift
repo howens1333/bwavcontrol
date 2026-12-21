@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import AVControlCore
 
-/// Planning Center credentials (stored in the Keychain; never displayed) and
+/// Planning Center credentials (stored in a private file; never displayed) and
 /// optional Companion address overrides.
 @MainActor
 struct ConfigurationView: View {
@@ -21,10 +21,10 @@ struct ConfigurationView: View {
         Form {
             Section("Planning Center") {
                 TextField("Client ID (Application ID)", text: $clientID,
-                          prompt: Text(hasClientID ? "Saved in Keychain — leave blank to keep" : "Required"))
+                          prompt: Text(hasClientID ? "Saved — leave blank to keep" : "Required"))
                 SecureField("Personal Access Token (Secret)", text: $token,
-                            prompt: Text(hasToken ? "Saved in Keychain — leave blank to keep" : "Required"))
-                Text("Stored in the macOS Keychain on this Mac. They are never written to a file, shown here, or logged.")
+                            prompt: Text(hasToken ? "Saved — leave blank to keep" : "Required"))
+                Text("Saved in a private file only your Mac user account can read (not in the app or the repository). Never shown here or logged.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 

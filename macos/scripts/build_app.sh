@@ -24,7 +24,13 @@ APP="$DIST/AVControl.app"
 BUNDLE_ID="${BUNDLE_ID:-app.bwavcontrol.AVControl}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
-BUILD_NUMBER="${BUILD_NUMBER:-$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)}"
+# Sparkle decides "is this newer?" by comparing CFBundleVersion. Using the
+# semantic version itself (1.0.9 < 1.0.10 < 1.1.0) keeps that independent of
+# git history depth (CI checkouts are shallow unless told otherwise).
+BUILD_NUMBER="${BUILD_NUMBER:-$VERSION}"
+FEED_URL="${FEED_URL:-https://github.com/howens1333/bwavcontrol/releases/latest/download/appcast.xml}"
+ED_PUBLIC_KEY="$(tr -d '[:space:]' < "$MAC/Resources/sparkle_public_key.txt")"
+[ -n "$ED_PUBLIC_KEY" ] || { echo "macos/Resources/sparkle_public_key.txt is empty" >&2; exit 1; }
 
 echo "==> AVControl $VERSION ($BUILD_NUMBER), signing with: $SIGN_IDENTITY"
 rm -rf "$BUILD" "$APP"
@@ -42,9 +48,25 @@ echo "==> Assembling bundle"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/AVControl"
 sed -e "s|@BUNDLE_ID@|$BUNDLE_ID|" -e "s|@VERSION@|$VERSION|" -e "s|@BUILD@|$BUILD_NUMBER|" \
+    -e "s|@FEED_URL@|$FEED_URL|" -e "s|@ED_PUBLIC_KEY@|$ED_PUBLIC_KEY|" \
     "$MAC/Resources/Info.plist.template" > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 cp -R "$BUILD/python" "$APP/Contents/Resources/python"
+
+# Sparkle (auto-update). SwiftPM leaves the framework next to the executable.
+BINDIR="$(dirname "$BIN")"
+SPARKLE_SRC="$BINDIR/Sparkle.framework"
+if [ ! -d "$SPARKLE_SRC" ]; then
+  SPARKLE_SRC="$(find "$MAC/AVControlApp/.build" -type d -name Sparkle.framework -path '*macos*' -print -quit)"
+fi
+[ -d "$SPARKLE_SRC" ] || { echo "Sparkle.framework not found after swift build" >&2; exit 1; }
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$SPARKLE_SRC" "$APP/Contents/Frameworks/Sparkle.framework"
+RPATHS="$(otool -l "$APP/Contents/MacOS/AVControl")"
+case "$RPATHS" in
+  *"@executable_path/../Frameworks"*) ;;
+  *) install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/AVControl" ;;
+esac
 
 # Server files: everything in the repo root except development/runtime clutter.
 # (An exclude list, so new pages or scripts you add later are picked up.)
@@ -89,6 +111,16 @@ while IFS= read -r -d '' f; do
   kind="$(file -b "$f")"
   case "$kind" in *Mach-O*) codesign "${SIGN_ARGS[@]}" "$f" ;; esac
 done < <(find "$APP/Contents/Resources/python" -type f -print0)
+# Sparkle's nested helpers must be signed before the framework, and the
+# framework before the app.
+FW="$APP/Contents/Frameworks/Sparkle.framework"
+for v in "$FW"/Versions/*; do
+  [ -L "$v" ] && continue
+  for item in "$v"/XPCServices/*.xpc "$v/Autoupdate" "$v/Updater.app"; do
+    [ -e "$item" ] && codesign "${SIGN_ARGS[@]}" --preserve-metadata=entitlements "$item"
+  done
+done
+codesign "${SIGN_ARGS[@]}" --preserve-metadata=entitlements "$FW"
 codesign "${SIGN_ARGS[@]}" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 

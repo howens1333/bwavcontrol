@@ -1,9 +1,9 @@
 name: Build Mac app
 
-# Builds AVControl.app and the DMG on an Apple Silicon runner.
-#  - Run it by hand: Actions tab > "Build Mac app" > Run workflow
-#  - Or push a tag such as v1.0.0 (must match the VERSION file) to also
-#    attach the DMG to a GitHub Release.
+# Run by hand (Actions > Build Mac app > Run workflow) to get a test build as a
+# downloadable artifact. Push a tag that matches VERSION (e.g. v1.1.1) to
+# PUBLISH a release: the DMG for new installs, plus a signed zip and
+# appcast.xml that make every installed AVControl offer the update.
 on:
   workflow_dispatch:
   push:
@@ -15,22 +15,54 @@ permissions:
 jobs:
   build:
     runs-on: macos-15   # Apple Silicon
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # release notes are built from git history
 
       - name: Tag matches VERSION
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "v$(tr -d '[:space:]' < VERSION)" = "${GITHUB_REF_NAME}"
 
+      - name: Update-signing key is configured
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
+            echo "::error::Repository secret SPARKLE_ED_PRIVATE_KEY is missing; refusing to publish an update that installed apps could not verify."
+            exit 1
+          fi
+
       - name: Swift unit tests
         run: swift test --package-path macos/AVControlApp
 
-      - name: Build AVControl.app (includes server smoke test with the bundled Python)
-        run: macos/scripts/build_app.sh
+      - name: Build AVControl.app (verifies the bundle, runs the server test, launches the app)
+        run: LAUNCH_CHECK=1 macos/scripts/build_app.sh
 
-      - name: Build DMG
+      - name: Build DMG (first install)
         run: macos/scripts/make_dmg.sh
+
+      - name: Zip app (what auto-update downloads)
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          ditto -c -k --sequesterRsrc --keepParent macos/dist/AVControl.app "macos/dist/AVControl-$V-arm64.zip"
+
+      - name: Sign update and write appcast.xml
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          PREV="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          git log --pretty='%s' ${PREV:+"$PREV..HEAD"} | grep -v '^Merge' | head -15 > macos/dist/notes.txt || true
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet cryptography
+          /tmp/venv/bin/python macos/scripts/make_appcast.py \
+            --zip "macos/dist/AVControl-$V-arm64.zip" --version "$V" \
+            --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
+            --notes-file macos/dist/notes.txt \
+            --public-key-file macos/Resources/sparkle_public_key.txt \
+            --out macos/dist/appcast.xml
 
       - uses: actions/upload-artifact@v4
         with:
@@ -38,11 +70,16 @@ jobs:
           path: |
             macos/dist/*.dmg
             macos/dist/*.dmg.sha256
+            macos/dist/*.zip
 
-      - name: Attach to GitHub Release
+      - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          make_latest: true
+          generate_release_notes: true
           files: |
             macos/dist/*.dmg
             macos/dist/*.dmg.sha256
+            macos/dist/*.zip
+            macos/dist/appcast.xml

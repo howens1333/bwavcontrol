@@ -11,6 +11,7 @@ final class AppModel: ObservableObject {
     let logStore: LogStore
     let server: ServerProcessManager
     let network: NetworkMonitor
+    let updates: UpdateManager
     private var cancellables = Set<AnyCancellable>()
 
     private init() {
@@ -20,9 +21,11 @@ final class AppModel: ObservableObject {
         logStore = store
         server = ServerProcessManager(logStore: store) { try ServerConfigurationBuilder.build() }
         network = NetworkMonitor()
+        updates = UpdateManager()
 
         server.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         network.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        updates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
     }
 
     var menuBarSymbol: String {

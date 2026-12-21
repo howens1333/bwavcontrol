@@ -19,5 +19,12 @@
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>AVControl serves the AV control web app to devices on your network and connects to Bitfocus Companion.</string>
+	<!-- Sparkle auto-update -->
+	<key>SUFeedURL</key><string>@FEED_URL@</string>
+	<key>SUPublicEDKey</key><string>@ED_PUBLIC_KEY@</string>
+	<key>SUEnableAutomaticChecks</key><true/>
+	<key>SUScheduledCheckInterval</key><integer>3600</integer>
+	<key>SUAllowsAutomaticUpdates</key><false/>
+	<key>SUVerifyUpdateBeforeExtraction</key><true/>
 </dict>
 </plist>

@@ -100,3 +100,44 @@ final class UptimeFormatterTests: XCTestCase {
         XCTAssertEqual(UptimeFormatter.string(from: -5), "0s")
     }
 }
+
+final class CredentialStoreTests: XCTestCase {
+    private var directory: URL!
+    private var original: URL!
+
+    override func setUp() {
+        original = CredentialStore.fileURL
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("avcontrol-cred-\(UUID().uuidString)")
+        CredentialStore.fileURL = directory.appendingPathComponent("credentials.json")
+    }
+
+    override func tearDown() {
+        CredentialStore.fileURL = original
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func testRoundTripAndHasValue() throws {
+        XCTAssertFalse(CredentialStore.hasValue(.clientID))
+        try CredentialStore.save("id-123", for: .clientID)
+        try CredentialStore.save("tok-456", for: .personalAccessToken)
+        XCTAssertEqual(CredentialStore.read(.clientID), "id-123")
+        XCTAssertEqual(CredentialStore.read(.personalAccessToken), "tok-456")
+        try CredentialStore.save("id-789", for: .clientID)   // overwrite keeps the other
+        XCTAssertEqual(CredentialStore.read(.clientID), "id-789")
+        XCTAssertEqual(CredentialStore.read(.personalAccessToken), "tok-456")
+    }
+
+    func testFileIsPrivate() throws {
+        try CredentialStore.save("secret", for: .personalAccessToken)
+        let file = try FileManager.default.attributesOfItem(atPath: CredentialStore.fileURL.path)
+        let folder = try FileManager.default.attributesOfItem(atPath: directory.path)
+        XCTAssertEqual((file[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+        XCTAssertEqual((folder[.posixPermissions] as? NSNumber)?.intValue, 0o700)
+    }
+
+    func testDelete() throws {
+        try CredentialStore.save("x", for: .clientID)
+        CredentialStore.delete(.clientID)
+        XCTAssertNil(CredentialStore.read(.clientID))
+    }
+}

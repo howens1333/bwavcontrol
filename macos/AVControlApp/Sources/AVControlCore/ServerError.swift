@@ -1,11 +1,10 @@
 import Foundation
-import Security
 
 public enum ServerError: LocalizedError {
     case missingCredentials
     case runtimeMissing(String)
     case invalidConfiguration(String)
-    case keychain(OSStatus)
+    case credentialFile(String)
 
     public var errorDescription: String? {
         switch self {
@@ -15,9 +14,8 @@ public enum ServerError: LocalizedError {
             return detail
         case .invalidConfiguration(let detail):
             return detail
-        case .keychain(let status):
-            let text = SecCopyErrorMessageString(status, nil) as String? ?? "status \(status)"
-            return "Keychain error: \(text)"
+        case .credentialFile(let detail):
+            return "Could not save the credentials: \(detail)"
         }
     }
 

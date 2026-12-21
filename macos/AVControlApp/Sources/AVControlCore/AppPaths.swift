@@ -41,7 +41,7 @@ public enum AppInfo {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     }
     public static var displayVersion: String {
-        build.isEmpty ? version : "\(version) (\(build))"
+        (build.isEmpty || build == version) ? version : "\(version) (\(build))"
     }
 }
 

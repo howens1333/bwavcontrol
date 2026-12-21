@@ -16,6 +16,14 @@ struct MenuContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
+            if let version = model.updates.availableVersion {
+                Button { model.updates.checkNow() } label: {
+                    Label("Update available: v\(version)…", systemImage: "arrow.down.circle.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.orange)
+            }
             statusBlock
             Divider()
             controls
@@ -30,6 +38,8 @@ struct MenuContentView: View {
             Group {
                 menuButton("View Logs…", "text.alignleft") { show("logs") }
                 menuButton("Configuration…", "gearshape") { show("configuration") }
+                menuButton("Check for Updates…", "arrow.triangle.2.circlepath") { model.updates.checkNow() }
+                    .disabled(!model.updates.canCheck)
             }
             Divider()
             Toggle("Launch at Login", isOn: launchBinding)
@@ -37,6 +47,9 @@ struct MenuContentView: View {
                 Text(loginMessage).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Toggle("Start server when AVControl opens", isOn: $autoStart)
+            Toggle("Check for updates automatically", isOn: Binding(
+                get: { model.updates.automaticChecks },
+                set: { model.updates.automaticChecks = $0 }))
             Divider()
             Button("Quit AVControl") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")

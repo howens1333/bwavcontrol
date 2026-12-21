@@ -21,9 +21,8 @@ yourself on your own Mac don't show this.
 Then:
 
 1. Menu bar icon › **Configuration…** › enter the Planning Center **Client ID** and **Personal Access Token** › **Save & Restart Server**.
-2. When asked about the keychain, choose **Always Allow**.
-3. Allow **incoming connections** and **local network** access if macOS asks, so tablets and the Crestron can reach the server.
-4. Turn on **Launch at Login** (and keep **Start server when AVControl opens** on) so the Mac comes back by itself after a restart.
+2. Allow **incoming connections** and **local network** access if macOS asks, so tablets and the Crestron can reach the server.
+3. Turn on **Launch at Login** (and keep **Start server when AVControl opens** on) so the Mac comes back by itself after a restart.
 
 The menu shows status, version, uptime and the address to use from other
 devices (for example `http://192.168.0.100:8080`, with a copy button), plus
@@ -33,7 +32,7 @@ Start / Stop / Restart, **Open AVControl**, and **View Logs…**.
 
 | What | Where |
 |---|---|
-| Planning Center Client ID + token | macOS Keychain (set in *Configuration…*). Never in a file, the repo, the app, or the logs. |
+| Planning Center Client ID + token | `~/Library/Application Support/AVControl/credentials.json`, readable only by your Mac user, excluded from backups (set in *Configuration…*). Never in the repo, the app, or the logs. |
 | Companion address/port | *Configuration…*; blank = server default (`192.168.0.100:8000`). |
 | Announcements, plan assignments | `~/Library/Application Support/AVControl/` |
 | Server log | `~/Library/Logs/AVControl/server.log` (also *View Logs…*) |
@@ -49,9 +48,16 @@ old AVcontrol folder into `~/Library/Application Support/AVControl/` (*Configura
 
 ## Updating
 
-Install a newer DMG over the old app (quit AVControl first). Settings,
-credentials, and data are kept. With a self-signed (ad-hoc) build macOS may ask
-for keychain access again: choose **Always Allow**.
+AVControl updates itself. It checks GitHub every hour; when a new version is
+out, an orange **Update available** button appears in the menu (nothing pops up
+on its own). Click it › **Install Update**: AVControl stops the server, replaces
+itself, relaunches, and starts the server again. You can also use **Check for
+Updates…**, or turn automatic checking off in the menu. Settings, credentials
+and data are kept. Updates are signed; a copy that wasn't signed with your key
+is rejected.
+
+Keep AVControl in **/Applications** (macOS won't let an app update itself from
+the Downloads folder or a mounted DMG).
 
 ## Building from source
 
@@ -67,9 +73,17 @@ Python in an empty environment (port 8080 must be free). Optional:
 `SIGN_IDENTITY="Developer ID Application: …"` and `NOTARY_PROFILE=…` for a
 signed, notarized build.
 
-**Releasing:** edit `VERSION`, commit to `main`, `git tag v1.0.1 && git push --tags`.
-GitHub Actions builds the DMG and attaches it to a Release. The menu shows the
-same version because the build stamps it into the app.
+**Releasing an update** (can be done entirely from GitHub, no Mac needed):
+
+1. Change the code, edit `VERSION` (e.g. `1.1.1`), commit to `main`.
+2. Create a tag that matches it: `git tag v1.1.1 && git push --tags` (or *Releases › Draft a new release* on GitHub, choosing a new tag `v1.1.1` on `main`).
+3. GitHub Actions builds, tests and signs it, and publishes a Release containing the DMG (new installs), a signed zip, and `appcast.xml`. Within an hour every installed AVControl offers it.
+
+One-time setup: the repository secret **`SPARKLE_ED_PRIVATE_KEY`** holds the
+update-signing key; its public half is `macos/Resources/sparkle_public_key.txt`
+(built into every app). Keep a backup of the private key somewhere safe: if it
+is lost, installed copies can't verify updates and each Mac must be reinstalled
+once from a new DMG. If the secret is missing the release build fails on purpose.
 
 **Layout**
 
@@ -77,8 +91,8 @@ same version because the build stamps it into the app.
 server.py, *.html, *.js, …   the existing AVControl web app (unchanged behaviour)
 VERSION                      single source of truth for the version
 macos/AVControlApp/          Swift package: AVControlCore (process manager, logs,
-                             network, Keychain) + AVControl (SwiftUI menu bar UI)
-macos/scripts/               build_app.sh, make_dmg.sh, fetch_python.sh, verify_app.sh
+                             network, credentials) + AVControl (SwiftUI menu bar UI + Sparkle)
+macos/scripts/               build_app.sh, make_dmg.sh, make_appcast.py, fetch_python.sh, verify_app.sh
 macos/tests/                 server smoke test (runs against the bundled Python)
 ```
 
