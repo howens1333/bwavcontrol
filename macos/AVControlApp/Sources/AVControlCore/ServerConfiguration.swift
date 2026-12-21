@@ -1,0 +1,101 @@
+import Foundation
+
+public struct ServerRuntime {
+    public let python: URL
+    public let serverScript: URL
+}
+
+public struct ServerLaunchConfiguration {
+    public let runtime: ServerRuntime
+    public let dataDirectory: URL
+    public let port: Int
+    public let environment: [String: String]
+    /// Values that must be scrubbed from anything we log.
+    public let secrets: [String]
+}
+
+/// Finds the bundled Python and server inside AVControl.app.
+public enum ServerLocator {
+    public static func locate() throws -> ServerRuntime {
+        let env = ProcessInfo.processInfo.environment
+        let fm = FileManager.default
+        let python: URL
+        let serverDirectory: URL
+
+        // Developer override for running from `swift run` without a bundle.
+        if let p = env["AVCONTROL_PYTHON"], let d = env["AVCONTROL_SERVER_DIR"] {
+            python = URL(fileURLWithPath: p)
+            serverDirectory = URL(fileURLWithPath: d, isDirectory: true)
+        } else if let resources = Bundle.main.resourceURL {
+            python = resources.appendingPathComponent("python/bin/python3")
+            serverDirectory = resources.appendingPathComponent("server", isDirectory: true)
+        } else {
+            throw ServerError.runtimeMissing("AVControl.app is missing its Resources folder. Reinstall the app.")
+        }
+
+        let script = serverDirectory.appendingPathComponent("server.py")
+        guard fm.isExecutableFile(atPath: python.path) else {
+            throw ServerError.runtimeMissing("The bundled Python runtime is missing (\(python.path)). Reinstall AVControl.")
+        }
+        guard fm.fileExists(atPath: script.path) else {
+            throw ServerError.runtimeMissing("The AVControl server files are missing (\(script.path)). Reinstall AVControl.")
+        }
+        return ServerRuntime(python: python, serverScript: script)
+    }
+}
+
+public enum ServerConfigurationBuilder {
+    /// Builds the launch configuration from the bundle, Keychain and settings.
+    /// The child gets a minimal, explicit environment: nothing is inherited
+    /// from whatever launched the app.
+    public static func build(defaults: UserDefaults = .standard) throws -> ServerLaunchConfiguration {
+        let runtime = try ServerLocator.locate()
+
+        guard let clientID = CredentialStore.read(.clientID), !clientID.isEmpty,
+              let token = CredentialStore.read(.personalAccessToken), !token.isEmpty else {
+            throw ServerError.missingCredentials
+        }
+
+        let dataDirectory = AppPaths.applicationSupport
+        var env: [String: String] = [
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+            "HOME": NSHomeDirectory(),
+            "TMPDIR": NSTemporaryDirectory(),
+            "LANG": "en_US.UTF-8",
+            "PYTHONUNBUFFERED": "1",        // log lines appear immediately
+            "PYTHONDONTWRITEBYTECODE": "1", // never write into the signed bundle
+            "PYTHONNOUSERSITE": "1",        // ignore the user's own Python packages
+            "PYTHONIOENCODING": "utf-8",
+            "AVCONTROL_DATA_DIR": dataDirectory.path,
+            "AVCONTROL_VERSION": AppInfo.version,
+            "PCO_CLIENT_ID": clientID,
+            "PCO_PAT": token,
+        ]
+        if FileManager.default.fileExists(atPath: "/etc/ssl/cert.pem") {
+            env["SSL_CERT_FILE"] = "/etc/ssl/cert.pem"
+        }
+
+        // Optional Companion overrides. Blank = keep server.py's own default.
+        let host = (defaults.string(forKey: SettingsKey.companionHost) ?? "").trimmingCharacters(in: .whitespaces)
+        if !host.isEmpty {
+            let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")
+            guard host.unicodeScalars.allSatisfy(allowed.contains) else {
+                throw ServerError.invalidConfiguration("The Companion address “\(host)” is not valid. Fix it in Configuration….")
+            }
+            env["COMPANION_HOST"] = host
+        }
+        let portText = (defaults.string(forKey: SettingsKey.companionPort) ?? "").trimmingCharacters(in: .whitespaces)
+        if !portText.isEmpty {
+            guard let port = Int(portText), (1...65535).contains(port) else {
+                throw ServerError.invalidConfiguration("The Companion port “\(portText)” is not valid. Fix it in Configuration….")
+            }
+            env["COMPANION_PORT"] = String(port)
+        }
+
+        return ServerLaunchConfiguration(runtime: runtime,
+                                         dataDirectory: dataDirectory,
+                                         port: AppPaths.serverPort,
+                                         environment: env,
+                                         secrets: [clientID, token])
+    }
+}

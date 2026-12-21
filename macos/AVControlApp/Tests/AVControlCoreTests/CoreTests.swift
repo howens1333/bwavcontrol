@@ -1,0 +1,102 @@
+import XCTest
+@testable import AVControlCore
+
+final class LogClassifierTests: XCTestCase {
+    func testAccessLogSuccessIsInfo() {
+        let line = #"192.168.0.20 - - [20/Dec/2026 10:00:00] "GET /index.html HTTP/1.1" 200 -"#
+        XCTAssertEqual(LogClassifier.level(for: line), .info)
+    }
+    func testClientErrorIsWarning() {
+        XCTAssertEqual(LogClassifier.level(for: #""GET /nope HTTP/1.1" 404 -"#), .warning)
+        XCTAssertEqual(LogClassifier.level(for: "127.0.0.1 - - [x] code 404, message File not found"), .warning)
+    }
+    func testServerErrorIsError() {
+        XCTAssertEqual(LogClassifier.level(for: #""GET /api/pco/plan HTTP/1.1" 500 -"#), .error)
+    }
+    func testPathContainingErrorWordIsNotAnError() {
+        XCTAssertEqual(LogClassifier.level(for: #""GET /error.html HTTP/1.1" 200 -"#), .info)
+    }
+    func testApplicationMessages() {
+        XCTAssertEqual(LogClassifier.level(for: "PCO Error: URLError(...)"), .error)
+        XCTAssertEqual(LogClassifier.level(for: "OSError: [Errno 48] Address already in use"), .error)
+        XCTAssertEqual(LogClassifier.level(for: "Companion proxy error: ConnectionRefusedError()"), .error)
+        XCTAssertEqual(LogClassifier.level(for: "AV controller running at http://0.0.0.0:8080"), .info)
+    }
+}
+
+final class LogStoreTests: XCTestCase {
+    private func drain() {
+        let done = expectation(description: "main queue drained")
+        DispatchQueue.main.async { done.fulfill() }
+        wait(for: [done], timeout: 2)
+    }
+
+    func testTracebackLinesAreAllErrors() {
+        let store = LogStore()
+        store.append(line: "Traceback (most recent call last):", stream: .stderr)
+        store.append(line: #"  File "server.py", line 1, in <module>"#, stream: .stderr)
+        store.append(line: "ValueError: boom", stream: .stderr)
+        store.append(line: "after", stream: .stdout)
+        drain()
+        XCTAssertEqual(store.entries.map(\.level), [.error, .error, .error, .info])
+    }
+
+    func testSecretsAreRedacted() {
+        let store = LogStore()
+        store.setRedactions(["super-secret-token"])
+        store.append(line: "Authorization failed for super-secret-token", stream: .stderr)
+        drain()
+        XCTAssertFalse(store.entries[0].text.contains("super-secret-token"))
+    }
+
+    func testEntriesAreCapped() {
+        let store = LogStore()
+        for i in 0..<(LogStore.maxEntries + 50) { store.append(line: "line \(i)", stream: .stdout) }
+        drain()
+        XCTAssertEqual(store.entries.count, LogStore.maxEntries)
+        XCTAssertEqual(store.entries.last?.text, "line \(LogStore.maxEntries + 49)")
+    }
+}
+
+final class LineBufferTests: XCTestCase {
+    func testSplitsAcrossChunksAndFlushesRemainder() {
+        var lines: [String] = []
+        let buffer = LineBuffer { lines.append($0) }
+        buffer.append(Data("hel".utf8))
+        buffer.append(Data("lo\nwor".utf8))
+        buffer.append(Data("ld\r\npartial".utf8))
+        XCTAssertEqual(lines, ["hello", "world"])
+        buffer.flush()
+        XCTAssertEqual(lines, ["hello", "world", "partial"])
+    }
+}
+
+final class NetworkAddressTests: XCTestCase {
+    private func a(_ i: String, _ ip: String) -> LANAddress { LANAddress(interface: i, ip: ip) }
+
+    func testPrefersSystemPrimaryInterface() {
+        let list = [a("en0", "192.168.0.100"), a("en1", "10.0.0.5")]
+        XCTAssertEqual(NetworkAddress.choose(from: list, primaryInterface: "en1")?.ip, "10.0.0.5")
+    }
+    func testIgnoresVPNAndLinkLocalAndLoopback() {
+        let list = [a("utun3", "10.8.0.2"), a("en0", "169.254.10.10"), a("lo0", "127.0.0.1"), a("en0", "192.168.0.100")]
+        XCTAssertEqual(NetworkAddress.choose(from: list, primaryInterface: "utun3")?.ip, "192.168.0.100")
+    }
+    func testFallsBackToLowestEthernetWithPrivateAddress() {
+        let list = [a("en5", "192.168.1.9"), a("en0", "192.168.0.100"), a("bridge100", "192.168.64.1")]
+        XCTAssertEqual(NetworkAddress.choose(from: list, primaryInterface: nil)?.interface, "en0")
+    }
+    func testNilWhenNothingUsable() {
+        XCTAssertNil(NetworkAddress.choose(from: [a("lo0", "127.0.0.1"), a("awdl0", "169.254.1.1")], primaryInterface: nil))
+    }
+}
+
+final class UptimeFormatterTests: XCTestCase {
+    func testFormats() {
+        XCTAssertEqual(UptimeFormatter.string(from: 0), "0s")
+        XCTAssertEqual(UptimeFormatter.string(from: 65), "1m 05s")
+        XCTAssertEqual(UptimeFormatter.string(from: 3725), "1h 02m 05s")
+        XCTAssertEqual(UptimeFormatter.string(from: 90_061), "1d 1h 01m")
+        XCTAssertEqual(UptimeFormatter.string(from: -5), "0s")
+    }
+}

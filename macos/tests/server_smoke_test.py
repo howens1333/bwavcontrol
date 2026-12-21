@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""Smoke test for the AVControl *server* as the Mac app launches it.
+
+This does NOT test the Swift menu bar app. It tests the thing the Swift app
+launches: the Python interpreter + server.py, run the way ServerProcessManager
+runs them (clean environment, read-only server directory, separate writable
+data directory, unbuffered output, no bytecode writing).
+
+Usage:
+    server_smoke_test.py --python /path/to/python3 --server-dir /path/to/server
+
+Exit status is 0 only if every check passed. Port 8080 must be free.
+"""
+import argparse
+import json
+import os
+import shutil
+import signal
+import socket
+import socketserver
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = 8080
+FAKE_ID = "smoketest-client-id-0000"
+FAKE_PAT = "smoketest-pat-secret-9999"
+COMPANION_PORT = 18000
+
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append((name, bool(ok), detail))
+    print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
+
+
+# --------------------------------------------------------------------------
+# Mock Companion upstream (records what AVControl's proxy sends it)
+# --------------------------------------------------------------------------
+seen = []
+
+
+class MockCompanion(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
+        if self.path == "/redir":
+            self.send_response(302)
+            self.send_header("Location", "/emulator/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        body = b"mock companion ok"
+        self.send_response(200)
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class MockWebSocket(socketserver.BaseRequestHandler):
+    def handle(self):
+        data = b""
+        while b"\r\n\r\n" not in data:
+            chunk = self.request.recv(4096)
+            if not chunk:
+                return
+            data += chunk
+        seen.append(("WS " + data.split(b"\r\n", 1)[0].decode(), {
+            line.split(b":", 1)[0].decode().lower(): line.split(b":", 1)[1].strip().decode()
+            for line in data.split(b"\r\n")[1:] if b":" in line}))
+        self.request.sendall(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
+                             b"Connection: Upgrade\r\n\r\n")
+        while True:
+            chunk = self.request.recv(4096)
+            if not chunk:
+                return
+            self.request.sendall(chunk)
+
+
+class Router(MockCompanion):
+    """Port 18000 serves HTTP; websocket upgrades are detected and tunnelled."""
+
+    def do_GET(self):
+        if self.headers.get("Upgrade", "").lower() == "websocket":
+            seen.append(("WS GET " + self.path, {k.lower(): v for k, v in self.headers.items()}))
+            self.wfile.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
+                             b"Connection: Upgrade\r\n\r\n")
+            self.wfile.flush()
+            self.connection.settimeout(5)
+            try:
+                while True:
+                    chunk = self.connection.recv(4096)
+                    if not chunk:
+                        break
+                    self.connection.sendall(chunk)
+            except OSError:
+                pass
+            self.close_connection = True
+            return
+        super().do_GET()
+
+
+# --------------------------------------------------------------------------
+def http(path, method="GET", body=None, headers=None):
+    req = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data=body, method=method,
+                                 headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), e.read()
+
+
+def port_open(host="127.0.0.1", port=PORT):
+    try:
+        with socket.create_connection((host, port), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+def wait_port(proc, timeout=15):
+    end = time.time() + timeout
+    while time.time() < end:
+        if proc.poll() is not None:
+            return False
+        if port_open():
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def lan_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+    except OSError:
+        ip = None
+    finally:
+        s.close()
+    return ip if ip and not ip.startswith("127.") else None
+
+
+def clean_env(data_dir):
+    # Mirrors ServerProcessManager.makeEnvironment(): nothing inherited.
+    env = {
+        "PATH": "/usr/bin:/bin",
+        "HOME": data_dir,
+        "LANG": "en_US.UTF-8",
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+        "AVCONTROL_DATA_DIR": data_dir,
+        "AVCONTROL_VERSION": "smoke-test",
+        "COMPANION_HOST": "127.0.0.1",
+        "COMPANION_PORT": str(COMPANION_PORT),
+    }
+    return env
+
+
+def launch(py, server_py, env):
+    return subprocess.Popen([py, "-u", server_py], env=env, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, cwd=env["AVCONTROL_DATA_DIR"], text=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--python", required=True)
+    ap.add_argument("--server-dir", required=True)
+    args = ap.parse_args()
+
+    if port_open():
+        print(f"Port {PORT} is already in use; stop whatever is using it and retry.")
+        return 2
+
+    work = tempfile.mkdtemp(prefix="avcontrol-smoke-")
+    server_dir = os.path.join(work, "server")      # stands in for AVControl.app/Contents/Resources/server
+    data_dir = os.path.join(work, "data")           # stands in for ~/Library/Application Support/AVControl
+    shutil.copytree(args.server_dir, server_dir, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    os.makedirs(data_dir)
+    # Make the "bundle" read-only, as a signed .app effectively is.
+    for root, dirs, files in os.walk(server_dir):
+        for name in dirs + files:
+            p = os.path.join(root, name)
+            os.chmod(p, os.stat(p).st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
+    os.chmod(server_dir, os.stat(server_dir).st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
+    server_py = os.path.join(server_dir, "server.py")
+
+    up = ThreadingHTTPServer(("127.0.0.1", COMPANION_PORT), Router)
+    threading.Thread(target=up.serve_forever, daemon=True).start()
+
+    proc = None
+    try:
+        # 1. Missing credentials: must refuse to start, with a clear message.
+        env = clean_env(data_dir)
+        p0 = launch(args.python, server_py, env)
+        out0, _ = p0.communicate(timeout=20)
+        check("exits with a clear error when credentials are missing",
+              p0.returncode not in (0, None) and "PCO_CLIENT_ID" in out0, out0[-200:])
+
+        # 2. Normal start.
+        env.update({"PCO_CLIENT_ID": FAKE_ID, "PCO_PAT": FAKE_PAT})
+        proc = launch(args.python, server_py, env)
+        check("server starts and listens on 8080", wait_port(proc))
+        if proc.poll() is not None:
+            print(proc.stdout.read())
+            return 1
+
+        st, h, b = http("/")
+        check("GET / returns 200", st == 200, st)
+        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/theme.css", "/ui.js"):
+            st, _, _ = http(page)
+            check(f"GET {page} returns 200", st == 200, st)
+        st, _, _ = http("/assets/crosspoint-white-mark-only.png")
+        check("static asset served", st == 200, st)
+        check("source files are not served (/server.py -> 404)", http("/server.py")[0] == 404)
+        check("data files are not served statically (/announcements.json -> 404)",
+              http("/announcements.json")[0] == 404)
+
+        # 3. Bound to all interfaces, not just loopback.
+        ip = lan_ip()
+        if ip:
+            check(f"reachable on non-loopback address {ip}:8080 (bound to 0.0.0.0)", port_open(ip))
+        else:
+            check("reachable on non-loopback address", True, "skipped: no non-loopback interface")
+
+        # 4. API routes + writes go to the data dir, not the read-only server dir.
+        st, _, b = http("/api/announcements")
+        check("GET /api/announcements returns []", st == 200 and json.loads(b) == {"announcements": []}, b[:100])
+        payload = json.dumps({"announcements": [
+            {"id": "a1", "title": "Hello", "message": "Smoke test", "expires": "", "enabled": True}]}).encode()
+        st, _, b = http("/api/announcements", "PUT", payload, {"Content-Type": "application/json"})
+        check("PUT /api/announcements succeeds with read-only server dir", st == 200, f"{st} {b[:120]}")
+        check("announcements.json written to data dir",
+              os.path.exists(os.path.join(data_dir, "announcements.json")))
+        check("announcements.json NOT written into server dir",
+              not os.path.exists(os.path.join(server_dir, "announcements.json")))
+        st, _, b = http("/api/announcements")
+        check("announcement round-trips", st == 200 and json.loads(b)["announcements"][0]["id"] == "a1")
+
+        payload = json.dumps({"planId": "p1", "itemId": "i1", "tags": ["HH1", "Pad C"]}).encode()
+        st, _, b = http("/api/plan-annotations", "PUT", payload, {"Content-Type": "application/json"})
+        check("PUT /api/plan-annotations succeeds", st == 200, f"{st} {b[:120]}")
+        check("plan_annotations.json written to data dir",
+              os.path.exists(os.path.join(data_dir, "plan_annotations.json")))
+        st, _, b = http("/api/plan-annotations?planId=p1")
+        check("annotation round-trips", st == 200 and json.loads(b)["annotations"].get("i1") == ["HH1", "Pad C"])
+
+        # 5. Planning Center route fails cleanly (fake credentials / no network), never leaks them.
+        st, _, b = http("/api/pco/plan")
+        check("PCO route returns a JSON error, not a crash", st == 500 and b"error" in b, f"{st} {b[:100]}")
+        check("PCO error body does not contain credentials", FAKE_PAT.encode() not in b and FAKE_ID.encode() not in b)
+
+        # 6. Companion proxy.
+        seen.clear()
+        st, h, b = http("/companion/emulator/foo?x=1")
+        check("proxy forwards GET /companion/emulator/foo?x=1 -> /emulator/foo?x=1",
+              st == 200 and b == b"mock companion ok" and seen and seen[0][0] == "/emulator/foo?x=1", f"{st} {seen[:1]}")
+        check("proxy sends Companion-custom-prefix: companion",
+              seen and seen[0][1].get("companion-custom-prefix") == "companion")
+        hl = {k.lower(): v for k, v in h.items()}
+        check("proxy strips X-Frame-Options", "x-frame-options" not in hl)
+        check("proxy strips only frame-ancestors from CSP",
+              hl.get("content-security-policy") == "default-src 'self'", hl.get("content-security-policy"))
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/companion/redir")
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        try:
+            urllib.request.build_opener(NoRedirect).open(req, timeout=10)
+            loc = None
+        except urllib.error.HTTPError as e:
+            loc = e.headers.get("Location")
+        check("proxy keeps root-relative redirects under /companion/", loc == "/companion/emulator/", loc)
+
+        seen.clear()
+        s = socket.create_connection(("127.0.0.1", PORT), timeout=5)
+        s.sendall(b"GET /companion/socket.io/?EIO=4 HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\n"
+                  b"Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                  b"Sec-WebSocket-Version: 13\r\n\r\n")
+        resp = b""
+        while b"\r\n\r\n" not in resp:
+            resp += s.recv(4096)
+        s.sendall(b"ping-through-proxy")
+        echo = b""
+        s.settimeout(5)
+        try:
+            while len(echo) < 18:
+                echo += s.recv(4096)
+        except OSError:
+            pass
+        s.close()
+        check("WebSocket upgrade tunnels through proxy (101)", resp.startswith(b"HTTP/1.1 101"), resp[:60])
+        check("WebSocket bytes pass both directions", echo == b"ping-through-proxy", echo)
+        check("WebSocket path prefix stripped + prefix header sent",
+              seen and seen[0][0] == "WS GET /socket.io/?EIO=4" and
+              seen[0][1].get("companion-custom-prefix") == "companion", seen[:1])
+
+        # 7. Clean output, no bytecode written into the read-only bundle.
+        check("no __pycache__ created in server dir",
+              not any("__pycache__" in d for _, ds, _ in os.walk(server_dir) for d in ds))
+
+        # 8. Graceful stop + immediate restart on the same port.
+        t0 = time.time()
+        proc.send_signal(signal.SIGTERM)
+        try:
+            proc.wait(timeout=5)
+            check("SIGTERM stops the server within 5s", True)
+        except subprocess.TimeoutExpired:
+            check("SIGTERM stops the server within 5s", False)
+            proc.kill()
+        out = proc.stdout.read()
+        check("port released after stop", not port_open())
+        check("output never contains credentials", FAKE_PAT not in out and FAKE_ID not in out)
+        check("startup banner shows version", "AVControl smoke-test" in out, out[:200])
+        check("output is line-flushed (banner visible after stop)", "AV controller running at" in out)
+
+        proc = launch(args.python, server_py, env)
+        check("restart immediately rebinds 8080 (no TIME_WAIT failure)", wait_port(proc))
+        proc.send_signal(signal.SIGTERM)
+        proc.wait(timeout=5)
+        proc.stdout.read()
+        proc = None
+
+        # 9. Port already taken -> server must fail loudly (the Swift app relies on this).
+        blocker = socket.socket()
+        blocker.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        blocker.bind(("0.0.0.0", PORT))
+        blocker.listen(1)
+        p1 = launch(args.python, server_py, env)
+        try:
+            out1, _ = p1.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            p1.kill()
+            out1 = ""
+        blocker.close()
+        check("exits non-zero with 'Address already in use' when 8080 is taken",
+              p1.returncode not in (0, None) and "Address already in use" in out1, out1[-160:])
+    finally:
+        if proc and proc.poll() is None:
+            proc.kill()
+        up.shutdown()
+        for root, dirs, files in os.walk(work):
+            for name in dirs + files:
+                try:
+                    os.chmod(os.path.join(root, name), 0o700)
+                except OSError:
+                    pass
+        shutil.rmtree(work, ignore_errors=True)
+
+    failed = [r for r in results if not r[1]]
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

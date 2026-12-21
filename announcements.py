@@ -10,7 +10,11 @@ from datetime import date
 from urllib.parse import urlparse
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
-_DATA_FILE = os.path.join(_ROOT, "announcements.json")
+# Where announcements.json lives. Defaults to the project folder (unchanged
+# behaviour); the Mac app sets AVCONTROL_DATA_DIR because the app bundle is
+# read-only.
+_DATA_DIR = os.environ.get("AVCONTROL_DATA_DIR") or _ROOT
+_DATA_FILE = os.path.join(_DATA_DIR, "announcements.json")
 _LOCK = threading.Lock()
 _MAX_ITEMS = 30
 
@@ -73,8 +77,9 @@ def _put(self):
         items = payload.get("announcements") if isinstance(payload, dict) else None
         cleaned = _validate(items)
         with _LOCK:
+            os.makedirs(_DATA_DIR, exist_ok=True)
             fd, temporary = tempfile.mkstemp(
-                prefix=".announcements-", suffix=".tmp", dir=_ROOT
+                prefix=".announcements-", suffix=".tmp", dir=_DATA_DIR
             )
             try:
                 with os.fdopen(fd, "w", encoding="utf-8") as handle:

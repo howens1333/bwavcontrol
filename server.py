@@ -36,10 +36,14 @@ COMPANION_HOST = os.environ.get("COMPANION_HOST", "192.168.0.100")
 COMPANION_PORT = int(os.environ.get("COMPANION_PORT", "8000"))
 COMPANION_PREFIX = "/companion"
 
-# Credentials come from the environment so they never sit in a file
-# that this server can hand out over the network.
-PCO_CLIENT_ID = os.environ.get("PCO_CLIENT_ID", "ca01efe2027ad5522eaabd1e48ff1750ec1f65eb2db3143c10555206bd6f0ff44f539ef3")
-PCO_PAT = os.environ.get("PCO_PAT", "pco_pat_ca01efe20250e516e73548ee566de3dfbe3b2239597afa76ce54e2bb0a0458c390f7ac47")
+# Credentials come from the environment only. They are never stored in this
+# file or in the repository. (The AVControl Mac app reads them from the macOS
+# Keychain and passes them to this process; from Terminal, export them first.)
+PCO_CLIENT_ID = os.environ.get("PCO_CLIENT_ID", "")
+PCO_PAT = os.environ.get("PCO_PAT", "")
+
+# Shown in the startup banner. Set by the Mac app; "dev" when run by hand.
+APP_VERSION = os.environ.get("AVCONTROL_VERSION", "dev")
 
 PCO_BASE = "https://api.planningcenteronline.com/services/v2"
 
@@ -815,6 +819,7 @@ if __name__ == "__main__":
             "before starting the server."
         )
 
+    print(f"AVControl {APP_VERSION}")
     print(f"AV controller running at http://{HOST}:{PORT}")
     print(f"Planning Center service type: {PCO_SERVICE_TYPE_ID}")
     print(f"Companion proxy: http://{HOST}:{PORT}{COMPANION_PREFIX}/ -> http://{COMPANION_HOST}:{COMPANION_PORT}/")

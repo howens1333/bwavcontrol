@@ -6,7 +6,10 @@ import threading
 from urllib.parse import parse_qs, urlparse
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
-_DATA_FILE = os.path.join(_ROOT, "plan_annotations.json")
+# Defaults to the project folder (unchanged behaviour); the Mac app sets
+# AVCONTROL_DATA_DIR because the app bundle is read-only.
+_DATA_DIR = os.environ.get("AVCONTROL_DATA_DIR") or _ROOT
+_DATA_FILE = os.path.join(_DATA_DIR, "plan_annotations.json")
 _LOCK = threading.Lock()
 _ALLOWED = set(
     ["HH1", "HH2", "HH3", "HH4", "WL", "Mac", "LAV 1", "LAV 2", "LAV 3",
@@ -23,7 +26,8 @@ def _read():
         return {}
 
 def _write(value):
-    fd, temp = tempfile.mkstemp(prefix=".plan-annotations-", suffix=".tmp", dir=_ROOT)
+    os.makedirs(_DATA_DIR, exist_ok=True)
+    fd, temp = tempfile.mkstemp(prefix=".plan-annotations-", suffix=".tmp", dir=_DATA_DIR)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(value, f, ensure_ascii=False, indent=2)
