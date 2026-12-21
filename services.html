@@ -762,10 +762,10 @@ body.system-page .individual-control .command-button[data-position="off"]:active
 </main>
 
   <!-- ================= PLAN ================= -->
-  <section class="drawer" aria-label="This Sunday's plan">
+  <section class="drawer" aria-label="Next service plan">
 
     <div class="plan">
-      <span class="plan-date" id="planDate">This Sunday</span>
+      <span class="plan-date" id="planDate">Next service</span>
       <div class="times msg" id="serviceTimes">Loading…</div>
     </div>
 
@@ -1028,7 +1028,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
     const [y, m, d] = state.date.split("-").map(Number);
     $("planDate").textContent = y
       ? new Date(y, m - 1, d).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })
-      : "This Sunday";
+      : "Next service";
 
     if (!state.loaded) {
       setTimesMessage("Loading…");
@@ -1036,8 +1036,8 @@ body.system-page .individual-control .command-button[data-position="off"]:active
     }
 
     if (!state.times.length) {
-      setTimesMessage(state.title === "No Sunday plan found"
-        ? "No Sunday plan found in Planning Center"
+      setTimesMessage(state.title === "No upcoming plan found"
+        ? "No upcoming plan found in Planning Center"
         : "No service times set in Planning Center");
       return;
     }

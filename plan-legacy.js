@@ -177,8 +177,8 @@
       }
       if (raw === lastRaw) return;
       lastRaw = raw; planId = data.planId || 'no-plan'; items = data.items || []; teams = data.teams || [];
-      $('planName').textContent = data.planTitle || 'Sunday Services';
-      $('planDate').textContent = data.date ? new Date(data.date + 'T12:00:00').toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'}) : 'This Sunday';
+      $('planName').textContent = data.planTitle || 'Services';
+      $('planDate').textContent = data.date ? new Date(data.date + 'T12:00:00').toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'}) : 'Next service';
       var count = 0, i;
       for (i = 0; i < items.length; i++) if (items[i].type !== 'header') count++;
       $('planCount').textContent = count ? String(count) : '';

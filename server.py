@@ -160,28 +160,52 @@ def plan_date(plan):
     return str(value or "")[:10]
 
 
-def pick_sunday_plans(plans):
-    """Plans on the coming Sunday, or on the next Sunday that has any."""
-    target = next_sunday().isoformat()
+NO_PLAN_TITLE = "No upcoming plan found"
 
-    exact = [p for p in plans if plan_date(p) == target]
-    if exact:
-        return exact
 
-    sundays = []
+def pick_next_plans(plans, today=None):
+    """Plans on the next service date, whatever day of the week it falls on.
+
+    That is the earliest date from today onward, so a Thursday Christmas Eve
+    service is chosen over the Sunday after it, and an ordinary week still
+    resolves to Sunday. Every plan on that date is returned (a day with several
+    services has one plan per service).
+    """
+    cutoff = (today or date.today()).isoformat()
+    upcoming = []
     for plan in plans:
         d = plan_date(plan)
-        try:
-            if date.fromisoformat(d).weekday() == 6 and d >= target:
-                sundays.append((d, plan))
-        except ValueError:
-            pass
+        if len(d) == 10 and d >= cutoff:       # ISO dates compare correctly as text
+            upcoming.append((d, plan))
 
-    if not sundays:
+    if not upcoming:
         return []
 
-    first = min(d for d, _ in sundays)
-    return [plan for d, plan in sundays if d == first]
+    first = min(d for d, _ in upcoming)
+    return [plan for d, plan in upcoming if d == first]
+
+
+# Old name, kept so anything still calling it keeps working.
+pick_sunday_plans = pick_next_plans
+
+
+def is_sunday(day):
+    try:
+        return date.fromisoformat(day).weekday() == 6
+    except ValueError:
+        return False
+
+
+def service_name(day):
+    """Fallback title when a plan has none."""
+    return "Sunday Service" if is_sunday(day) else "Service"
+
+
+def combined_title(titles, day):
+    """Title for several plans on one day."""
+    if len(titles) == 1:
+        return titles[0]
+    return "Sunday Services" if is_sunday(day) else "Services"
 
 
 # ============================================================
@@ -194,7 +218,7 @@ def sunday_data():
         "?filter=future&per_page=100"
     )
 
-    matching = pick_sunday_plans(plans)
+    matching = pick_next_plans(plans)
 
     if not matching:
         return {
@@ -202,7 +226,7 @@ def sunday_data():
             "times": [],
             "team": [],
             "songs": [],
-            "planTitle": "No Sunday plan found",
+            "planTitle": NO_PLAN_TITLE,
         }
 
     times = []
@@ -220,7 +244,7 @@ def sunday_data():
         title = (
             attrs.get("title")
             or attrs.get("service_type_name")
-            or "Sunday Service"
+            or service_name(plan_date(plan))
         )
         titles.append(title)
 
@@ -334,14 +358,14 @@ def sunday_data():
         "times": unique,
         "team": team,
         "songs": songs,
-        "planTitle": "Sunday Services" if len(titles) > 1 else titles[0],
+        "planTitle": combined_title(titles, plan_date(matching[0])),
     }
 
 
 def plan_page_data():
     """What the Plan Tools page shows: the full running order and the team.
 
-    Items come from the first plan on the coming Sunday (its services share
+    Items come from the first plan on the next service date (its services share
     one order). The team is merged across every plan that day and grouped by
     Planning Center team, in the order Planning Center lists the teams.
     """
@@ -350,13 +374,13 @@ def plan_page_data():
         "?filter=future&per_page=100"
     )
 
-    matching = pick_sunday_plans(plans)
+    matching = pick_next_plans(plans)
 
     if not matching:
         return {
             "date": "",
             "planId": "",
-            "planTitle": "No Sunday plan found",
+            "planTitle": NO_PLAN_TITLE,
             "items": [],
             "teams": [],
         }
@@ -366,7 +390,7 @@ def plan_page_data():
     titles = [
         p.get("attributes", {}).get("title")
         or p.get("attributes", {}).get("service_type_name")
-        or "Sunday Service"
+        or service_name(plan_date(p))
         for p in matching
     ]
 
@@ -501,7 +525,7 @@ def plan_page_data():
     return {
         "date": plan_date(first),
         "planId": str(first["id"]),
-        "planTitle": "Sunday Services" if len(matching) > 1 else titles[0],
+        "planTitle": combined_title(titles, plan_date(first)),
         "items": items,
         "teams": teams,
     }

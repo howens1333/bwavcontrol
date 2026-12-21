@@ -35,6 +35,9 @@ jobs:
             exit 1
           fi
 
+      - name: Plan-selection tests (which service shows as next)
+        run: python3 macos/tests/test_plan_selection.py
+
       - name: Swift unit tests
         run: swift test --package-path macos/AVControlApp
 

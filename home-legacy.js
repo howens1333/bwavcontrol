@@ -133,7 +133,7 @@
     var url = "/api/pco/sunday" + (force ? "?fresh=1" : "");
     request("GET", url, null, function (error, data) {
       if (error) {
-        byId("today-date").textContent = "Unable to load this Sunday's plan";
+        byId("today-date").textContent = "Unable to load the next plan";
         byId("song-list").innerHTML = '<li class="list-message">Could not load the service plan.</li>';
         byId("countdown-time").textContent = "—";
         byId("producer-name").textContent = "—";
