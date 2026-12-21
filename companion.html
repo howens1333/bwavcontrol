@@ -8,42 +8,49 @@
 <link rel="stylesheet" href="theme.css">
 <style>
   html, body { width:100%; height:100%; margin:0; overflow:hidden; }
-  .app {
-    display:flex;
+
+  /* The shared theme gives every page 38px side padding and a max width.
+     This page wants the whole screen, and measures what is really available. */
+  html body.companion-page .app {
     display:-webkit-flex;
+    display:flex;
     -webkit-flex-direction:column;
     flex-direction:column;
     box-sizing:border-box;
     width:100%;
     max-width:none;
     height:100vh;
+    height:100dvh;
     min-height:0;
-    padding:8px 16px 88px;
+    padding:12px 16px 88px;
+    gap:8px;
   }
 
+  /* Scroll area. Normally everything fits and nothing scrolls; if the screen is
+     too small for readable buttons, this scrolls (sideways or down) instead. */
   .companion-controls {
     display:-webkit-flex;
     display:flex;
     -webkit-flex:1 1 auto;
     flex:1 1 auto;
-    -webkit-flex-direction:column;
-    flex-direction:column;
+    box-sizing:border-box;
     width:100%;
+    min-width:0;
     min-height:0;
-    overflow:hidden;
+    overflow:auto;
+    -webkit-overflow-scrolling:touch;
   }
 
+  /* margin:auto centres the grid when there is spare room, and (unlike
+     justify-content:center) still lets you scroll to the edges when there is not. */
   .companion-grid {
     display:-webkit-flex;
     display:flex;
-    -webkit-flex:1 1 auto;
-    flex:1 1 auto;
     -webkit-flex-direction:column;
     flex-direction:column;
-    -webkit-justify-content:center;
-    justify-content:center;
-    min-height:0;
-    width:100%;
+    -webkit-flex:0 0 auto;
+    flex:0 0 auto;
+    margin:auto;
   }
 
   .companion-grid-row {
@@ -51,44 +58,41 @@
     display:flex;
     -webkit-flex:0 0 auto;
     flex:0 0 auto;
-    -webkit-justify-content:center;
-    justify-content:center;
-    width:100%;
-    height:calc((100vw - 88px) / 8);
     margin-bottom:8px;
   }
-
   .companion-grid-row:last-child { margin-bottom:0; }
 
+  /* Fallback sizes, used until companion-grid.js measures the screen (and if it
+     ever cannot run). The script replaces these with exact pixel sizes. */
   .companion-button,
   .companion-grid-empty {
-    display:-webkit-flex;
-    display:flex;
-    -webkit-flex:0 0 calc((100vw - 88px) / 8);
-    flex:0 0 calc((100vw - 88px) / 8);
-    width:calc((100vw - 88px) / 8);
-    min-width:calc((100vw - 88px) / 8);
-    height:calc((100vw - 88px) / 8);
-    min-height:calc((100vw - 88px) / 8);
+    -webkit-flex:0 0 auto;
+    flex:0 0 auto;
+    box-sizing:border-box;
+    width:calc((100vw - 110px) / 8);
+    height:calc((100vw - 110px) / 8);
+    min-width:84px;
+    min-height:64px;
     margin-right:8px;
   }
-
   .companion-grid-row > :last-child { margin-right:0; }
 
   .companion-button {
+    display:-webkit-flex;
+    display:flex;
     -webkit-appearance:none;
     appearance:none;
     -webkit-align-items:center;
     align-items:center;
     -webkit-justify-content:center;
     justify-content:center;
-    padding:8px;
+    padding:6px;
     border:1px solid #59616b;
     border-radius:12px;
     background:#3b4149;
     color:#f1f3f6;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
-    font:600 17px/1.16 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+    font:600 16px/1.16 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
     text-align:center;
     white-space:normal;
     word-wrap:break-word;
@@ -97,58 +101,20 @@
     cursor:pointer;
   }
 
-  .companion-button:active {
-    background:#505862;
-    border-color:#8995a3;
-  }
+  .companion-button:active { background:#505862; border-color:#8995a3; }
+  .companion-button:focus { outline:2px solid #8bb5e3; outline-offset:-3px; }
 
-  .companion-button:focus {
-    outline:2px solid #8bb5e3;
-    outline-offset:-3px;
-  }
-
-  .row-macros .companion-button {
-    background:#a95720;
-    border-color:#d27b3d;
-    color:#fff8f1;
-  }
-
+  .row-macros .companion-button { background:#a95720; border-color:#d27b3d; color:#fff8f1; }
   .row-macros .companion-button:active { background:#c16a2b; }
 
-  .row-camera .companion-button {
-    background:#173a60;
-    border-color:#315d89;
-    color:#f2f7ff;
-  }
-
+  .row-camera .companion-button { background:#173a60; border-color:#315d89; color:#f2f7ff; }
   .row-camera .companion-button:active { background:#214c78; }
+
+  .row-recording .companion-button { background:#7c2a2a; border-color:#ad4a4a; color:#fff4f4; }
+  .row-recording .companion-button:active { background:#9a3838; }
 
   .companion-button.is-sending { opacity:.58; }
   .companion-button:disabled { cursor:default; }
-
-  @media (max-width:900px) {
-    .app { padding-left:10px; padding-right:10px; }
-    .companion-grid-row {
-      height:calc((100vw - 55px) / 8);
-      margin-bottom:5px;
-    }
-    .companion-button,
-    .companion-grid-empty {
-      -webkit-flex-basis:calc((100vw - 55px) / 8);
-      flex-basis:calc((100vw - 55px) / 8);
-      width:calc((100vw - 55px) / 8);
-      min-width:calc((100vw - 55px) / 8);
-      height:calc((100vw - 55px) / 8);
-      min-height:calc((100vw - 55px) / 8);
-      margin-right:5px;
-    }
-    .companion-grid-row > :last-child { margin-right:0; }
-    .companion-button { padding:5px; border-radius:9px; font-size:14px; }
-  }
-
-  @media (max-height:650px) {
-    .companion-button { padding:4px; font-size:14px; }
-  }
 </style>
 <link rel="stylesheet" href="components.css?v=20261213-1">
 </head>
@@ -197,6 +163,17 @@
         <button class="companion-button camera" type="button" data-label="5 CS Wide" data-page="1" data-row="2" data-column="7">5 CS Wide</button>
         <button class="companion-button camera" type="button" data-label="6 SL Wide" data-page="1" data-row="2" data-column="8">6 SL Wide</button>
       </div>
+
+      <div class="companion-grid-row row-recording">
+        <button class="companion-button" type="button" data-label="New Reaper File" data-page="1" data-row="3" data-column="1">New Reaper File</button>
+        <button class="companion-button" type="button" data-label="Start Recording" data-page="1" data-row="3" data-column="2">Start Recording</button>
+        <button class="companion-button" type="button" data-label="Stop Recording" data-page="1" data-row="3" data-column="3">Stop Recording</button>
+        <button class="companion-button" type="button" data-label="Quit &amp; Reopen Reaper" data-page="1" data-row="3" data-column="4">Quit &amp; Reopen Reaper</button>
+        <div class="companion-grid-empty" aria-hidden="true"></div>
+        <div class="companion-grid-empty" aria-hidden="true"></div>
+        <div class="companion-grid-empty" aria-hidden="true"></div>
+        <div class="companion-grid-empty" aria-hidden="true"></div>
+      </div>
     </div>
   </main>
 </div>
@@ -210,6 +187,6 @@
 
 <script src="ui.js"></script>
 <script>AV.initHeader();</script>
-<script src="companion-grid.js?v=20261213-1"></script>
+<script src="companion-grid.js?v=20261221-1"></script>
 </body>
 </html>
