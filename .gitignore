@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# Runtime data written by the server when run from this folder
+announcements.json
+plan_annotations.json
+.announcements-*.tmp
+.plan-annotations-*.tmp
+
+# Mac app build output
+macos/build/
+macos/dist/
+macos/AVControlApp/.build/
+macos/.cache/

@@ -1,0 +1,48 @@
+name: Build Mac app
+
+# Builds AVControl.app and the DMG on an Apple Silicon runner.
+#  - Run it by hand: Actions tab > "Build Mac app" > Run workflow
+#  - Or push a tag such as v1.0.0 (must match the VERSION file) to also
+#    attach the DMG to a GitHub Release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14   # Apple Silicon
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(tr -d '[:space:]' < VERSION)" = "${GITHUB_REF_NAME}"
+
+      - name: Swift unit tests
+        run: swift test --package-path macos/AVControlApp
+
+      - name: Build AVControl.app (includes server smoke test with the bundled Python)
+        run: macos/scripts/build_app.sh
+
+      - name: Build DMG
+        run: macos/scripts/make_dmg.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AVControl-macOS-arm64
+          path: |
+            macos/dist/*.dmg
+            macos/dist/*.dmg.sha256
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            macos/dist/*.dmg
+            macos/dist/*.dmg.sha256
