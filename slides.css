@@ -1,0 +1,43 @@
+/* Sermon Slides page (PC only, so newer CSS is fine here). */
+body.slides-page { overflow:auto; }
+body.slides-page .app { height:auto !important; min-height:100vh !important; overflow:visible !important; }
+.slides-page main { flex:1; display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; margin-top:12px; }
+.slides-page [hidden] { display:none !important; }
+.slides-page .hl-card { margin:0; padding:26px 28px; }
+.slides-page p { margin:0; }
+.quiet { color:#a5acb7; font-size:14px; line-height:1.45; }
+
+.source-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,.075); }
+.source-tabs { display:flex; gap:2px; padding:3px; border-radius:11px; background:rgba(0,0,0,.22); }
+.source-tabs button { height:36px; padding:0 16px; border:0; border-radius:9px; background:transparent; color:#a5acb7; font-size:14px; font-weight:600; cursor:pointer; }
+.source-tabs button[aria-selected=true] { background:#363c46; color:#f0f2f5; }
+.dropzone { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:150px; margin-top:20px; padding:24px; border:1px dashed #4a525e; border-radius:16px; text-align:center; cursor:pointer; }
+.dropzone:hover, .dropzone.drag-over { border-color:#9bbfff; }
+.dropzone.drag-over { background:#222a37; }
+.dz-text { font-size:21px; font-weight:600; letter-spacing:-.01em; }
+#outlineText { box-sizing:border-box; display:block; width:100%; height:min(44vh,460px); margin-top:20px; padding:16px; border:1px solid #4a525e; border-radius:12px; background:#181a1e; color:#f0f2f5; font:inherit; font-size:15px; line-height:1.6; resize:vertical; }
+#pastePanel:not([hidden]) + .dropzone { flex:none; min-height:90px; }
+.file-item { display:flex; align-items:center; gap:18px; min-height:62px; border-bottom:1px solid rgba(255,255,255,.055); }
+.file-list:not(:empty) { margin-top:10px; } .file-item:last-child { border-bottom:0; }
+.file-item-icon { width:34px; color:#a5acb7; font-size:12px; font-weight:750; letter-spacing:.08em; }
+.file-item-info { flex:1; min-width:0; }
+.file-item-name { overflow:hidden; font-size:17px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.file-item-meta { margin-top:2px; color:#a5acb7; font-size:14px; }
+.file-item-remove { width:40px; height:40px; border:0; border-radius:10px; background:transparent; color:#a5acb7; font-size:22px; cursor:pointer; }
+.file-item-remove:hover { background:#2d323a; color:#f0f2f5; }
+
+.template { margin:8px 0 6px; font-size:19px; font-weight:600; letter-spacing:-.01em; overflow-wrap:anywhere; }
+.template[data-error=true] { color:#f4b942; }
+.template-buttons { display:flex; gap:10px; margin:14px 0 22px; padding-bottom:22px; border-bottom:1px solid rgba(255,255,255,.075); }
+.settings label { display:block; margin-bottom:14px; color:#c3c9d2; font-size:14px; }
+.settings label input { box-sizing:border-box; display:block; width:100%; height:42px; margin-top:5px; padding:0 11px; border:1px solid #4a525e; border-radius:9px; background:#181a1e; color:#f0f2f5; font:inherit; font-size:15px; color-scheme:dark; }
+.settings .go { min-height:56px; margin-top:6px; }
+.progress-wrap, .output { display:none; margin-top:16px; color:#c3c9d2; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.progress-wrap.show, .output.show { display:block; }
+.progress-status { display:flex; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.meter { height:6px; overflow:hidden; border-radius:3px; background:#383e48; } .meter i { display:block; width:0; height:100%; background:#9bbfff; }
+.progress-wrap.err { color:#f4b942; } .progress-wrap.err .meter { display:none; }
+.output a { color:#9bbfff; }
+.slides-page button:hover:not(:disabled) { filter:brightness(1.12); } .slides-page button:disabled { opacity:.5; cursor:default; }
+.slides-page :focus-visible { outline:2px solid #9bbfff; outline-offset:2px; }
+@media (max-width:860px) { .slides-page main { grid-template-columns:1fr; } }

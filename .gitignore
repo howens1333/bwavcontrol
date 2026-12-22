@@ -13,3 +13,4 @@ macos/build/
 macos/dist/
 macos/AVControlApp/.build/
 macos/.cache/
+macos/AVControlApp/.build-client/

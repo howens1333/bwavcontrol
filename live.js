@@ -26,7 +26,7 @@
     xhr.timeout = 4000;
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) return;
-      var text = "Can’t reach AVControl. Reconnecting…";
+      var text = "Can’t reach AV Server. Reconnecting…";
       if (xhr.status === 200) {
         try { text = JSON.parse(xhr.responseText).message || "Reconnecting…"; } catch (e) {}
       }

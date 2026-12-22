@@ -154,3 +154,20 @@ final class LiveFeedTests: XCTestCase {
                        Data([0x53, 0, 0, 0, 4]) + Data("live".utf8))
     }
 }
+
+final class ServerAddressTests: XCTestCase {
+    func testTypedAddresses() {
+        XCTAssertEqual(ServerAddress.url(from: "192.168.0.100")?.absoluteString, "http://192.168.0.100:8080/")
+        XCTAssertEqual(ServerAddress.url(from: " booth-mac.local:9000 ")?.absoluteString, "http://booth-mac.local:9000/")
+        XCTAssertEqual(ServerAddress.url(from: "http://192.168.0.100:8080/plan.html")?.absoluteString, "http://192.168.0.100:8080/")
+        XCTAssertEqual(ServerAddress.url(from: "https://av.example.com")?.absoluteString, "https://av.example.com/")
+    }
+    func testNonsenseIsRejected() {
+        for text in ["", "   ", "two words", "file:///etc/passwd", "http://", "http://me:pw@host"] {
+            XCTAssertNil(ServerAddress.url(from: text), text)
+        }
+    }
+    func testLabel() {
+        XCTAssertEqual(ServerAddress.label(for: URL(string: "http://192.168.0.100:8080/")!), "192.168.0.100:8080")
+    }
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#181a1e">
+<title>Sermon Slides</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="components.css?v=20261222-9">
+<link rel="stylesheet" href="home-look.css?v=20261222-2">
+<link rel="stylesheet" href="desktop.css?v=20261222-1">
+<link rel="stylesheet" href="slides.css?v=20261222-1">
+<script src="desktop.js?v=20261222-20"></script>
+</head>
+<body class="slides-page hl" data-page="slides">
+<div class="app">
+  <header class="bar home">
+    <img class="home-mark" src="/assets/crosspoint-white-mark-only.png" alt="Crosspoint">
+    <h1 class="page-title">Sermon Slides</h1>
+    <div class="clock">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hl-card source">
+      <div class="source-head">
+        <div><p class="hl-label" id="filesHeading">Outline</p><h2 class="hl-title">What goes on the slides</h2></div>
+        <div class="source-tabs" role="tablist" aria-label="Outline source">
+          <button type="button" id="fileMode" role="tab" aria-selected="true" aria-controls="dropCombined">Word file</button>
+          <button type="button" id="textMode" role="tab" aria-selected="false" aria-controls="pastePanel">Paste text</button>
+        </div>
+      </div>
+      <div id="pastePanel" role="tabpanel" aria-labelledby="textMode" hidden><textarea id="outlineText" aria-label="Sermon outline" placeholder="Paste the outline here" spellcheck="false"></textarea></div>
+      <div class="dropzone" id="dropCombined" role="button" tabindex="0" aria-label="Add the Word outline, images or a video">
+        <input type="file" id="fileCombined" aria-label="Source files" accept=".probundle,.docx,.png,.jpg,.jpeg,.mp4,.mov,.m4v,video/mp4,video/quicktime" multiple hidden>
+        <div class="dz-text">Drop the Word outline here</div>
+        <div class="quiet">You can add slide images and a bumper video too. Click to browse.</div>
+      </div>
+      <div class="file-list" id="fileList"></div>
+    </section>
+
+    <section class="hl-card settings">
+      <p class="hl-label">Series template</p>
+      <div class="template" id="templateSummary" role="status" aria-live="polite">Loading…</div>
+      <p class="quiet">A sermon exported from ProPresenter as a .probundle. Choose it once per series.</p>
+      <div class="template-buttons">
+        <button type="button" class="hl-btn small" id="chooseCurrentTemplate">Choose…</button>
+        <button type="button" class="hl-btn small" id="removeTemplate" hidden>Remove</button>
+        <input type="file" id="fileTemplate" accept=".probundle,.zip" aria-label="Series template" hidden>
+      </div>
+      <label>Title<input type="text" id="titleField" autocomplete="off"></label>
+      <label>Date<input type="date" id="serviceDate"></label>
+      <button type="button" class="hl-btn go" id="runBtn" disabled>Convert</button>
+      <div class="progress-wrap" id="progressWrap" role="status" aria-live="polite">
+        <div class="progress-status"><span id="progressLabel"></span><span id="progressPct"></span></div>
+        <div class="meter"><i id="progressFill"></i></div>
+      </div>
+      <div class="output" id="output" role="status" aria-live="polite">
+        Saved <span id="outName"></span> (<span id="breakdown"></span>). Open it to import it into ProPresenter.
+        <a id="downloadLink" download>Save again</a>
+      </div>
+    </section>
+  </main>
+</div>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a href="index.html" data-nav="home">Home</a>
+  <a href="services.html" data-nav="control">Control</a>
+  <a href="plan.html" data-nav="plan">Today's Plan</a>
+  <a href="live.html" data-nav="live">Cameras</a>
+  <a href="companion.html" data-nav="companion">Companion</a>
+</nav>
+<script src="ui.js?v=20261222-1"></script>
+<script>AV.initHeader();</script>
+<script src="slides-python.js?v=20261222-1"></script>
+<script src="slides.js?v=20261222-1"></script>
+</body>
+</html>

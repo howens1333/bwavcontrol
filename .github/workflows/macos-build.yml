@@ -1,9 +1,9 @@
-name: Build Mac app
+name: Build Mac apps
 
 # Run by hand (Actions > Build Mac app > Run workflow) to get a test build as a
 # downloadable artifact. Push a tag that matches VERSION (e.g. v1.1.1) to
 # PUBLISH a release: the DMG for new installs, plus a signed zip and
-# appcast.xml that make every installed AVControl offer the update.
+# appcast.xml that make every installed AV Server and AV Control offer the update.
 on:
   workflow_dispatch:
   push:
@@ -41,18 +41,24 @@ jobs:
       - name: Swift unit tests
         run: swift test --package-path macos/AVControlApp
 
-      - name: Build AVControl.app (verifies the bundle, runs the server test, launches the app)
+      - name: Build AV Server (verifies the bundle, runs the server test, launches the app)
         run: LAUNCH_CHECK=1 macos/scripts/build_app.sh
 
-      - name: Build DMG (first install)
-        run: macos/scripts/make_dmg.sh
+      - name: Build AV Control (the app for the other Macs)
+        run: LAUNCH_CHECK=1 macos/scripts/build_client.sh
 
-      - name: Zip app (what auto-update downloads)
+      - name: Package (DMG for first installs, zip for auto-update)
         run: |
           V="$(tr -d '[:space:]' < VERSION)"
-          ditto -c -k --sequesterRsrc --keepParent macos/dist/AVControl.app "macos/dist/AVControl-$V-arm64.zip"
+          macos/scripts/make_dmg.sh "AV Server" "AVServer-$V-arm64"
+          macos/scripts/make_dmg.sh "AV Control" "AVControl-$V"
+          cd macos/dist
+          ditto -c -k --sequesterRsrc --keepParent "AV Server.app" "AVServer-$V-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "AV Control.app" "AVControl-$V.zip"
 
-      - name: Sign update and write appcast.xml
+      # appcast.xml is AV Server's feed (its address is built into every copy
+      # since 1.1.0); appcast-control.xml is AV Control's.
+      - name: Sign updates and write the update feeds
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           V="$(tr -d '[:space:]' < VERSION)"
@@ -60,16 +66,17 @@ jobs:
           git log --pretty='%s' ${PREV:+"$PREV..HEAD"} | grep -v '^Merge' | head -15 > macos/dist/notes.txt || true
           python3 -m venv /tmp/venv
           /tmp/venv/bin/pip install --quiet cryptography
-          /tmp/venv/bin/python macos/scripts/make_appcast.py \
-            --zip "macos/dist/AVControl-$V-arm64.zip" --version "$V" \
-            --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
-            --notes-file macos/dist/notes.txt \
-            --public-key-file macos/Resources/sparkle_public_key.txt \
-            --out macos/dist/appcast.xml
+          feed() {
+            /tmp/venv/bin/python macos/scripts/make_appcast.py --app "$1" --zip "macos/dist/$2" --out "macos/dist/$3" \
+              --version "$V" --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
+              --notes-file macos/dist/notes.txt --public-key-file macos/Resources/sparkle_public_key.txt
+          }
+          feed "AV Server" "AVServer-$V-arm64.zip" appcast.xml
+          feed "AV Control" "AVControl-$V.zip" appcast-control.xml
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AVControl-macOS-arm64
+          name: AV-apps
           path: |
             macos/dist/*.dmg
             macos/dist/*.dmg.sha256
@@ -85,4 +92,4 @@ jobs:
             macos/dist/*.dmg
             macos/dist/*.dmg.sha256
             macos/dist/*.zip
-            macos/dist/appcast.xml
+            macos/dist/appcast*.xml

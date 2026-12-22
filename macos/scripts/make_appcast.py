@@ -29,6 +29,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--zip", required=True)
+    ap.add_argument("--app", default="AV Server", help="name shown in the update window")
     ap.add_argument("--version", required=True, help="CFBundleShortVersionString")
     ap.add_argument("--build", help="CFBundleVersion (defaults to --version)")
     ap.add_argument("--repo", required=True, help="owner/name on GitHub")
@@ -64,14 +65,14 @@ def main():
     if a.notes_file and os.path.exists(a.notes_file):
         notes = [l.strip() for l in open(a.notes_file, encoding="utf-8") if l.strip()]
     body = "<ul>" + "".join(f"<li>{html.escape(n)}</li>" for n in notes) + "</ul>" if notes \
-        else f"<p>AVControl {html.escape(a.version)}</p>"
+        else f"<p>{html.escape(a.app)} {html.escape(a.version)}</p>"
 
     xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
-    <title>AVControl</title>
+    <title>{escape(a.app)}</title>
     <item>
-      <title>AVControl {escape(a.version)}</title>
+      <title>{escape(a.app)} {escape(a.version)}</title>
       <pubDate>{email.utils.formatdate(usegmt=True)}</pubDate>
       <sparkle:version>{escape(a.build or a.version)}</sparkle:version>
       <sparkle:shortVersionString>{escape(a.version)}</sparkle:shortVersionString>

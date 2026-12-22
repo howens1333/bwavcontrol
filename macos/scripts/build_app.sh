@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Build dist/AVControl.app  (Apple Silicon, macOS 13+).
+# Build "dist/AV Server.app"  (Apple Silicon, macOS 13+).
 #
 #   macos/scripts/build_app.sh
+#
+# (AV Control, the app for the other Macs, is build_client.sh.) The bundle id
+# stays app.bwavcontrol.AVControl from before the rename: it is how macOS finds
+# the settings and how installed copies recognize their update.
 #
 # Environment (all optional):
 #   SIGN_IDENTITY   "-" (default, ad-hoc) or e.g. "Developer ID Application: Name (TEAMID)"
@@ -20,7 +24,7 @@ MAC="$(cd "$HERE/.." && pwd)"
 ROOT="$(cd "$MAC/.." && pwd)"
 BUILD="$MAC/build"
 DIST="$MAC/dist"
-APP="$DIST/AVControl.app"
+APP="$DIST/AV Server.app"
 BUNDLE_ID="${BUNDLE_ID:-app.bwavcontrol.AVControl}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
@@ -32,7 +36,7 @@ FEED_URL="${FEED_URL:-https://github.com/howens1333/bwavcontrol/releases/latest/
 ED_PUBLIC_KEY="$(tr -d '[:space:]' < "$MAC/Resources/sparkle_public_key.txt")"
 [ -n "$ED_PUBLIC_KEY" ] || { echo "macos/Resources/sparkle_public_key.txt is empty" >&2; exit 1; }
 
-echo "==> AVControl $VERSION ($BUILD_NUMBER), signing with: $SIGN_IDENTITY"
+echo "==> AV Server $VERSION ($BUILD_NUMBER), signing with: $SIGN_IDENTITY"
 rm -rf "$BUILD" "$APP"
 mkdir -p "$BUILD" "$DIST"
 
@@ -40,7 +44,7 @@ echo "==> Python runtime"
 "$HERE/fetch_python.sh" "$BUILD"
 
 echo "==> Swift (release, arm64)"
-swift build -c release --arch arm64 --package-path "$MAC/AVControlApp"
+swift build -c release --arch arm64 --package-path "$MAC/AVControlApp" --product AVControl
 BIN="$(swift build -c release --arch arm64 --package-path "$MAC/AVControlApp" --show-bin-path)/AVControl"
 [ -x "$BIN" ] || { echo "Swift build produced no executable at $BIN" >&2; exit 1; }
 

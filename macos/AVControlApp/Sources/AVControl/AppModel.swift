@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import AVControlCore
+import AVControlUpdates
 
 /// Owns the long-lived objects and re-publishes their changes so SwiftUI
 /// views (including the menu bar icon) update when the server state changes.
@@ -13,6 +14,7 @@ final class AppModel: ObservableObject {
     let network: NetworkMonitor
     let updates: UpdateManager
     let programFeed: ProgramFeed
+    let advertiser = ServerAdvertiser(port: AppPaths.serverPort)
     private var cancellables = Set<AnyCancellable>()
 
     private init() {

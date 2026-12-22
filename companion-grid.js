@@ -105,7 +105,7 @@
     request.setRequestHeader("X-AVControl", "1");
     request.onreadystatechange = function () {
       if (request.readyState !== 4) return;
-      var message = "Could not reach AV Control. Check the Mac.";
+      var message = "Could not reach AV Server. Check the Mac.";
       try { message = JSON.parse(request.responseText).message || message; } catch (error) {}
       button.disabled = false;
       button.textContent = label;

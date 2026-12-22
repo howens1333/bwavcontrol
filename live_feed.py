@@ -24,10 +24,10 @@ MAX_FRAME = 4 * 1024 * 1024
 MAX_STATUS = 64
 
 REASONS = {
-    "offline": "The AVControl Mac app is not sending video.",
+    "offline": "AV Server is not sending video.",
     "starting": "Waiting for the first picture from the switcher.",
     "no-device": "The ATEM is not connected to the Mac by USB.",
-    "no-permission": "The Mac is blocking video. Allow AVControl in System Settings, Privacy & Security, Camera.",
+    "no-permission": "The Mac is blocking video. Allow AV Server in System Settings, Privacy & Security, Camera.",
     "no-video": "The ATEM is connected but is not sending a picture.",
     "live": "",
 }

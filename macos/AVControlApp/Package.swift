@@ -2,7 +2,9 @@
 import PackageDescription
 
 // AVControlCore: everything that is not UI (process manager, logs, network,
-// Keychain). AVControl: the SwiftUI menu bar app that uses it.
+// credentials). AVControlUpdates: auto-update, shared by both apps.
+// AVControl: AV Server, the menu bar app that runs the server.
+// AVControlClient: AV Control, the window onto it for the other Macs.
 let package = Package(
     name: "AVControl",
     platforms: [.macOS(.v13)],
@@ -14,11 +16,18 @@ let package = Package(
         .target(name: "AVControlCore", path: "Sources/AVControlCore"),
         .executableTarget(
             name: "AVControl",
-            dependencies: [
-                "AVControlCore",
-                .product(name: "Sparkle", package: "Sparkle"),
-            ],
+            dependencies: ["AVControlCore", "AVControlUpdates"],
             path: "Sources/AVControl"
+        ),
+        .executableTarget(
+            name: "AVControlClient",
+            dependencies: ["AVControlCore", "AVControlUpdates"],
+            path: "Sources/AVControlClient"
+        ),
+        .target(
+            name: "AVControlUpdates",
+            dependencies: [.product(name: "Sparkle", package: "Sparkle")],
+            path: "Sources/AVControlUpdates"
         ),
         .testTarget(
             name: "AVControlCoreTests",

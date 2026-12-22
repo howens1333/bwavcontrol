@@ -225,7 +225,8 @@ def main():
         st, h, b = http("/")
         check("GET / returns 200", st == 200, st)
         for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/control.js", "/theme.css", "/ui.js",
-                     "/desktop.js", "/desktop.css", "/sermon.html", "/sermon.js", "/sermon.css", "/sermon-audio.js", "/sermon-worker.js", "/lame.js"):
+                     "/desktop.js", "/desktop.css", "/sermon.html", "/sermon.js", "/sermon.css", "/sermon-audio.js", "/sermon-worker.js", "/lame.js",
+                     "/slides.html", "/slides.js", "/slides-python.js", "/slides.css"):
             st, _, _ = http(page)
             check(f"GET {page} returns 200", st == 200, st)
         st, _, _ = http("/assets/crosspoint-white-mark-only.png")

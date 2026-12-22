@@ -30,15 +30,15 @@ public enum ServerLocator {
             python = resources.appendingPathComponent("python/bin/python3")
             serverDirectory = resources.appendingPathComponent("server", isDirectory: true)
         } else {
-            throw ServerError.runtimeMissing("AVControl.app is missing its Resources folder. Reinstall the app.")
+            throw ServerError.runtimeMissing("AV Server is missing its Resources folder. Reinstall the app.")
         }
 
         let script = serverDirectory.appendingPathComponent("server.py")
         guard fm.isExecutableFile(atPath: python.path) else {
-            throw ServerError.runtimeMissing("The bundled Python runtime is missing (\(python.path)). Reinstall AVControl.")
+            throw ServerError.runtimeMissing("The bundled Python runtime is missing (\(python.path)). Reinstall AV Server.")
         }
         guard fm.fileExists(atPath: script.path) else {
-            throw ServerError.runtimeMissing("The AVControl server files are missing (\(script.path)). Reinstall AVControl.")
+            throw ServerError.runtimeMissing("The server files are missing (\(script.path)). Reinstall AV Server.")
         }
         return ServerRuntime(python: python, serverScript: script)
     }

@@ -8,7 +8,8 @@
 (function () {
   "use strict";
   var TOOLS = [
-    { href: "sermon.html", nav: "sermon", label: "Sermon Export" }
+    { href: "sermon.html", nav: "sermon", label: "Sermon Export" },
+    { href: "slides.html", nav: "slides", label: "Sermon Slides" }
   ];
   var html = document.documentElement, choice = "", picked = /[?&]layout=(pc|touch|auto)\b/.exec(window.location.search);
   try {
@@ -51,7 +52,7 @@
     logo.src = "/assets/crosspoint-white-mark-only.png";
     logo.alt = "";
     name = document.createElement("span");
-    name.textContent = "AVControl";
+    name.textContent = "AV Control";
     brand.appendChild(logo);
     brand.appendChild(name);
     nav.insertBefore(brand, nav.firstChild);

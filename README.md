@@ -1,32 +1,50 @@
-# AVControl
+# AV Control
 
 Crosspoint's AV control web app (Planning Center plan, Companion touchscreen
-grid, announcements) plus a **native macOS menu bar app** that runs and manages
-the server for you. No Terminal, no Python install.
+grid, announcements, cameras, sermon tools) and the two Mac apps around it:
 
-## Install (Mac)
+| App | Goes on | What it does |
+|---|---|---|
+| **AV Server** (called AVControl before 1.5) | The one Mac that runs everything | Menu bar app that runs the server the touchscreens and other Macs open |
+| **AV Control** | Any other Mac in the booth | A normal app window onto AV Server. Finds it on the network by itself |
+
+## Install AV Server
 
 Requires an Apple Silicon Mac (M1 or later) running macOS 13 Ventura or newer.
 
-1. Download `AVControl-<version>-arm64.dmg` from **Releases** (or the *Build Mac app* workflow artifact).
-2. Open it and drag **AVControl** into **Applications**.
-3. Open AVControl from Applications. It lives in the menu bar (no Dock icon).
+1. Download `AVServer-<version>-arm64.dmg` from **Releases** (or the *Build Mac apps* workflow artifact).
+2. Open it and drag **AV Server** into **Applications**.
+3. Open it from Applications. It lives in the menu bar (no Dock icon).
+
+A Mac that had AVControl gets AV Server through **Check for Updates…**, with its
+settings. Its file in Applications keeps the old name; quit it and rename it in
+Finder if you like. Don't install AV Server a second time next to it.
+
+## Install AV Control on the other Macs
+
+Works on Apple Silicon and Intel, macOS 13 or newer.
+
+1. Download `AVControl-<version>.dmg`, open it and drag **AV Control** into **Applications**.
+2. Open it and allow **local network** access. It connects by itself if there is one AV Server; otherwise pick one or type the address from the AV Server menu.
+
+If AV Server is off, the window says so and reconnects by itself. Saved files go
+to that Mac's Downloads. **File › Change Server…** picks another server.
 
 **First launch.** Builds from CI are not notarized by Apple, so macOS will say
-it can't verify the app. Right-click AVControl › **Open** › **Open**, or go to
+it can't verify the app. Go to
 System Settings › Privacy & Security › **Open Anyway**. (Or in Terminal:
-`xattr -dr com.apple.quarantine /Applications/AVControl.app`.) Apps you build
+`xattr -dr com.apple.quarantine "/Applications/AV Server.app"`.) Apps you build
 yourself on your own Mac don't show this.
 
 Then:
 
 1. Menu bar icon › **Configuration…** › enter the Planning Center **Client ID** and **Personal Access Token** › **Save & Restart Server**.
 2. Allow **incoming connections** and **local network** access if macOS asks, so tablets and the Crestron can reach the server.
-3. Turn on **Launch at Login** (and keep **Start server when AVControl opens** on) so the Mac comes back by itself after a restart.
+3. Turn on **Launch at Login** (and keep **Start server when AV Server opens** on) so the Mac comes back by itself after a restart.
 
 The menu shows status, version, uptime and the address to use from other
 devices (for example `http://192.168.0.100:8080`, with a copy button), plus
-Start / Stop / Restart, **Open AVControl**, and **View Logs…**.
+Start / Stop / Restart, **Open AV Control**, and **View Logs…**.
 
 ## Live page (program picture)
 
@@ -56,6 +74,12 @@ out and listed, with a button to include it. You can move the start and end and 
 work happens in the browser; the recording is never uploaded. MP3 encoding is by
 [lamejs](https://www.npmjs.com/package/@breezystack/lamejs) (LAME, LGPL-3.0) in `lame.js`.
 
+**Sermon Slides** (`/slides.html`) turns a Word outline into a ProPresenter
+bundle, styled like a `.probundle` exported from the current series. The browser
+remembers that template. It is [docxtoprobundle](https://github.com/howens1333/docxtoprobundle);
+its Python is in `slides-python.js` and runs in the browser, which needs internet
+the first time.
+
 ## Configuration
 
 | What | Where |
@@ -63,7 +87,7 @@ work happens in the browser; the recording is never uploaded. MP3 encoding is by
 | Planning Center Client ID + token | `~/Library/Application Support/AVControl/credentials.json`, readable only by your Mac user, excluded from backups (set in *Configuration…*). Never in the repo, the app, or the logs. |
 | Touchscreen PIN | Optional, set in *Configuration…*. Needed on each device, once every 12 hours, before it can control equipment; asked every time for whole-system power. Never write it in the repo. |
 | Welcome screen | Off, or after 15 minutes to 2 hours without a touch, with your own message. Tapping the logo shows it any time. |
-| Reaper Mac address | Only if REAPER is on another Mac on the network. That Mac must also run AVControl, with the same PIN. |
+| Reaper Mac address | Only if REAPER is on another Mac on the network. That Mac must also run AV Server, with the same PIN. |
 | Companion address/port | *Configuration…*; blank = server default (`192.168.0.100:8000`). |
 | Announcements, plan assignments | `~/Library/Application Support/AVControl/` |
 | Server log | `~/Library/Logs/AVControl/server.log` (also *View Logs…*) |
@@ -79,15 +103,15 @@ old AVcontrol folder into `~/Library/Application Support/AVControl/` (*Configura
 
 ## Updating
 
-AVControl updates itself. It checks GitHub every hour; when a new version is
+Both apps update themselves. AV Server checks GitHub every hour; when a new version is
 out, an orange **Update available** button appears in the menu (nothing pops up
-on its own). Click it › **Install Update**: AVControl stops the server, replaces
+on its own). Click it › **Install Update**: AV Server stops the server, replaces
 itself, relaunches, and starts the server again. You can also use **Check for
 Updates…**, or turn automatic checking off in the menu. Settings, credentials
 and data are kept. Updates are signed; a copy that wasn't signed with your key
 is rejected.
 
-Keep AVControl in **/Applications** (macOS won't let an app update itself from
+Keep both apps in **/Applications** (macOS won't let an app update itself from
 the Downloads folder or a mounted DMG).
 
 ## Building from source
@@ -95,7 +119,7 @@ the Downloads folder or a mounted DMG).
 Needs a Mac with Xcode or Command Line Tools (Swift 5.9+). Nothing else.
 
 ```bash
-macos/scripts/build_app.sh     # -> macos/dist/AVControl.app  (downloads + verifies a pinned Python)
+macos/scripts/build_app.sh     # -> macos/dist/AV Server.app  (downloads + verifies a pinned Python)
 macos/scripts/make_dmg.sh      # -> macos/dist/AVControl-<version>-arm64.dmg
 ```
 
@@ -108,7 +132,7 @@ signed, notarized build.
 
 1. Change the code, edit `VERSION` (e.g. `1.1.1`), commit to `main`.
 2. Create a tag that matches it: `git tag v1.1.1 && git push --tags` (or *Releases › Draft a new release* on GitHub, choosing a new tag `v1.1.1` on `main`).
-3. GitHub Actions builds, tests and signs it, and publishes a Release containing the DMG (new installs), a signed zip, and `appcast.xml`. Within an hour every installed AVControl offers it.
+3. GitHub Actions builds, tests and signs it, and publishes a Release containing the DMG (new installs), a signed zip, and `appcast.xml`. Within an hour every installed copy offers it.
 
 One-time setup: the repository secret **`SPARKLE_ED_PRIVATE_KEY`** holds the
 update-signing key; its public half is `macos/Resources/sparkle_public_key.txt`
@@ -122,8 +146,8 @@ once from a new DMG. If the secret is missing the release build fails on purpose
 server.py, *.html, *.js, …   the existing AVControl web app (unchanged behaviour)
 VERSION                      single source of truth for the version
 macos/AVControlApp/          Swift package: AVControlCore (process manager, logs,
-                             network, credentials) + AVControl (SwiftUI menu bar UI + Sparkle)
-macos/scripts/               build_app.sh, make_dmg.sh, make_appcast.py, fetch_python.sh, verify_app.sh
+                             network, credentials), AVControl (AV Server) and AVControlClient (AV Control)
+macos/scripts/               build_app.sh, build_client.sh, make_dmg.sh, make_appcast.py, fetch_python.sh, verify_app.sh
 macos/tests/                 server smoke test (runs against the bundled Python)
 ```
 

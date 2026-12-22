@@ -21,12 +21,12 @@ struct AVControlApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("AVControl Logs", id: "logs") {
+        Window("AV Server Logs", id: "logs") {
             LogsView(store: model.logStore)
         }
         .defaultSize(width: 820, height: 480)
 
-        Window("AVControl Configuration", id: "configuration") {
+        Window("AV Server Configuration", id: "configuration") {
             ConfigurationView()
                 .environmentObject(model)
         }
@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         AppModel.shared.programFeed.start()
+        AppModel.shared.advertiser.start()
 
         if UserDefaults.standard.bool(forKey: SettingsKey.autoStartServer) {
             Task { await AppModel.shared.server.start() }

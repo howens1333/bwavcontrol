@@ -9,21 +9,21 @@ import Sparkle
 /// background checks just light up that button, so nothing pops up in the
 /// middle of a service.
 ///
-/// Installing quits AVControl normally (which stops the server first), swaps
-/// the app, and relaunches it; "Start server when AVControl opens" then
+/// In AV Server, installing quits the app normally (which stops the server first), swaps
+/// the app, and relaunches it; "Start server when AV Server opens" then
 /// brings the server back.
 @MainActor
-final class UpdateManager: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
-    @Published private(set) var canCheck = false
+public final class UpdateManager: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
+    @Published public private(set) var canCheck = false
     /// Set when a scheduled check found a newer version that we're holding back.
-    @Published private(set) var availableVersion: String?
-    @Published var automaticChecks: Bool {
+    @Published public private(set) var availableVersion: String?
+    @Published public var automaticChecks: Bool {
         didSet { controller?.updater.automaticallyChecksForUpdates = automaticChecks }
     }
 
     private var controller: SPUStandardUpdaterController!
 
-    override init() {
+    public override init() {
         automaticChecks = true
         super.init()
         controller = SPUStandardUpdaterController(startingUpdater: true,
@@ -33,33 +33,33 @@ final class UpdateManager: NSObject, ObservableObject, SPUStandardUserDriverDele
         controller.updater.publisher(for: \.canCheckForUpdates).assign(to: &$canCheck)
     }
 
-    func checkNow() {
+    public func checkNow() {
         NSApplication.shared.activate(ignoringOtherApps: true)
         controller.checkForUpdates(nil)
     }
 
     // MARK: SPUStandardUserDriverDelegate (gentle reminders for menu bar apps)
 
-    var supportsGentleScheduledUpdateReminders: Bool { true }
+    public var supportsGentleScheduledUpdateReminders: Bool { true }
 
     /// Don't let Sparkle open a window by itself on a scheduled check
     /// unless the user is already looking at the app.
-    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem,
+    public func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem,
                                                               andInImmediateFocus immediateFocus: Bool) -> Bool {
         immediateFocus
     }
 
-    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool,
+    public func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool,
                                                    forUpdate update: SUAppcastItem,
                                                    state: SPUUserUpdateState) {
         if !handleShowingUpdate { availableVersion = update.displayVersionString }
     }
 
-    func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) {
+    public func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) {
         availableVersion = nil
     }
 
-    func standardUserDriverWillFinishUpdateSession() {
+    public func standardUserDriverWillFinishUpdateSession() {
         availableVersion = nil
     }
 }

@@ -136,7 +136,7 @@ public final class ServerProcessManager: ObservableObject {
         if PortProbe.isListening(port: config.port) {
             let owners = await PortProbe.listeningProcessIDs(port: config.port)
             let who = owners.isEmpty ? "" : " (process \(owners.map(String.init).joined(separator: ", ")))"
-            fail("Port \(config.port) is already in use\(who). If AVControl is running from Terminal, stop it there first.")
+            fail("Port \(config.port) is already in use\(who). If AV Server is running from Terminal, stop it there first.")
             return
         }
 
@@ -164,7 +164,7 @@ public final class ServerProcessManager: ObservableObject {
         expectedExit = false
         child.terminationHandler = Self.makeTerminationHandler(for: self)
 
-        logStore.appendApp("Starting AVControl \(AppInfo.version)…")
+        logStore.appendApp("Starting AV Server \(AppInfo.version)…")
         do {
             try child.run()
         } catch {
@@ -353,7 +353,7 @@ public final class ServerProcessManager: ObservableObject {
         let command = await SystemTool.commandLine(pid: pid) ?? ""
         guard command.contains("python"), command.contains(scriptName) else { return }
 
-        logStore.appendApp("Found a leftover AVControl server (pid \(pid)) from an earlier session; stopping it.", level: .warning)
+        logStore.appendApp("Found a leftover server (pid \(pid)) from an earlier session; stopping it.", level: .warning)
         kill(pid, SIGTERM)
         for _ in 0..<30 {
             if kill(pid, 0) != 0 { return }
