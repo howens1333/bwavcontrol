@@ -1,0 +1,30 @@
+name: Retry when no Mac was free
+
+# GitHub often has no Apple Silicon Mac free and cancels the build after about
+# 15 minutes without running any of it. This puts such a build back in line. A
+# build that actually started and failed is left alone.
+on:
+  workflow_run:
+    workflows: ["Build Mac apps"]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 15
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+        run: |
+          started="$(gh api "$RUN/jobs" --jq '[.jobs[] | select((.runner_name // "") != "")] | length')"
+          if [ "$started" != "0" ]; then echo "The build ran and failed; not retrying."; exit 0; fi
+          reason="$(gh api "$RUN/jobs" --jq '.jobs[0].check_run_url' | xargs -I{} gh api {}/annotations --jq '.[].message')"
+          case "$reason" in
+            *"not acquired"*) gh api -X POST "$RUN/rerun"; echo "No Mac was free; back in line." ;;
+            *) echo "Stopped for another reason: $reason" ;;
+          esac
