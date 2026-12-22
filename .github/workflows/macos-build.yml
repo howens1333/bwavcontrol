@@ -36,7 +36,7 @@ jobs:
           fi
 
       - name: Plan-selection tests (which service shows as next)
-        run: python3 macos/tests/test_plan_selection.py
+        run: python3 macos/tests/test_plan_selection.py && python3 macos/tests/test_reaper.py
 
       - name: Swift unit tests
         run: swift test --package-path macos/AVControlApp

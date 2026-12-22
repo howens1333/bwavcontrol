@@ -350,6 +350,10 @@ def main():
         time.sleep(0.3)
         check("live: offline after the app disconnects", live_reason() == "offline")
 
+        # 6c. A plain cross-site style request must not restart REAPER.
+        check("reaper: restart refused without the app's header",
+              http("/api/reaper/restart", "POST", b"")[0] == 403)
+
         # 7. Clean output, no bytecode written into the read-only bundle.
         check("no __pycache__ created in server dir",
               not any("__pycache__" in d for _, ds, _ in os.walk(server_dir) for d in ds))

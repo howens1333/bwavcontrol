@@ -72,6 +72,41 @@
     }
   }
 
+  // Quit & Reopen Reaper is done by AV Control itself, not Companion. It ends
+  // any recording, so it needs a second tap within 4 seconds.
+  function restartReaper(button) {
+    if (button.disabled) return;
+    var label = button.getAttribute("data-label");
+
+    if (!button.armTimer) {
+      button.textContent = "Stops recording. Tap again";
+      button.armTimer = setTimeout(function () {
+        button.armTimer = null;
+        button.textContent = label;
+      }, 4000);
+      return;
+    }
+    clearTimeout(button.armTimer);
+    button.armTimer = null;
+    button.textContent = "Restarting Reaper...";
+    button.disabled = true;
+    button.className += " is-sending";
+
+    var request = new XMLHttpRequest();
+    request.open("POST", "/api/reaper/restart", true);
+    request.timeout = 75000;
+    request.setRequestHeader("X-AVControl", "1");
+    request.onreadystatechange = function () {
+      if (request.readyState !== 4) return;
+      var message = "Could not reach AV Control. Check the Mac.";
+      try { message = JSON.parse(request.responseText).message || message; } catch (error) {}
+      button.disabled = false;
+      button.textContent = label;
+      removeClass(button, "is-sending");
+      showToast(message, request.status === 200 ? "ok" : "err");
+    };
+    request.send(null);
+  }
 
   // ------------------------------------------------------------------
   // Layout: size every button to fill the space that is really available.
@@ -154,7 +189,8 @@
     for (i = 0; i < buttons.length; i += 1) {
       (function (button) {
         button.addEventListener("click", function () {
-          sendCompanionPress(button);
+          if (button.getAttribute("data-reaper-restart")) restartReaper(button);
+          else sendCompanionPress(button);
         }, false);
       }(buttons[i]));
     }

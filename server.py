@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, urlparse
 import announcements
 import live_feed
 import plan_annotations
+import reaper
 
 
 # ============================================================
@@ -812,6 +813,9 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if urlparse(self.path).path == "/api/live/ingest":
             live_feed.ingest(self)
+            return
+        if urlparse(self.path).path == "/api/reaper/restart":
+            reaper.restart(self)
             return
         if not self._proxy_companion_if_needed():
             self.send_error(405)

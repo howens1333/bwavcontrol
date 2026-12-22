@@ -8,5 +8,7 @@
 	<key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
 	<!-- ATEM USB video for the Live page. -->
 	<key>com.apple.security.device.camera</key><true/>
+	<!-- Quit and reopen REAPER. -->
+	<key>com.apple.security.automation.apple-events</key><true/>
 </dict>
 </plist>
