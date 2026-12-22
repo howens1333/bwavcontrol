@@ -53,10 +53,10 @@
     css.textContent =
       ".pin-back{position:fixed;z-index:200;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.72);" +
         "display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}" +
-      ".pin-box{width:300px;padding:20px;border-radius:20px;background:#1a212a;border:1px solid #41454b;text-align:center}" +
+      ".pin-box{width:324px;padding:20px;border-radius:20px;background:#1a212a;border:1px solid #41454b;text-align:center}" +
       ".pin-note{min-height:24px;color:#eef1f5;font-size:17px}" +
       ".pin-dots{height:32px;margin:8px 0;color:#7be3b4;font-size:20px;line-height:32px}" +
-      ".pin-key{display:inline-block;width:80px;height:64px;margin:4px;border:1px solid #59616b;border-radius:12px;" +
+      ".pin-key{display:inline-block;padding:0;text-align:center;width:80px;height:64px;margin:4px;border:1px solid #59616b;border-radius:12px;" +
         "background:#3b4149;color:#fff;font-size:24px;font-weight:600;cursor:pointer}" +
       ".pin-key:active{background:#505862}.pin-ok{background:#14513c}" +
       ".pin-cancel{margin-top:10px;padding:12px 24px;border:0;background:none;color:#a2acb8;font-size:17px;cursor:pointer}";
