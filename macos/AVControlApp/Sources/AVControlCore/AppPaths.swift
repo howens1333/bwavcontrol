@@ -55,4 +55,5 @@ public enum SettingsKey {
     public static let autoStartServer = "autoStartServer"
     public static let companionHost = "companionHost"
     public static let companionPort = "companionPort"
+    public static let reaperHost = "reaperHost"
 }

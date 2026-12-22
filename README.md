@@ -45,7 +45,8 @@ old picture up. Like the rest of AVControl, anyone on the same network can open 
 | What | Where |
 |---|---|
 | Planning Center Client ID + token | `~/Library/Application Support/AVControl/credentials.json`, readable only by your Mac user, excluded from backups (set in *Configuration…*). Never in the repo, the app, or the logs. |
-| Touchscreen PIN | Optional, set in *Configuration…*. Needed on each device, once every 12 hours, before it can control equipment. Never write it in the repo. |
+| Touchscreen PIN | Optional, set in *Configuration…*. Needed on each device, once every 12 hours, before it can control equipment; asked every time for whole-system power. Never write it in the repo. |
+| Reaper Mac address | Only if REAPER is on another Mac on the network. That Mac must also run AVControl, with the same PIN. |
 | Companion address/port | *Configuration…*; blank = server default (`192.168.0.100:8000`). |
 | Announcements, plan assignments | `~/Library/Application Support/AVControl/` |
 | Server log | `~/Library/Logs/AVControl/server.log` (also *View Logs…*) |

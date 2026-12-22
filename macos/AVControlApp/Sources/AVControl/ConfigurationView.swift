@@ -9,6 +9,7 @@ struct ConfigurationView: View {
     @EnvironmentObject private var model: AppModel
     @AppStorage(SettingsKey.companionHost) private var companionHost = ""
     @AppStorage(SettingsKey.companionPort) private var companionPort = ""
+    @AppStorage(SettingsKey.reaperHost) private var reaperHost = ""
 
     @State private var clientID = ""
     @State private var token = ""
@@ -33,7 +34,7 @@ struct ConfigurationView: View {
             Section("Touchscreen PIN") {
                 SecureField("PIN (4 to 8 digits)", text: $pin,
                             prompt: Text(hasPIN ? "Saved — leave blank to keep" : "Off"))
-                Text("Asked once every 12 hours on each device before it can control equipment. Viewing pages never needs it.")
+                Text("Asked once every 12 hours on each device before it can control equipment, and every time for whole-system power. Viewing pages never needs it.")
                     .font(.caption).foregroundStyle(.secondary)
                 if hasPIN {
                     Button("Remove PIN") {
@@ -49,6 +50,12 @@ struct ConfigurationView: View {
                 TextField("Address", text: $companionHost, prompt: Text(ServerDefaults.companionHost))
                 TextField("Port", text: $companionPort, prompt: Text(String(ServerDefaults.companionPort)))
                 Text("Leave blank to use the defaults shown in grey.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section("Reaper") {
+                TextField("Reaper Mac address", text: $reaperHost, prompt: Text("This Mac"))
+                Text("Only if REAPER is on another Mac. Install AVControl there too, with the same PIN.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 

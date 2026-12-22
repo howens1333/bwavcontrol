@@ -382,7 +382,8 @@ def main():
         def try_pin(value):
             return http("/api/pin", "POST", json.dumps({"pin": value}).encode())
 
-        press = "/companion/api/location/1/0/8/press"
+        press = "/companion/api/location/1/0/4/press"
+        whole_off = "/companion/api/location/1/0/8/press"
         seen.clear()
         check("pin: viewing stays open", http("/live.html")[0] == 200 and http("/api/announcements")[0] == 200)
         check("pin: control is refused without it",
@@ -397,6 +398,14 @@ def main():
         check("pin: right PIN unlocks", st == 200 and "HttpOnly" in cookie)
         check("pin: unlocked device reaches Companion",
               http("/companion/", headers={"Cookie": cookie.split(";")[0]})[0] == 200)
+        unlocked = {"Cookie": cookie.split(";")[0]}
+        codes = [http(p, "POST", b"", unlocked)[0] for p in
+                 (whole_off, "/companion/api/location/1/0/7/press", "/companion/api/location/01/0/%38/press")]
+        check("pin: whole-system power needs the PIN again on an unlocked device", codes == [401] * 3, codes)
+        once = json.loads(try_pin("2468")[2])["pass"]
+        withpass = dict(unlocked, **{"X-AVControl-Pass": once})
+        first, second = (http(whole_off, "POST", b"", withpass)[0] for _ in range(2))
+        check("pin: each PIN entry works for one power command only", first != 401 and second == 401, (first, second))
         codes = [try_pin("1111")[0] for _ in range(6)]
         check("pin: guessing is locked out after 5 tries", codes == [403] * 5 + [429], codes)
         proc.send_signal(signal.SIGTERM)

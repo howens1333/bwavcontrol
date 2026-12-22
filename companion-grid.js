@@ -78,7 +78,7 @@
   // any recording, so it needs a second tap within 4 seconds.
   function restartReaper(button) {
     if (button.disabled) return;
-    var label = button.getAttribute("data-label");
+    var label = "Restart Reaper";
 
     if (!button.armTimer) {
       button.textContent = "Stops recording. Tap again";
@@ -94,7 +94,7 @@
   }
 
   function sendRestart(button) {
-    var label = button.getAttribute("data-label");
+    var label = "Restart Reaper";
     button.textContent = "Restarting Reaper...";
     button.disabled = true;
     button.className += " is-sending";

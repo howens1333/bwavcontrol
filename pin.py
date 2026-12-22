@@ -4,25 +4,34 @@ The PIN comes from the environment only (the Mac app's Configuration window);
 never write it in this repository, which is public. With no PIN set, nothing
 is locked. Entering it unlocks that one device for UNLOCK_HOURS, or until the
 server restarts. Viewing pages never needs it.
+
+Whole-system power is stricter: it needs the PIN every single time, even on an
+unlocked device. Each correct PIN gives one short-lived, single-use pass.
 """
 import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import threading
 import time
 from http.cookies import CookieError, SimpleCookie
+from urllib.parse import unquote
 
 PIN = os.environ.get("AVCONTROL_PIN", "").strip()
 UNLOCK_HOURS = 12
 MAX_TRIES = 5
 LOCKOUT_SECONDS = 60
 COOKIE = "avcontrol_unlock"
+PASS_SECONDS = 30
+# Companion page/row/column of Whole System On and Off (see services.html).
+EVERY_TIME = re.compile(r"^/api/location/0*1/0*0/0*[78]/")
 
 _key = secrets.token_bytes(32)
 _lock = threading.Lock()
 _tries = {}                     # address -> [wrong tries, time of the last one]
+_passes = {}                    # single-use pass -> time it expires
 
 
 def _sign(expires):
@@ -48,6 +57,25 @@ def allow(handler):
     handler.close_connection = True
     handler.send_json(401, {"pinRequired": True, "message": "Enter the PIN."})
     return False
+
+
+def allow_companion(handler, path):
+    """allow(), plus a fresh PIN if `path` presses whole-system power."""
+    if not allow(handler):
+        return False
+    if not PIN or not EVERY_TIME.match(unquote(path)):
+        return True
+    with _lock:
+        expires = _passes.pop(handler.headers.get("X-AVControl-Pass", ""), 0)
+    if expires > time.monotonic():
+        return True
+    handler.close_connection = True
+    handler.send_json(401, {"pinRequired": True, "message": "Enter the PIN."})
+    return False
+
+
+def status(handler):
+    handler.send_json(200, {"required": bool(PIN)})
 
 
 def enter(handler):
@@ -81,6 +109,11 @@ def enter(handler):
         handler.send_json(403, {"message": "Wrong PIN."})
         return
     expires = int(time.time()) + UNLOCK_HOURS * 3600
-    handler.send_json(200, {"message": "Unlocked."}, {
+    one_time = secrets.token_urlsafe(24)
+    with _lock:
+        for old in [key for key, end in _passes.items() if end <= now]:
+            del _passes[old]
+        _passes[one_time] = now + PASS_SECONDS
+    handler.send_json(200, {"message": "Unlocked.", "pass": one_time}, {
         "Set-Cookie": f"{COOKIE}={expires}.{_sign(expires)}; Path=/; "
                       f"Max-Age={UNLOCK_HOURS * 3600}; HttpOnly; SameSite=Strict"})

@@ -80,14 +80,9 @@ public enum ServerConfigurationBuilder {
         if let pin = CredentialStore.read(.controlPIN) { env["AVCONTROL_PIN"] = pin }
 
         // Optional Companion overrides. Blank = keep server.py's own default.
-        let host = (defaults.string(forKey: SettingsKey.companionHost) ?? "").trimmingCharacters(in: .whitespaces)
-        if !host.isEmpty {
-            let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")
-            guard host.unicodeScalars.allSatisfy(allowed.contains) else {
-                throw ServerError.invalidConfiguration("The Companion address “\(host)” is not valid. Fix it in Configuration….")
-            }
-            env["COMPANION_HOST"] = host
-        }
+        if let host = try address(SettingsKey.companionHost, name: "Companion", defaults) { env["COMPANION_HOST"] = host }
+        // Set only when REAPER is on another Mac that also runs AVControl.
+        if let host = try address(SettingsKey.reaperHost, name: "Reaper Mac", defaults) { env["REAPER_HOST"] = host }
         let portText = (defaults.string(forKey: SettingsKey.companionPort) ?? "").trimmingCharacters(in: .whitespaces)
         if !portText.isEmpty {
             guard let port = Int(portText), (1...65535).contains(port) else {
@@ -101,5 +96,16 @@ public enum ServerConfigurationBuilder {
                                          port: AppPaths.serverPort,
                                          environment: env,
                                          secrets: [clientID, token, LiveFeed.token])
+    }
+
+    /// A host name or IP address from settings; nil when left blank.
+    private static func address(_ key: String, name: String, _ defaults: UserDefaults) throws -> String? {
+        let host = (defaults.string(forKey: key) ?? "").trimmingCharacters(in: .whitespaces)
+        if host.isEmpty { return nil }
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")
+        guard host.unicodeScalars.allSatisfy(allowed.contains) else {
+            throw ServerError.invalidConfiguration("The \(name) address “\(host)” is not valid. Fix it in Configuration….")
+        }
+        return host
     }
 }

@@ -333,7 +333,7 @@
 
 
   /* =====================================================
-     SHUT DOWN CONFIRMATION
+     WHOLE-SYSTEM POWER CONFIRMATION
      ===================================================== */
 
   .scrim {
@@ -674,7 +674,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
 @media (prefers-reduced-motion:reduce) { body.system-page * { transition:none !important; } }
 </style>
 <link rel="stylesheet" href="components.css?v=20261213-1">
-<link rel="stylesheet" href="home-look.css?v=20261222-1">
+<link rel="stylesheet" href="home-look.css?v=20261222-2">
 </head>
 <body class="system-page hl">
 
@@ -701,10 +701,17 @@ body.system-page .individual-control .command-button[data-position="off"]:active
   <!-- ================= CONTROLS ================= -->
   <main class="hl-main" aria-label="System control">
     <div class="hl-col control-left">
-      <section class="hl-card feature" aria-labelledby="systemLabel">
-        <h2 class="hl-label" id="systemLabel">System power</h2>
-        <button class="hl-btn go" type="button" data-action="startup"><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg>Power On</button>
-        <button class="hl-btn stop" type="button" data-action="shutdown"><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg>Power Off</button>
+      <section class="hl-card feature">
+        <div class="hl-label">Whole system</div>
+        <h2 class="hl-title">Power On</h2>
+        <p class="control-note">Use this when you arrive.</p>
+        <button class="hl-btn go" type="button" data-action="startup">Turn everything on</button>
+      </section>
+      <section class="hl-card">
+        <div class="hl-label">Whole system</div>
+        <h2 class="hl-title">Power Off</h2>
+        <p class="control-note">Use this after everyone is done.</p>
+        <button class="hl-btn stop" type="button" data-action="shutdown">Turn everything off</button>
       </section>
     </div>
     <div class="hl-col control-right">
@@ -724,6 +731,11 @@ body.system-page .individual-control .command-button[data-position="off"]:active
           <svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg>
           <div class="hl-row-text"><div class="hl-row-name">Screens</div><div class="hl-row-note">IR transmitter</div></div>
           <div class="hl-row-actions"><button class="hl-btn" type="button" data-action="screens" data-position="on" aria-label="Screens on">On</button><button class="hl-btn" type="button" data-action="screens" data-position="off" aria-label="Screens off">Off</button></div>
+        </div>
+        <div class="hl-row">
+          <svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg>
+          <div class="hl-row-text"><div class="hl-row-name">Confidence Monitor</div><div class="hl-row-note">Stage screen</div></div>
+          <div class="hl-row-actions"><button class="hl-btn" type="button" data-action="confmon" aria-label="Confidence Monitor toggle">Toggle</button></div>
         </div>
       </section>
     </div>
@@ -769,8 +781,8 @@ body.system-page .individual-control .command-button[data-position="off"]:active
   <a href="index.html" data-nav="home">Home</a>
   <a href="services.html" data-nav="control">Control</a>
   <a href="plan.html" data-nav="plan">Today's Plan</a>
-  <a href="companion.html" data-nav="companion">Companion</a>
   <a href="live.html" data-nav="live">Cameras</a>
+  <a href="companion.html" data-nav="companion">Companion</a>
 </nav>
 
 
@@ -790,7 +802,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
 
 
 <script src="ui.js"></script>
-<script src="pin.js?v=20261222-1"></script>
+<script src="pin.js?v=20261222-2"></script>
 <script>
 (() => {
   "use strict";
@@ -808,6 +820,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
     shutdown: { page: 1, row: 0, column: 8 },
     lighting: { off: { page: 1, row: 0, column: 2 }, on: { page: 1, row: 0, column: 1 } },
     av:       { page: 1, row: 0, column: 3 },
+    confmon:  { page: 1, row: 0, column: 6 },
     screens:  { off: { page: 1, row: 0, column: 5 }, on: { page: 1, row: 0, column: 4 } }
   };
 
@@ -862,7 +875,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
 
   const sending = new Set();
 
-  async function pressButton(action, position) {
+  async function pressButton(action, position, pass) {
     const cfg = position ? BUTTONS[action][position] : BUTTONS[action];
     if (!cfg) {
       toast("This button is not set up yet.", "err");
@@ -877,9 +890,9 @@ body.system-page .individual-control .command-button[data-position="off"]:active
     const url = `${COMPANION_BASE}/api/location/${cfg.page}/${cfg.row}/${cfg.column}/press`;
 
     try {
-      const res = await timedFetch(url, { method: "POST", cache: "no-store" }, 8000);
+      const res = await timedFetch(url, { method: "POST", cache: "no-store", headers: pass ? { "X-AVControl-Pass": pass } : {} }, 8000);
       if (res.status === 401) {
-        AVPin.ask(() => pressButton(action, position));
+        AVPin.ask(p => pressButton(action, position, p), SYSTEM[action] && SYSTEM[action].pin);
         return false;
       }
       if (res.status !== 200) {
@@ -900,19 +913,38 @@ body.system-page .individual-control .command-button[data-position="off"]:active
   document.querySelectorAll("[data-action]").forEach(button => {
     button.addEventListener("click", () => {
       const action = button.dataset.action;
-      if (action === "shutdown") openConfirm();
+      if (SYSTEM[action]) askSystem(action);
       else pressButton(action, button.dataset.position);
     });
   });
 
 
   /* =====================================================
-     SHUT DOWN CONFIRMATION
+     WHOLE-SYSTEM POWER CONFIRMATION
      ===================================================== */
 
-  let confirmTimer;
+  // Whole-system power always needs a second step: the PIN if one is set
+  // (the server insists on it every time), otherwise this question.
+  const SYSTEM = {
+    startup:  { pin: "PIN to turn everything on", title: "Turn everything on?", body: "This powers up the whole system.", yes: "Turn on" },
+    shutdown: { pin: "PIN to turn everything off", title: "Turn everything off?", body: "This shuts down the whole system.", yes: "Turn off" }
+  };
+  let confirmTimer, confirming = "", pinRequired = false;
 
-  function openConfirm() {
+  timedFetch("/api/pin", { cache: "no-store" }, 5000).then(r => r.json())
+    .then(d => { pinRequired = !!d.required; }).catch(() => {});
+
+  function askSystem(action) {
+    if (pinRequired) AVPin.ask(p => pressButton(action, undefined, p), SYSTEM[action].pin);
+    else openConfirm(action);
+  }
+
+  function openConfirm(action) {
+    confirming = action;
+    $("dlgTitle").textContent = SYSTEM[action].title;
+    $("dlgBody").textContent = SYSTEM[action].body;
+    $("dlgOk").textContent = SYSTEM[action].yes;
+    $("dlgOk").className = "dlg-btn " + (action === "shutdown" ? "danger" : "go");
     $("confirm").hidden = false;
     $("dlgCancel").focus();
 
@@ -930,7 +962,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
 
   $("dlgOk").addEventListener("click", () => {
     closeConfirm();
-    pressButton("shutdown");
+    pressButton(confirming);
   });
 
   $("confirm").addEventListener("click", e => {

@@ -1,8 +1,9 @@
 /* PIN pad. When a control request answers 401, call AVPin.ask(retry): it shows
-   the pad and runs retry once the PIN is right. Plain ES5 for the Crestron. */
+   the pad and runs retry(pass) once the PIN is right. Whole-system power must
+   send that single-use pass back as X-AVControl-Pass. Plain ES5 for the Crestron. */
 (function () {
   "use strict";
-  var MAX = 8, digits = "", retry = null, busy = false, root, dots, note;
+  var MAX = 8, digits = "", prompt = "", retry = null, busy = false, root, dots, note;
 
   function make(tag, className, text) {
     var node = document.createElement(tag);
@@ -12,7 +13,7 @@
   }
   function show(message) {
     dots.textContent = digits ? new Array(digits.length + 1).join("\u25CF ") : "";
-    note.textContent = message || "Enter the PIN to use controls.";
+    note.textContent = message || prompt;
   }
   function close() { root.style.display = "none"; digits = ""; retry = null; }
 
@@ -27,9 +28,10 @@
       if (xhr.readyState !== 4) return;
       busy = false;
       if (xhr.status === 200) {
-        var next = retry;
+        var next = retry, pass = "";
+        try { pass = JSON.parse(xhr.responseText)["pass"]; } catch (e) {}
         close();
-        if (next) next();
+        if (next) next(pass);
         return;
       }
       var message = "Can\u2019t reach AV Control.";
@@ -97,8 +99,9 @@
   }
 
   window.AVPin = {
-    ask: function (next) {
+    ask: function (next, message) {
       if (!root) build();
+      prompt = message || "Enter the PIN to use controls.";
       digits = "";
       retry = next;
       root.style.display = "";

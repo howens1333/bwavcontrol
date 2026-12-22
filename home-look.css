@@ -40,8 +40,8 @@ body.hl .bottom-nav { padding-left:18px !important; padding-right:18px !importan
 
 /* ---------- Control ---------- */
 .control-left { width:39%; } .control-right { width:61%; }
-.control-left .hl-btn { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; -webkit-justify-content:center; justify-content:center; -webkit-flex:1 1 0; flex:1 1 0; margin-top:16px; border-radius:16px; font-size:27px; font-weight:650; letter-spacing:-.02em; }
-.control-left .hl-btn .ico { margin-right:14px; font-size:30px; }
+.control-note { margin:8px 0 0; color:#a5acb7; font-size:15px; }
+.control-left .hl-btn { height:72px; margin-top:auto; font-size:18px; }
 .control-head { -webkit-flex:none; flex:none; padding-bottom:18px; border-bottom:1px solid rgba(255,255,255,.075); }
 .hl-row { display:-webkit-flex; display:flex; -webkit-flex:1 1 0; flex:1 1 0; -webkit-align-items:center; align-items:center; border-bottom:1px solid rgba(255,255,255,.055); }
 .hl-row:last-child { border-bottom:0; }
@@ -54,9 +54,13 @@ body.hl .bottom-nav { padding-left:18px !important; padding-right:18px !importan
 .hl-row-actions .hl-btn + .hl-btn { margin-left:12px; }
 
 /* ---------- Companion ---------- */
-.companion-left { width:56%; } .companion-right { width:44%; }
-.companion-page .hl-card { padding:18px 20px 20px; }
-.companion-row { display:-webkit-flex; display:flex; -webkit-flex:1 1 0; flex:1 1 0; min-height:56px; margin-top:12px; }
+.companion-left { width:39%; } .companion-right { width:61%; }
+.companion-tall { -webkit-flex:1.4 1 0; flex:1.4 1 0; }
+.companion-head { display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; -webkit-flex:none; flex:none; min-height:20px; }
+.companion-head .hl-label { -webkit-flex:1 1 0; flex:1 1 0; }
+.hl-btn.small { min-height:44px; padding:6px 16px; border-radius:10px; background:transparent; color:#a5acb7; font-size:14px; }
+.companion-sub { -webkit-flex:none; flex:none; margin-top:20px; color:#a5acb7; font-size:15px; }
+.companion-row { display:-webkit-flex; display:flex; -webkit-flex:1 1 0; flex:1 1 0; min-height:52px; margin-top:12px; }
 .companion-row .hl-btn { -webkit-flex:1 1 0; flex:1 1 0; }
 .companion-row .hl-btn + .hl-btn { margin-left:12px; }
 .companion-button.is-sending { opacity:.55; }
@@ -120,6 +124,7 @@ html body.hl.live-full .app { padding:0 !important; }
 .live-full .live-screen { margin:0; border:0 !important; border-radius:0; }
 
 /* ---------- Shut down dialog and PIN pad ---------- */
+body.hl .dlg-btn.go { border:1px solid #2f7a5c; background:#1d5941; color:#fff; }
 body.hl .dlg-btn.danger { border:1px solid #85424a; background:#7a3239; color:#fff; }
 body.hl .dialog, body.hl .pin-box { border:1px solid rgba(255,255,255,.075); border-radius:20px; background:#22252b; }
 
@@ -128,7 +133,7 @@ body.hl .dialog, body.hl .pin-box { border:1px solid rgba(255,255,255,.075); bor
   body.hl .app { height:auto !important; min-height:100vh !important; padding-left:16px !important; padding-right:16px !important; overflow:visible !important; }
   body.system-page .hl-main, body.companion-page .hl-main { display:block; }
   .hl-col { width:auto !important; margin:0 0 14px !important; }
-  .control-left .hl-btn { min-height:84px; }
+  .control-left .hl-btn { margin-top:16px; }
   .hl-row { padding:12px 0; } .hl-row-actions { width:200px; }
   body.hl.plan-page .plan-head { display:block; } body.hl.plan-page .plan-head .tabbar { width:auto; margin-top:14px !important; }
 }

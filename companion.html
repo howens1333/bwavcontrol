@@ -7,7 +7,7 @@
 <title>Companion</title>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="components.css?v=20261213-1">
-<link rel="stylesheet" href="home-look.css?v=20261222-1">
+<link rel="stylesheet" href="home-look.css?v=20261222-2">
 </head>
 <body class="companion-page hl">
 <div class="app" id="app">
@@ -22,60 +22,50 @@
 
   <main class="hl-main" aria-label="Companion controls">
     <div class="hl-col companion-left">
-      <section class="hl-card" aria-label="Power">
-        <h2 class="hl-label">Power</h2>
+      <section class="hl-card companion-tall" aria-label="Slides">
+        <div class="companion-head"><h2 class="hl-label">Slides</h2></div>
         <div class="companion-row">
-          <button class="companion-button hl-btn" type="button" data-label="Lighting Pwr On" data-page="1" data-row="0" data-column="1">Lighting Pwr On</button>
-          <button class="companion-button hl-btn" type="button" data-label="Lighting Pwr Off" data-page="1" data-row="0" data-column="2">Lighting Pwr Off</button>
-          <button class="companion-button hl-btn" type="button" data-label="Proj On" data-page="1" data-row="0" data-column="4">Proj On</button>
-          <button class="companion-button hl-btn" type="button" data-label="Proj Off" data-page="1" data-row="0" data-column="5">Proj Off</button>
+          <button class="companion-button hl-btn" type="button" data-label="Worship Macro" data-page="1" data-row="1" data-column="2">Worship</button>
+          <button class="companion-button hl-btn" type="button" data-label="Scripture Macro" data-page="1" data-row="1" data-column="3">Scripture</button>
         </div>
         <div class="companion-row">
-          <button class="companion-button hl-btn" type="button" data-label="Main Rack Toggle" data-page="1" data-row="0" data-column="3">Main Rack Toggle</button>
-          <button class="companion-button hl-btn" type="button" data-label="Conf Mon Toggle" data-page="1" data-row="0" data-column="6">Conf Mon Toggle</button>
-          <button class="companion-button hl-btn go" type="button" data-label="Whole System On" data-page="1" data-row="0" data-column="7">Whole System On</button>
-          <button class="companion-button hl-btn stop" type="button" data-label="Whole System Off" data-page="1" data-row="0" data-column="8">Whole System Off</button>
-        </div>
-      </section>
-      <section class="hl-card" aria-label="Camera">
-        <h2 class="hl-label">Camera</h2>
-        <div class="companion-row">
-          <button class="companion-button hl-btn" type="button" data-label="0 Wide" data-page="1" data-row="2" data-column="2">0 Wide</button>
-          <button class="companion-button hl-btn" type="button" data-label="1 SR" data-page="1" data-row="2" data-column="3">1 SR</button>
-          <button class="companion-button hl-btn" type="button" data-label="2 CS" data-page="1" data-row="2" data-column="4">2 CS</button>
-          <button class="companion-button hl-btn" type="button" data-label="3 SL" data-page="1" data-row="2" data-column="5">3 SL</button>
+          <button class="companion-button hl-btn" type="button" data-label="Sermon Point Macro" data-page="1" data-row="1" data-column="4">Sermon Point</button>
+          <button class="companion-button hl-btn" type="button" data-label="Image Macro" data-page="1" data-row="1" data-column="5">Image</button>
         </div>
         <div class="companion-row">
-          <button class="companion-button hl-btn" type="button" data-label="MOVESE Presets" data-page="1" data-row="2" data-column="1">MOVESE Presets</button>
-          <button class="companion-button hl-btn" type="button" data-label="4 SR Wide" data-page="1" data-row="2" data-column="6">4 SR Wide</button>
-          <button class="companion-button hl-btn" type="button" data-label="5 CS Wide" data-page="1" data-row="2" data-column="7">5 CS Wide</button>
-          <button class="companion-button hl-btn" type="button" data-label="6 SL Wide" data-page="1" data-row="2" data-column="8">6 SL Wide</button>
-        </div>
-      </section>
-    </div>
-    <div class="hl-col companion-right">
-      <section class="hl-card" aria-label="Slides">
-        <h2 class="hl-label">Slides</h2>
-        <div class="companion-row">
-          <button class="companion-button hl-btn" type="button" data-label="Worship Macro" data-page="1" data-row="1" data-column="2">Worship Macro</button>
-          <button class="companion-button hl-btn" type="button" data-label="Scripture Macro" data-page="1" data-row="1" data-column="3">Scripture Macro</button>
-          <button class="companion-button hl-btn" type="button" data-label="Sermon Point Macro" data-page="1" data-row="1" data-column="4">Sermon Point Macro</button>
-        </div>
-        <div class="companion-row">
-          <button class="companion-button hl-btn" type="button" data-label="Image Macro" data-page="1" data-row="1" data-column="5">Image Macro</button>
-          <button class="companion-button hl-btn" type="button" data-label="Video Macro" data-page="1" data-row="1" data-column="6">Video Macro</button>
+          <button class="companion-button hl-btn" type="button" data-label="Video Macro" data-page="1" data-row="1" data-column="6">Video</button>
           <button class="companion-button hl-btn" type="button" data-label="Clear Slides" data-page="1" data-row="1" data-column="1">Clear Slides</button>
         </div>
       </section>
       <section class="hl-card" aria-label="Recording">
-        <h2 class="hl-label">Recording</h2>
+        <div class="companion-head"><h2 class="hl-label">Recording</h2></div>
         <div class="companion-row">
-          <button class="companion-button hl-btn" type="button" data-label="Start Recording" data-page="1" data-row="3" data-column="2">Start Recording</button>
-          <button class="companion-button hl-btn" type="button" data-label="Stop Recording" data-page="1" data-row="3" data-column="3">Stop Recording</button>
+          <button class="companion-button hl-btn" type="button" data-label="Start Recording" data-page="1" data-row="3" data-column="2">Start</button>
+          <button class="companion-button hl-btn" type="button" data-label="Stop Recording" data-page="1" data-row="3" data-column="3">Stop</button>
         </div>
         <div class="companion-row">
-          <button class="companion-button hl-btn" type="button" data-label="New Reaper File" data-page="1" data-row="3" data-column="1">New Reaper File</button>
-          <button class="companion-button hl-btn" type="button" data-label="Quit &amp; Reopen Reaper" data-reaper-restart="1">Quit &amp; Reopen Reaper</button>
+          <button class="companion-button hl-btn" type="button" data-label="New Reaper File" data-page="1" data-row="3" data-column="1">New File</button>
+          <button class="companion-button hl-btn" type="button" data-label="Quit &amp; Reopen Reaper" data-reaper-restart="1">Restart Reaper</button>
+        </div>
+      </section>
+    </div>
+    <div class="hl-col companion-right">
+      <section class="hl-card" aria-label="Camera">
+        <div class="companion-head"><h2 class="hl-label">Camera</h2><button class="companion-button hl-btn small" type="button" data-label="MOVESE Presets" data-page="1" data-row="2" data-column="1">MOVESE Presets</button></div>
+        <div class="companion-row">
+          <button class="companion-button hl-btn" type="button" data-label="0 Wide" data-page="1" data-row="2" data-column="2">Full Stage</button>
+        </div>
+        <div class="companion-sub">Close</div>
+        <div class="companion-row">
+          <button class="companion-button hl-btn" type="button" data-label="1 SR" data-page="1" data-row="2" data-column="3">Stage Right</button>
+          <button class="companion-button hl-btn" type="button" data-label="2 CS" data-page="1" data-row="2" data-column="4">Center</button>
+          <button class="companion-button hl-btn" type="button" data-label="3 SL" data-page="1" data-row="2" data-column="5">Stage Left</button>
+        </div>
+        <div class="companion-sub">Wide</div>
+        <div class="companion-row">
+          <button class="companion-button hl-btn" type="button" data-label="4 SR Wide" data-page="1" data-row="2" data-column="6">Stage Right</button>
+          <button class="companion-button hl-btn" type="button" data-label="5 CS Wide" data-page="1" data-row="2" data-column="7">Center</button>
+          <button class="companion-button hl-btn" type="button" data-label="6 SL Wide" data-page="1" data-row="2" data-column="8">Stage Left</button>
         </div>
       </section>
     </div>
@@ -86,13 +76,13 @@
   <a href="index.html" data-nav="home">Home</a>
   <a href="services.html" data-nav="control">Control</a>
   <a href="plan.html" data-nav="plan">Today's Plan</a>
-  <a href="companion.html" data-nav="companion" aria-current="page">Companion</a>
   <a href="live.html" data-nav="live">Cameras</a>
+  <a href="companion.html" data-nav="companion" aria-current="page">Companion</a>
 </nav>
 
 <script src="ui.js"></script>
 <script>AV.initHeader();</script>
-<script src="pin.js?v=20261222-1"></script>
-<script src="companion-grid.js?v=20261222-2"></script>
+<script src="pin.js?v=20261222-2"></script>
+<script src="companion-grid.js?v=20261222-3"></script>
 </body>
 </html>

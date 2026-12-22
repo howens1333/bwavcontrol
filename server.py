@@ -626,9 +626,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def proxy_companion(self):
         """Reverse-proxy Companion, including its WebSocket connection, under /companion/."""
-        if not pin.allow(self):
-            return
         parsed = urlparse(self.path)
+        if not pin.allow_companion(self, parsed.path[len(COMPANION_PREFIX):]):
+            return
         if parsed.path == COMPANION_PREFIX:
             self.send_response(308)
             self.send_header("Location", COMPANION_PREFIX + "/")
@@ -771,6 +771,10 @@ class Handler(SimpleHTTPRequestHandler):
 
         if path == "/api/plan-annotations":
             plan_annotations.get(self)
+            return
+
+        if path == "/api/pin":
+            pin.status(self)
             return
 
         if path == "/api/live/frame":

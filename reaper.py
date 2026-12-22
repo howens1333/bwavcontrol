@@ -1,4 +1,8 @@
-"""Quit and reopen REAPER on this Mac, for the touchscreen button.
+"""Quit and reopen REAPER, for the touchscreen button.
+
+REAPER can be on another Mac: run AVControl there too, with the same PIN, and
+set its address here (Configuration, or REAPER_HOST). This server then asks
+that one to do it. No Mac password or Apple ID is involved.
 
 Runs two fixed commands and takes no input from the network, so Companion's
 "run shell commands" setting can stay off.
@@ -6,11 +10,18 @@ Runs two fixed commands and takes no input from the network, so Companion's
 REAPER is asked to quit normally and is never force-quit: if it is waiting on
 a "save changes?" question, that is reported and REAPER is left alone.
 """
+import http.client
+import json
+import os
 import subprocess
 import sys
 import threading
 import time
 
+import pin
+
+HOST = os.environ.get("REAPER_HOST", "").strip()
+PORT = 8080
 QUIT = ["/usr/bin/osascript", "-e", 'tell application id "com.cockos.reaper" to quit']
 OPEN = ["/usr/bin/open", "-b", "com.cockos.reaper"]
 RUNNING = ["/usr/bin/pgrep", "-x", "REAPER"]
@@ -58,20 +69,54 @@ def _restart():
     return 200, "REAPER was restarted."
 
 
+def _ask_other_mac():
+    where = f"The Reaper Mac ({HOST})"
+
+    def post(path, body, headers):
+        conn = http.client.HTTPConnection(HOST, PORT, timeout=70)
+        try:
+            conn.request("POST", path, body, headers)
+            reply = conn.getresponse()
+            return reply.status, reply.read(10000), reply.getheader("Set-Cookie", "")
+        finally:
+            conn.close()
+
+    headers = {"X-AVControl": "1", "X-AVControl-Forwarded": "1"}
+    try:
+        if pin.PIN:
+            status, _, cookie = post("/api/pin", json.dumps({"pin": pin.PIN}), {})
+            if status in (403, 429):
+                return 502, where + " has a different PIN. Set the same one on both Macs."
+            headers["Cookie"] = cookie.split(";")[0]
+        status, body, _ = post("/api/reaper/restart", b"", headers)
+        if status == 401:
+            return 502, where + " has a PIN but this Mac doesn't. Set the same one on both."
+        if status in (404, 405):
+            return 502, where + " needs the latest AVControl."
+        return status, str(json.loads(body)["message"])
+    except (OSError, http.client.HTTPException) as exc:
+        print("Reaper Mac error:", repr(exc))
+        return 502, where + " can't be reached. Is AVControl running on it?"
+    except (ValueError, KeyError, TypeError):
+        return 502, where + " gave an unexpected answer. Update AVControl on it."
+
+
 def restart(handler):
     # A custom header can't be sent by another website without permission this
     # server never gives, so a web page elsewhere can't trigger a restart.
     if handler.headers.get("X-AVControl") != "1":
         handler.send_json(403, {"message": "Not allowed."})
         return
-    if sys.platform != "darwin":
+    # A forwarded request is always done here, so two Macs never pass it in circles.
+    remote = bool(HOST) and handler.headers.get("X-AVControl-Forwarded") != "1"
+    if not remote and sys.platform != "darwin":
         handler.send_json(501, {"message": "This only works on the Mac."})
         return
     if not _busy.acquire(blocking=False):
         handler.send_json(409, {"message": "REAPER is already restarting."})
         return
     try:
-        status, message = _restart()
+        status, message = _ask_other_mac() if remote else _restart()
     except (OSError, subprocess.SubprocessError) as exc:
         print("REAPER restart error:", repr(exc))
         status, message = 500, "Could not restart REAPER. Check the Mac."
