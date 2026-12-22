@@ -13,6 +13,7 @@ Exit status is 0 only if every check passed. Port 8080 must be free.
 """
 import argparse
 import json
+import re
 import os
 import shutil
 import signal
@@ -223,7 +224,7 @@ def main():
 
         st, h, b = http("/")
         check("GET / returns 200", st == 200, st)
-        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/theme.css", "/ui.js"):
+        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/control.js", "/theme.css", "/ui.js"):
             st, _, _ = http(page)
             check(f"GET {page} returns 200", st == 200, st)
         st, _, _ = http("/assets/crosspoint-white-mark-only.png")
@@ -311,6 +312,16 @@ def main():
         check("WebSocket path prefix stripped + prefix header sent",
               seen and seen[0][0] == "WS GET /socket.io/?EIO=4" and
               seen[0][1].get("companion-custom-prefix") == "companion", seen[:1])
+
+        # The older Crestron panel runs a browser that stops at the first piece of
+        # newer JavaScript, which leaves every button on the page dead.
+        newer = re.compile(r"=>|\?\.[A-Za-z(\[]|\?\?|^\s*(?:const|let|async|class)\s|`", re.M)
+        for page in ("index", "services", "plan", "live", "companion"):
+            html = http("/%s.html" % page)[2].decode()
+            code = re.findall(r"<script[^>]*>(.*?)</script>", html, re.S)
+            code += [http("/" + src)[2].decode() for src in re.findall(r'<script src="([^"?]+)', html)]
+            found = newer.search(re.sub(r"/\*.*?\*/", "", "\n".join(code), flags=re.S))
+            check(page + " runs on the older touchscreen browser", not found, found and found.group())
 
         st, _, b = http("/api/welcome")
         check("welcome screen is off unless set", st == 200 and json.loads(b) == {"minutes": 0, "title": "Welcome to Crosspoint"}, b)

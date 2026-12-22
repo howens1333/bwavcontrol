@@ -315,7 +315,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 
   body:not(.home-page) .power-name {
     display: block;
-    font-size: clamp(19px, 1.8vw, 25px) !important;
+    font-size: 23px !important; font-size: clamp(19px, 1.8vw, 25px) !important;
     line-height: 1.15;
     overflow-wrap: anywhere;
   }
@@ -571,7 +571,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 
   body:not(.home-page) .power-name {
     display: block;
-    font-size: clamp(19px, 1.7vw, 24px) !important;
+    font-size: 22px !important; font-size: clamp(19px, 1.7vw, 24px) !important;
     line-height: 1.18;
     font-weight: 620 !important;
     letter-spacing: -.02em;
@@ -649,7 +649,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 
   body:not(.home-page) .tile .label {
     display: block;
-    font-size: clamp(14px, 1.25vw, 17px) !important;
+    font-size: 16px !important; font-size: clamp(14px, 1.25vw, 17px) !important;
     line-height: 1.25;
     font-weight: 620 !important;
     letter-spacing: -.01em;
@@ -834,7 +834,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 .home-page .welcome-photo,
 .home-page .welcome-shade {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   width: 100%;
   height: 100%;
 }
@@ -868,7 +868,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 .home-page .welcome-title {
   margin-top: 9px;
   color: #fff;
-  font-size: clamp(30px, 3vw, 46px);
+  font-size: 38px; font-size: clamp(30px, 3vw, 46px);
   line-height: 1.02;
   font-weight: 680;
   letter-spacing: -.045em;
@@ -906,7 +906,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 .home-page .countdown-time {
   flex: none;
   color: #fff;
-  font-size: clamp(22px, 2.4vw, 32px);
+  font-size: 31px; font-size: clamp(22px, 2.4vw, 32px);
   line-height: 1;
   font-weight: 650;
   letter-spacing: -.035em;
@@ -928,7 +928,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 }
 .home-page .today-heading h2 {
   margin: 5px 0 0;
-  font-size: clamp(24px, 2.3vw, 32px);
+  font-size: 29px; font-size: clamp(24px, 2.3vw, 32px);
   line-height: 1.08;
   font-weight: 650;
   letter-spacing: -.035em;
@@ -1061,7 +1061,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   .home-page .home-main { gap: 12px; }
   .home-page .welcome-content { inset: 18px 22px 108px; }
   .home-page .welcome-logo { max-height: 48px; width: min(190px, 55%); }
-  .home-page .welcome-title { font-size: clamp(26px, 2.5vw, 36px); }
+  .home-page .welcome-title { font-size: 32px; font-size: clamp(26px, 2.5vw, 36px); }
   .home-page .countdown { min-height: 88px; padding: 13px 20px; }
   .home-page .countdown-time { font-size: 25px; }
   .home-page .today-panel { padding: 17px 21px 12px; }
@@ -1151,7 +1151,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
     backdrop-filter: none;
   }
   body.home-page .countdown-time {
-    font-size: clamp(25px, 2.5vw, 34px);
+    font-size: 32px; font-size: clamp(25px, 2.5vw, 34px);
   }
 /* Shared header/navigation are defined only in components.css. */
 
@@ -1169,7 +1169,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 
   body.home-page .home-main { gap: 12px; }
   body.home-page .welcome-content { inset: 20px 22px; }
-  body.home-page .welcome-title { font-size: clamp(26px, 2.5vw, 36px); }
+  body.home-page .welcome-title { font-size: 32px; font-size: clamp(26px, 2.5vw, 36px); }
   body.home-page .today-panel { padding: 16px 20px 12px; }
   body.home-page .today-heading { padding-bottom: 9px; }
   body.home-page .today-heading h2 { font-size: 24px; }
@@ -1248,12 +1248,12 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   body.home-page .countdown-panel {
     min-width: 0; min-height: 0; display: flex; flex-direction: column;
     justify-content: center; align-items: stretch; gap: clamp(18px, 3vh, 30px);
-    padding: clamp(24px, 3vw, 42px); border: 1px solid var(--line);
+    padding: 24px; padding: 38px; padding: clamp(24px, 3vw, 42px); border: 1px solid var(--line);
     border-radius: 20px; background: linear-gradient(145deg, #252a32 0%, #1d2026 72%);
   }
   body.home-page .countdown-label { color: var(--text-2); font-size: 12px; font-weight: 750; letter-spacing: .16em; }
   body.home-page .countdown-time {
-    color: #f3f5f8; font-size: clamp(38px, 5.2vw, 76px); line-height: 1;
+    color: #f3f5f8; font-size: 67px; font-size: clamp(38px, 5.2vw, 76px); line-height: 1;
     font-weight: 650; letter-spacing: -.055em; font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   body.home-page .countdown-progress { width: 100%; height: 7px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.11); }
@@ -1268,7 +1268,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 
   body.home-page .home-main { gap: 12px; }
   body.home-page .countdown-panel { padding: 22px; gap: 20px; }
-  body.home-page .countdown-time { font-size: clamp(32px, 4.2vw, 56px); }
+  body.home-page .countdown-time { font-size: 54px; font-size: clamp(32px, 4.2vw, 56px); }
   body.home-page .today-panel { padding: 15px 20px 11px; }
   body.home-page .today-heading { padding-bottom: 9px; }
   body.home-page .today-heading h2 { font-size: 24px; }
@@ -1294,7 +1294,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
     border-radius: 18px; background: linear-gradient(145deg, #252a32, #1d2026);
   }
   body.home-page .countdown-label { color: var(--text-2); font-size: 11px; font-weight: 750; letter-spacing: .15em; }
-  body.home-page .countdown-time { font-size: clamp(36px, 10vw, 58px); font-weight: 650; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  body.home-page .countdown-time { font-size: 58px; font-size: clamp(36px, 10vw, 58px); font-weight: 650; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
   body.home-page .countdown-progress { height: 6px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.11); }
   body.home-page .countdown-progress-fill { width: 0%; height: 100%; border-radius: inherit; background: #9bbfff; }
   body.home-page .today-panel { min-height: 360px; }
@@ -1338,17 +1338,17 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   body.home-page .countdown-panel {
     justify-content: center;
     gap: clamp(14px, 2.4vh, 26px);
-    padding: clamp(20px, 2.4vw, 34px);
+    padding: 20px; padding: 31px; padding: clamp(20px, 2.4vw, 34px);
   }
   body.home-page .countdown-time {
-    font-size: clamp(32px, 4.4vw, 64px);
+    font-size: 56px; font-size: clamp(32px, 4.4vw, 64px);
   }
   body.home-page .announcements-panel {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     gap: 16px;
-    padding: clamp(18px, 2.2vw, 28px);
+    padding: 18px; padding: 28px; padding: clamp(18px, 2.2vw, 28px);
     border: 1px solid var(--line);
     border-radius: 20px;
     background: var(--surface);
@@ -1360,7 +1360,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
   body.home-page .today-panel {
     display: flex;
     flex-direction: column;
-    padding: clamp(15px, 1.8vw, 24px);
+    padding: 15px; padding: 23px; padding: clamp(15px, 1.8vw, 24px);
   }
   body.home-page .today-heading {
     flex: 0 0 auto;
@@ -1446,7 +1446,7 @@ body.home-page .soon{font-size:12px;padding:5px 8px}
 .home-page .announcement-item strong { display:block; color:var(--text); font-size:16px; font-weight:650; }
 .home-page .announcement-item p { margin:5px 0 0; color:var(--text-2); font-size:14px; line-height:1.4; white-space:pre-wrap; overflow-wrap:anywhere; }
 .announcement-modal {
-  display:none; position:fixed; inset:0; z-index:300; padding:24px;
+  display:none; position:fixed; top:0; right:0; bottom:0; left:0; z-index:300; padding:24px;
   background:rgba(0,0,0,.68); align-items:center; justify-content:center;
 }
 .announcement-modal.open { display:flex; }
@@ -1571,7 +1571,7 @@ body.home-page .countdown-panel {
 }
 
 </style>
-<link rel="stylesheet" href="components.css?v=20261213-1">
+<link rel="stylesheet" href="components.css?v=20261222-9">
 </head>
 <body class="home-page">
 <div class="app">
