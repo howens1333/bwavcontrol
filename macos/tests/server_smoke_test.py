@@ -19,6 +19,7 @@ import signal
 import socket
 import socketserver
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = 8080
 FAKE_ID = "smoketest-client-id-0000"
 FAKE_PAT = "smoketest-pat-secret-9999"
+LIVE_TOKEN = "smoketest-live-token"
 COMPANION_PORT = 18000
 
 results = []
@@ -166,6 +168,7 @@ def clean_env(data_dir):
         "AVCONTROL_VERSION": "smoke-test",
         "COMPANION_HOST": "127.0.0.1",
         "COMPANION_PORT": str(COMPANION_PORT),
+        "AVCONTROL_LIVE_TOKEN": LIVE_TOKEN,
     }
     return env
 
@@ -220,7 +223,7 @@ def main():
 
         st, h, b = http("/")
         check("GET / returns 200", st == 200, st)
-        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/theme.css", "/ui.js"):
+        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/theme.css", "/ui.js"):
             st, _, _ = http(page)
             check(f"GET {page} returns 200", st == 200, st)
         st, _, _ = http("/assets/crosspoint-white-mark-only.png")
@@ -309,6 +312,44 @@ def main():
               seen and seen[0][0] == "WS GET /socket.io/?EIO=4" and
               seen[0][1].get("companion-custom-prefix") == "companion", seen[:1])
 
+        # 6b. Live program picture.
+        def live_reason():
+            return json.loads(http("/api/live/status")[2])["reason"]
+
+        def ingest(token):
+            c = socket.create_connection(("127.0.0.1", PORT), timeout=5)
+            c.sendall(f"POST /api/live/ingest HTTP/1.1\r\nHost: x\r\nX-AVControl-Token: {token}\r\n\r\n".encode())
+            return c
+
+        def msg(kind, body):
+            return struct.pack(">cI", kind, len(body)) + body
+
+        check("live: offline before the app connects", live_reason() == "offline")
+        c = ingest("wrong")
+        check("live: wrong token refused", b" 403 " in c.recv(200))
+        c.close()
+        c = ingest(LIVE_TOKEN)
+        c.sendall(msg(b"S", b"no-device"))
+        time.sleep(0.3)
+        check("live: reports why there is no picture", live_reason() == "no-device")
+        check("live: no frame -> 503", http("/api/live/frame")[0] == 503)
+        jpeg = b"\xff\xd8" + b"x" * 50000 + b"\xff\xd9"
+        got = []
+        t = threading.Thread(target=lambda: got.append(http("/api/live/frame")))
+        t.start()
+        time.sleep(0.3)
+        c.sendall(msg(b"F", jpeg))
+        t.join(5)
+        check("live: a waiting panel gets the next frame intact",
+              bool(got) and got[0][0] == 200 and got[0][2] == jpeg)
+        check("live: status is live", live_reason() == "live")
+        time.sleep(2.3)
+        check("live: a frozen feed is not reported as live", live_reason() == "no-video")
+        check("live: a stale frame is never served", http("/api/live/frame")[0] == 503)
+        c.close()
+        time.sleep(0.3)
+        check("live: offline after the app disconnects", live_reason() == "offline")
+
         # 7. Clean output, no bytecode written into the read-only bundle.
         check("no __pycache__ created in server dir",
               not any("__pycache__" in d for _, ds, _ in os.walk(server_dir) for d in ds))
@@ -325,6 +366,7 @@ def main():
         out = proc.stdout.read()
         check("port released after stop", not port_open())
         check("output never contains credentials", FAKE_PAT not in out and FAKE_ID not in out)
+        check("live requests stay out of the log", "/api/live/" not in out)
         check("startup banner shows version", "AVControl smoke-test" in out, out[:200])
         check("output is line-flushed (banner visible after stop)", "AV controller running at" in out)
 

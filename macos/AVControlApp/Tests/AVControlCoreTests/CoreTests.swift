@@ -141,3 +141,16 @@ final class CredentialStoreTests: XCTestCase {
         XCTAssertNil(CredentialStore.read(.clientID))
     }
 }
+
+final class LiveFeedTests: XCTestCase {
+    func testOnlyTheSwitcherIsUsed() {
+        XCTAssertTrue(LiveFeed.isSwitcher(name: "Blackmagic Design"))
+        XCTAssertTrue(LiveFeed.isSwitcher(name: "ATEM SDI"))
+        XCTAssertFalse(LiveFeed.isSwitcher(name: "FaceTime HD Camera"))
+        XCTAssertFalse(LiveFeed.isSwitcher(name: "iPhone Camera"))
+    }
+    func testMessageFraming() {
+        XCTAssertEqual(LiveFeed.message("S", Data("live".utf8)),
+                       Data([0x53, 0, 0, 0, 4]) + Data("live".utf8))
+    }
+}

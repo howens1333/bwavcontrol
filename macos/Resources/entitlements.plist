@@ -6,5 +6,7 @@
 	     The bundled CPython loads its own extension modules and uses libffi. -->
 	<key>com.apple.security.cs.disable-library-validation</key><true/>
 	<key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+	<!-- ATEM USB video for the Live page. -->
+	<key>com.apple.security.device.camera</key><true/>
 </dict>
 </plist>

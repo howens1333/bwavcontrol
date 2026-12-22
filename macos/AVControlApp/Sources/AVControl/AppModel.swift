@@ -12,6 +12,7 @@ final class AppModel: ObservableObject {
     let server: ServerProcessManager
     let network: NetworkMonitor
     let updates: UpdateManager
+    let programFeed: ProgramFeed
     private var cancellables = Set<AnyCancellable>()
 
     private init() {
@@ -22,9 +23,11 @@ final class AppModel: ObservableObject {
         server = ServerProcessManager(logStore: store) { try ServerConfigurationBuilder.build() }
         network = NetworkMonitor()
         updates = UpdateManager()
+        programFeed = ProgramFeed()
 
         server.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         network.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        programFeed.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         updates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
     }
 

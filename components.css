@@ -136,3 +136,8 @@ body.plan-page .plist .song-key {
   margin: 0 8px !important;
   white-space: nowrap;
 }
+
+/* Five items: let "Today's Plan" use two lines on narrow phones. */
+@media (max-width: 480px) {
+  .bottom-nav a { white-space: normal !important; font-size: 13px !important; }
+}

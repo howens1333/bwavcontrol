@@ -70,6 +70,7 @@ public enum ServerConfigurationBuilder {
             "AVCONTROL_VERSION": AppInfo.version,
             "PCO_CLIENT_ID": clientID,
             "PCO_PAT": token,
+            "AVCONTROL_LIVE_TOKEN": LiveFeed.token,
         ]
         if FileManager.default.fileExists(atPath: "/etc/ssl/cert.pem") {
             env["SSL_CERT_FILE"] = "/etc/ssl/cert.pem"
@@ -96,6 +97,6 @@ public enum ServerConfigurationBuilder {
                                          dataDirectory: dataDirectory,
                                          port: AppPaths.serverPort,
                                          environment: env,
-                                         secrets: [clientID, token])
+                                         secrets: [clientID, token, LiveFeed.token])
     }
 }

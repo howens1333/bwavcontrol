@@ -28,6 +28,18 @@ The menu shows status, version, uptime and the address to use from other
 devices (for example `http://192.168.0.100:8080`, with a copy button), plus
 Start / Stop / Restart, **Open AVControl**, and **View Logs…**.
 
+## Live page (program picture)
+
+Shows the ATEM's USB video on every touchscreen at `/live.html`, about 15
+frames a second. Picture only, no sound; nothing is recorded.
+
+1. Run a USB cable from the ATEM's USB port to the Mac running AVControl.
+2. Allow **camera** access when macOS asks (it asks only once an ATEM is connected).
+3. The menu shows **Program: Live**. Check once that cuts and lower thirds on the Live page match the real screen.
+
+If frames stop, the page says **No program signal** and why; it never leaves an
+old picture up. Like the rest of AVControl, anyone on the same network can open it.
+
 ## Configuration
 
 | What | Where |

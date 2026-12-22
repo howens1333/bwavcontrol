@@ -99,6 +99,10 @@ struct MenuContentView: View {
                     Text("—").foregroundStyle(.secondary)
                 }
             }
+            row("Program") {
+                Text(model.programFeed.summary.title)
+                    .foregroundStyle(model.programFeed.summary == .live ? .primary : .secondary)
+            }
             row("Address") {
                 if let url = model.serverURL {
                     HStack(spacing: 4) {

@@ -20,6 +20,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import announcements
+import live_feed
 import plan_annotations
 
 
@@ -614,6 +615,9 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, fmt, *args):
+        # Panels ask for many live frames a second; don't fill the log with them.
+        if getattr(self, "path", "").startswith("/api/live/"):
+            return
         super().log_message(fmt, *args)
 
     def proxy_companion(self):
@@ -763,6 +767,14 @@ class Handler(SimpleHTTPRequestHandler):
             plan_annotations.get(self)
             return
 
+        if path == "/api/live/frame":
+            live_feed.get_frame(self)
+            return
+
+        if path == "/api/live/status":
+            live_feed.get_status(self)
+            return
+
         if path == COMPANION_PREFIX or path.startswith(COMPANION_PREFIX + "/"):
             self.proxy_companion()
             return
@@ -798,6 +810,9 @@ class Handler(SimpleHTTPRequestHandler):
         return False
 
     def do_POST(self):
+        if urlparse(self.path).path == "/api/live/ingest":
+            live_feed.ingest(self)
+            return
         if not self._proxy_companion_if_needed():
             self.send_error(405)
 

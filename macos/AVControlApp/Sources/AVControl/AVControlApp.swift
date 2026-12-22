@@ -54,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             signalSources.append(source)
         }
 
+        AppModel.shared.programFeed.start()
+
         if UserDefaults.standard.bool(forKey: SettingsKey.autoStartServer) {
             Task { await AppModel.shared.server.start() }
         }
