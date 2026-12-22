@@ -674,8 +674,9 @@ body.system-page .individual-control .command-button[data-position="off"]:active
 @media (prefers-reduced-motion:reduce) { body.system-page * { transition:none !important; } }
 </style>
 <link rel="stylesheet" href="components.css?v=20261213-1">
+<link rel="stylesheet" href="home-look.css?v=20261222-1">
 </head>
-<body class="system-page">
+<body class="system-page hl">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></symbol>
@@ -698,68 +699,35 @@ body.system-page .individual-control .command-button[data-position="off"]:active
   </header>
 
   <!-- ================= CONTROLS ================= -->
-  <main class="controls" aria-label="System control">
-
-    <button class="power startup" type="button" data-action="startup">
-      <span class="plate"><svg class="ico"><use href="#i-power"/></svg></span>
-      <span>
-        <span class="label">
-          <span class="power-name" style="display:block">Power On</span>
-          <span class="power-desc" style="display:block"></span>
-        </span>
-        <span class="state" aria-live="polite"></span>
-      </span>
-    </button>
-
-    <button class="power shutdown" type="button" data-action="shutdown">
-      <span class="plate"><svg class="ico"><use href="#i-power"/></svg></span>
-      <span>
-        <span class="label">
-          <span class="power-name" style="display:block">Power Off</span>
-          <span class="power-desc" style="display:block"></span>
-        </span>
-        <span class="state" aria-live="polite"></span>
-      </span>
-    </button>
-
-    <div class="individual-controls" aria-label="Individual controls">
-      <div class="individual-control" data-control="av">
-        <span class="control-icon"><svg class="ico"><use href="#i-bulb"/></svg></span>
-        <span class="control-copy">
-          <span class="control-name">Main Rack Power</span>
-          <span class="device-note">ATLAS 191</span>
-        </span>
-        <button class="control-action" type="button" data-action="av">Send command</button>
-      </div>
-
-      <div class="individual-control" data-control="lighting">
-        <span class="control-icon"><svg class="ico"><use href="#i-audio"/></svg></span>
-        <span class="control-copy">
-          <span class="control-name">Lighting Relay Power</span>
-          <span class="device-note">VISTA</span>
-          <span class="state" aria-live="polite"></span>
-        </span>
-        <span class="control-actions">
-          <button class="command-button" type="button" data-action="lighting" data-position="on">Send On</button>
-          <button class="command-button" type="button" data-action="lighting" data-position="off">Send Off</button>
-        </span>
-      </div>
-
-      <div class="individual-control" data-control="screens">
-        <span class="control-icon"><svg class="ico"><use href="#i-screen"/></svg></span>
-        <span class="control-copy">
-          <span class="control-name">Screens Power</span>
-          <span class="device-note">IR TRANSMITTER</span>
-          <span class="state" aria-live="polite"></span>
-        </span>
-        <span class="control-actions">
-          <button class="command-button" type="button" data-action="screens" data-position="on">Send On</button>
-          <button class="command-button" type="button" data-action="screens" data-position="off">Send Off</button>
-        </span>
-      </div>
+  <main class="hl-main" aria-label="System control">
+    <div class="hl-col control-left">
+      <section class="hl-card feature" aria-labelledby="systemLabel">
+        <h2 class="hl-label" id="systemLabel">System power</h2>
+        <button class="hl-btn go" type="button" data-action="startup"><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg>Power On</button>
+        <button class="hl-btn stop" type="button" data-action="shutdown"><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg>Power Off</button>
+      </section>
     </div>
-
-</main>
+    <div class="hl-col control-right">
+      <section class="hl-card" aria-labelledby="equipmentTitle">
+        <div class="control-head"><div class="hl-label">Individual controls</div><h2 class="hl-title" id="equipmentTitle">Equipment</h2></div>
+        <div class="hl-row">
+          <svg class="ico" aria-hidden="true"><use href="#i-power"/></svg>
+          <div class="hl-row-text"><div class="hl-row-name">Main Rack</div><div class="hl-row-note">Atlas 191</div></div>
+          <div class="hl-row-actions"><button class="hl-btn" type="button" data-action="av" aria-label="Main Rack toggle">Toggle</button></div>
+        </div>
+        <div class="hl-row">
+          <svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg>
+          <div class="hl-row-text"><div class="hl-row-name">Lighting Relay</div><div class="hl-row-note">Vista</div></div>
+          <div class="hl-row-actions"><button class="hl-btn" type="button" data-action="lighting" data-position="on" aria-label="Lighting Relay on">On</button><button class="hl-btn" type="button" data-action="lighting" data-position="off" aria-label="Lighting Relay off">Off</button></div>
+        </div>
+        <div class="hl-row">
+          <svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg>
+          <div class="hl-row-text"><div class="hl-row-name">Screens</div><div class="hl-row-note">IR transmitter</div></div>
+          <div class="hl-row-actions"><button class="hl-btn" type="button" data-action="screens" data-position="on" aria-label="Screens on">On</button><button class="hl-btn" type="button" data-action="screens" data-position="off" aria-label="Screens off">Off</button></div>
+        </div>
+      </section>
+    </div>
+  </main>
 
   <!-- ================= PLAN ================= -->
   <section class="drawer" aria-label="Next service plan">
@@ -802,7 +770,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
   <a href="services.html" data-nav="control">Control</a>
   <a href="plan.html" data-nav="plan">Today's Plan</a>
   <a href="companion.html" data-nav="companion">Companion</a>
-  <a href="live.html" data-nav="live">Live</a>
+  <a href="live.html" data-nav="live">Cameras</a>
 </nav>
 
 

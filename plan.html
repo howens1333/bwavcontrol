@@ -115,8 +115,9 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="plan-legacy.css?v=20261213-3">
 <link rel="stylesheet" href="components.css?v=20261213-1">
+<link rel="stylesheet" href="home-look.css?v=20261222-1">
 </head>
-<body class="plan-page">
+<body class="plan-page hl">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
 </svg>
@@ -131,28 +132,33 @@
     </div>
   </header>
 
-  <div class="plan">
-    <span class="plan-date" id="planDate">Next service</span>
-    <div class="plan-name" id="planName">Loading…</div>
-  </div>
-
-  <div class="tabbar">
-    <div class="tabs" role="tablist">
-      <button class="tab" id="tabPlan" type="button" role="tab" aria-selected="true" aria-controls="panePlan">Plan<span id="planCount"></span></button>
-      <button class="tab" id="tabTeam" type="button" role="tab" aria-selected="false" aria-controls="paneTeam">Team<span id="teamCount"></span></button>
+  <main class="hl-main">
+  <section class="hl-card plan-card" aria-labelledby="planName">
+    <div class="plan-head">
+      <div class="plan">
+        <div class="hl-label">Planning Center</div>
+        <div class="plan-name" id="planName">Loading…</div>
+        <span class="plan-date" id="planDate">Next service</span>
+      </div>
+      <div class="tabbar">
+        <div class="tabs" role="tablist">
+          <button class="tab" id="tabPlan" type="button" role="tab" aria-selected="true" aria-controls="panePlan">Plan<span id="planCount"></span></button>
+          <button class="tab" id="tabTeam" type="button" role="tab" aria-selected="false" aria-controls="paneTeam">Team<span id="teamCount"></span></button>
+        </div>
+        <button class="refresh" id="refreshBtn" type="button" aria-label="Refresh from Planning Center"><svg class="ico"><use href="#i-refresh"/></svg></button>
+      </div>
     </div>
-    <button class="refresh" id="refreshBtn" type="button" aria-label="Refresh from Planning Center"><svg class="ico"><use href="#i-refresh"/></svg></button>
-  </div>
-
-  <div class="pane fade" id="panePlan" role="tabpanel" aria-labelledby="tabPlan"><div class="plist" id="items"><div class="empty">Loading plan…</div></div></div>
-  <div class="pane fade" id="paneTeam" role="tabpanel" aria-labelledby="tabTeam" hidden><div class="board" id="teamList"></div></div>
+    <div class="pane fade" id="panePlan" role="tabpanel" aria-labelledby="tabPlan"><div class="plist" id="items"><div class="empty">Loading plan…</div></div></div>
+    <div class="pane fade" id="paneTeam" role="tabpanel" aria-labelledby="tabTeam" hidden><div class="board" id="teamList"></div></div>
+  </section>
+  </main>
 </div>
 <nav class="bottom-nav" aria-label="Main navigation">
   <a href="index.html" data-nav="home">Home</a>
   <a href="services.html" data-nav="control">Control</a>
   <a href="plan.html" data-nav="plan">Today's Plan</a>
   <a href="companion.html" data-nav="companion">Companion</a>
-  <a href="live.html" data-nav="live">Live</a>
+  <a href="live.html" data-nav="live">Cameras</a>
 </nav>
 
 
