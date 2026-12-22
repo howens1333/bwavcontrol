@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build "dist/AV Control.app": the window onto AV Server for the other Macs.
+# Build "dist/Control.app": the window onto Control Server for the other Macs.
 # Runs on Apple Silicon and Intel, macOS 13+. No Python and no server inside.
 #
 #   macos/scripts/build_client.sh
@@ -15,7 +15,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MAC="$(cd "$HERE/.." && pwd)"
 ROOT="$(cd "$MAC/.." && pwd)"
-APP="$MAC/dist/AV Control.app"
+APP="$MAC/dist/Control.app"
 BUILD="$MAC/build/client"
 BUNDLE_ID="app.bwavcontrol.Client"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
@@ -24,7 +24,7 @@ FEED_URL="https://github.com/howens1333/bwavcontrol/releases/latest/download/app
 ED_PUBLIC_KEY="$(tr -d '[:space:]' < "$MAC/Resources/sparkle_public_key.txt")"
 fail() { echo "CLIENT BUILD FAILED: $*" >&2; exit 1; }
 
-echo "==> AV Control $VERSION, signing with: $SIGN_IDENTITY"
+echo "==> Control $VERSION, signing with: $SIGN_IDENTITY"
 rm -rf "$BUILD" "$APP"
 mkdir -p "$BUILD" "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 
@@ -82,8 +82,8 @@ if [ "${LAUNCH_CHECK:-0}" = "1" ]; then
   "$APP/Contents/MacOS/AVControlClient" >"$LOG" 2>&1 &
   PID=$!
   sleep 8
-  if ! kill -0 "$PID" 2>/dev/null; then cat "$LOG"; fail "AV Control exited during launch"; fi
+  if ! kill -0 "$PID" 2>/dev/null; then cat "$LOG"; fail "Control exited during launch"; fi
   kill -TERM "$PID"; wait "$PID" 2>/dev/null || true
-  echo "launch check: AV Control stayed up for 8s ($ARCHS)"
+  echo "launch check: Control stayed up for 8s ($ARCHS)"
 fi
 echo "Built: $APP"

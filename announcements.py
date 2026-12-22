@@ -1,4 +1,4 @@
-"""Announcement JSON storage endpoints for the main AV Control server.
+"""Announcement JSON storage endpoints for the main Control server.
 
 Imported by server.py; this module is not a separate server/process.
 """

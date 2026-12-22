@@ -226,7 +226,8 @@ def main():
         check("GET / returns 200", st == 200, st)
         for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/control.js", "/theme.css", "/ui.js",
                      "/desktop.js", "/desktop.css", "/sermon.html", "/sermon.js", "/sermon.css", "/sermon-audio.js", "/sermon-worker.js", "/lame.js",
-                     "/slides.html", "/slides.js", "/slides-python.js", "/slides.css"):
+                     "/slides.html", "/slides.js", "/slides-python.js", "/slides.css",
+                     "/guides.html", "/guides.js", "/guides.css", "/vendor/pdf.min.mjs", "/vendor/pdf.worker.min.mjs"):
             st, _, _ = http(page)
             check(f"GET {page} returns 200", st == 200, st)
         st, _, _ = http("/assets/crosspoint-white-mark-only.png")
@@ -255,6 +256,25 @@ def main():
               not os.path.exists(os.path.join(server_dir, "announcements.json")))
         st, _, b = http("/api/announcements")
         check("announcement round-trips", st == 200 and json.loads(b)["announcements"][0]["id"] == "a1")
+
+        gid, pdf = "abcdef012345", b"%PDF-1.4 smoke"
+        entry = {"guides": [{"id": gid, "title": "Main Rack", "section": "Systems", "url": ""}]}
+        st, _, b = http("/api/guides", "PUT", json.dumps(entry).encode())
+        check("guide list is saved", st == 200 and json.loads(b)["guides"][0]["pdf"] is False, f"{st} {b[:120]}")
+        check("guide PDF is saved", http(f"/api/guides/{gid}.pdf", "PUT", pdf)[0] == 200)
+        st, h, b = http(f"/guides/{gid}.pdf")
+        check("guide PDF is served", st == 200 and b == pdf, st)
+        check("a file that isn't a PDF is refused", http(f"/api/guides/{gid}.pdf", "PUT", b"<html>")[0] == 400)
+        check("guide text is saved", http(f"/api/guides/{gid}.json", "PUT", b'["no sound"]')[0] == 200
+              and json.loads(http("/api/guides/text")[2]) == {gid: ["no sound"]})
+        check("only PDFs come from the guides folder", http("/guides/index.json")[0] == 404
+              and http(f"/guides/{gid}.json")[0] == 404 and http("/guides/../credentials.json")[0] == 404
+              and http("/api/guides/..%2Fx.pdf", "PUT", pdf)[0] == 404)
+        bad = {"guides": [dict(entry["guides"][0], url="javascript:alert(1)")]}
+        check("a link must be a web address", http("/api/guides", "PUT", json.dumps(bad).encode())[0] == 400)
+        http("/api/guides", "PUT", b'{"guides": []}')
+        check("a removed guide is kept in the removed folder", http(f"/guides/{gid}.pdf")[0] == 404
+              and len(os.listdir(os.path.join(data_dir, "guides", "removed"))) == 1)
 
         payload = json.dumps({"planId": "p1", "itemId": "i1", "tags": ["HH1", "Pad C"]}).encode()
         st, _, b = http("/api/plan-annotations", "PUT", payload, {"Content-Type": "application/json"})
@@ -421,6 +441,7 @@ def main():
                  (whole_off, "/companion/api/location/1/0/7/press", "/companion/api/location/01/0/%38/press")]
         check("pin: whole-system power needs the PIN again on an unlocked device", codes == [401] * 3, codes)
         once = json.loads(try_pin("2468")[2])["pass"]
+        check("changing guides needs the PIN", http("/api/guides", "PUT", b'{"guides": []}')[0] == 401)
         withpass = dict(unlocked, **{"X-AVControl-Pass": once})
         first, second = (http(whole_off, "POST", b"", withpass)[0] for _ in range(2))
         check("pin: each PIN entry works for one power command only", first != 401 and second == 401, (first, second))

@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-/// AV Server announces itself on the local network under this name, so AV
+/// Control Server announces itself on the local network under this name, so AV
 /// Control finds it without anyone typing an address.
 public enum ServerService {
     public static let type = "_avcontrol._tcp."
@@ -48,7 +48,7 @@ public struct FoundServer: Identifiable, Equatable {
     public var id: String { url.absoluteString }
 }
 
-/// Lists the AV Servers on this network. Uses each server's .local name, which
+/// Lists the Control Servers on this network. Uses each server's .local name, which
 /// keeps working if the router gives that Mac a new IP address.
 @MainActor
 public final class ServerBrowser: NSObject, ObservableObject {

@@ -8,6 +8,7 @@
 (function () {
   "use strict";
   var TOOLS = [
+    { href: "guides.html", nav: "guides", label: "Guides" },
     { href: "sermon.html", nav: "sermon", label: "Sermon Export" },
     { href: "slides.html", nav: "slides", label: "Sermon Slides" }
   ];
@@ -45,14 +46,14 @@
       if (TOOLS[i].nav === page) link.setAttribute("aria-current", "page");
       nav.appendChild(link);
     }
-    nav.insertBefore(heading("Control"), nav.firstChild);
+    nav.insertBefore(heading("Service"), nav.firstChild);
     brand = document.createElement("div");
     brand.className = "desk-only desk-brand";
     logo = document.createElement("img");
     logo.src = "/assets/crosspoint-white-mark-only.png";
     logo.alt = "";
     name = document.createElement("span");
-    name.textContent = "AV Control";
+    name.textContent = "Control";
     brand.appendChild(logo);
     brand.appendChild(name);
     nav.insertBefore(brand, nav.firstChild);

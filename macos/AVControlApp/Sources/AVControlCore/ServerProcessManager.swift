@@ -136,7 +136,7 @@ public final class ServerProcessManager: ObservableObject {
         if PortProbe.isListening(port: config.port) {
             let owners = await PortProbe.listeningProcessIDs(port: config.port)
             let who = owners.isEmpty ? "" : " (process \(owners.map(String.init).joined(separator: ", ")))"
-            fail("Port \(config.port) is already in use\(who). If AV Server is running from Terminal, stop it there first.")
+            fail("Port \(config.port) is already in use\(who). If Control Server is running from Terminal, stop it there first.")
             return
         }
 
@@ -164,7 +164,7 @@ public final class ServerProcessManager: ObservableObject {
         expectedExit = false
         child.terminationHandler = Self.makeTerminationHandler(for: self)
 
-        logStore.appendApp("Starting AV Server \(AppInfo.version)…")
+        logStore.appendApp("Starting Control Server \(AppInfo.version)…")
         do {
             try child.run()
         } catch {

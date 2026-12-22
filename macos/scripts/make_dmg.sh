@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Package a built app into a DMG for first installs.
 #
-#   macos/scripts/make_dmg.sh "AV Server"  AVServer-1.5.0-arm64
-#   macos/scripts/make_dmg.sh "AV Control" AVControl-1.5.0
+#   macos/scripts/make_dmg.sh "Control Server"  ControlServer-1.5.0-arm64
+#   macos/scripts/make_dmg.sh "Control" Control-1.5.0
 #
 # Optional notarization (needs a Developer ID build and a notarytool profile):
 #   NOTARY_PROFILE=my-profile macos/scripts/make_dmg.sh …

@@ -31,7 +31,7 @@ struct MenuContentView: View {
             Button {
                 if let url = URL(string: "http://localhost:\(AppPaths.serverPort)") { NSWorkspace.shared.open(url) }
             } label: {
-                Label("Open AV Control", systemImage: "safari").frame(maxWidth: .infinity)
+                Label("Open Control", systemImage: "safari").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .disabled(server.state != .running)
@@ -47,7 +47,7 @@ struct MenuContentView: View {
             if let loginMessage {
                 Text(loginMessage).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            Toggle("Start server when AV Server opens", isOn: $autoStart)
+            Toggle("Start server when Control Server opens", isOn: $autoStart)
             Toggle("Keep this Mac awake", isOn: Binding(
                 get: { keepAwake },
                 set: { keepAwake = $0; KeepAwake.apply($0) }))
@@ -56,7 +56,7 @@ struct MenuContentView: View {
                 get: { model.updates.automaticChecks },
                 set: { model.updates.automaticChecks = $0 }))
             Divider()
-            Button("Quit AV Server") { NSApplication.shared.terminate(nil) }
+            Button("Quit Control Server") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
                 .buttonStyle(.borderless)
         }
@@ -73,7 +73,7 @@ struct MenuContentView: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("AV Server").font(.headline)
+            Text("Control Server").font(.headline)
             Spacer()
             Text("v\(AppInfo.displayVersion)").font(.caption).foregroundStyle(.secondary)
         }
@@ -175,7 +175,7 @@ struct MenuContentView: View {
                 }
                 launchAtLogin = LaunchAtLogin.isEnabled
                 if newValue && LaunchAtLogin.needsApproval {
-                    loginMessage = "Approve AV Server in System Settings › General › Login Items."
+                    loginMessage = "Approve Control Server in System Settings › General › Login Items."
                     LaunchAtLogin.openSystemSettings()
                 }
             })

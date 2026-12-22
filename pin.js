@@ -34,7 +34,7 @@
         if (next) next(pass);
         return;
       }
-      var message = "Can\u2019t reach AV Server.";
+      var message = "Can\u2019t reach Control Server.";
       try { message = JSON.parse(xhr.responseText).message; } catch (e) {}
       digits = "";
       show(message);

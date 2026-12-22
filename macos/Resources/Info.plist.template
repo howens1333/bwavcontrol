@@ -7,8 +7,8 @@
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIdentifier</key><string>@BUNDLE_ID@</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>AV Server</string>
-	<key>CFBundleDisplayName</key><string>AV Server</string>
+	<key>CFBundleName</key><string>Control Server</string>
+	<key>CFBundleDisplayName</key><string>Control Server</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>@VERSION@</string>
 	<key>CFBundleVersion</key><string>@BUILD@</string>
@@ -18,12 +18,12 @@
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>AV Server serves the AV control web app to devices on your network and connects to Bitfocus Companion.</string>
+	<string>Control Server serves the AV control web app to devices on your network and connects to Bitfocus Companion.</string>
 	<key>NSBonjourServices</key><array><string>_avcontrol._tcp</string></array>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>AV Server quits and reopens REAPER when you press the button for it.</string>
+	<string>Control Server quits and reopens REAPER when you press the button for it.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>AV Server shows the ATEM switcher's USB video on your touchscreens. It never uses the Mac's own camera.</string>
+	<string>Control Server shows the ATEM switcher's USB video on your touchscreens. It never uses the Mac's own camera.</string>
 	<!-- Sparkle auto-update -->
 	<key>SUFeedURL</key><string>@FEED_URL@</string>
 	<key>SUPublicEDKey</key><string>@ED_PUBLIC_KEY@</string>

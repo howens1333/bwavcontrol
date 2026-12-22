@@ -5,6 +5,7 @@ __pycache__/
 # Runtime data written by the server when run from this folder
 announcements.json
 plan_annotations.json
+guides/
 .announcements-*.tmp
 .plan-annotations-*.tmp
 

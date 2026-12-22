@@ -20,6 +20,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import announcements
+import guides
 import live_feed
 import pin
 import plan_annotations
@@ -33,7 +34,7 @@ import reaper
 HOST = "0.0.0.0"
 PORT = 8080
 
-# Companion runs on the same Mac. AV Control proxies it under /companion/
+# Companion runs on the same Mac. Control proxies it under /companion/
 # so older touchscreen browsers only need a plain HTTP connection to this server.
 COMPANION_HOST = os.environ.get("COMPANION_HOST", "192.168.0.100")
 COMPANION_PORT = int(os.environ.get("COMPANION_PORT", "8000"))
@@ -688,7 +689,7 @@ class Handler(SimpleHTTPRequestHandler):
                     continue
 
                 # Companion is intentionally embedded by companion.html on
-                # this same AV Control origin. Do not forward upstream frame
+                # this same Control origin. Do not forward upstream frame
                 # denial headers that can make the iframe blank even though
                 # the proxied URL works when opened as a top-level page.
                 if lower_key == "x-frame-options":
@@ -696,7 +697,7 @@ class Handler(SimpleHTTPRequestHandler):
 
                 # Preserve Companion's other CSP protections, but remove only
                 # frame-ancestors: that directive governs who may embed this
-                # response and would otherwise override AV Control's embed.
+                # response and would otherwise override Control's embed.
                 if lower_key in ("content-security-policy", "content-security-policy-report-only"):
                     directives = [d.strip() for d in value.split(";") if d.strip()]
                     directives = [d for d in directives if d.split(None, 1)[0].lower() != "frame-ancestors"]
@@ -706,7 +707,7 @@ class Handler(SimpleHTTPRequestHandler):
 
                 # If Companion redirects to a root-relative URL, keep the
                 # browser inside the /companion/ namespace instead of sending
-                # it back to AV Control's own root.
+                # it back to Control's own root.
                 if lower_key == "location" and value.startswith("/") and not value.startswith(COMPANION_PREFIX + "/"):
                     value = COMPANION_PREFIX + value
                 self.send_header(key, value)
@@ -772,6 +773,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+
+        if guides.get(self, path):
+            return
 
         if path.rstrip("/") == "/api/announcements":
             announcements._get(self)
@@ -846,6 +850,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(405)
 
     def do_PUT(self):
+        if guides.put(self, urlparse(self.path).path):
+            return
         if urlparse(self.path).path.rstrip("/") == "/api/announcements":
             announcements._put(self)
             return

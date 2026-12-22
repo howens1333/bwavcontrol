@@ -3,8 +3,8 @@ import PackageDescription
 
 // AVControlCore: everything that is not UI (process manager, logs, network,
 // credentials). AVControlUpdates: auto-update, shared by both apps.
-// AVControl: AV Server, the menu bar app that runs the server.
-// AVControlClient: AV Control, the window onto it for the other Macs.
+// AVControl: Control Server, the menu bar app that runs the server.
+// AVControlClient: Control, the window onto it for the other Macs.
 let package = Package(
     name: "AVControl",
     platforms: [.macOS(.v13)],

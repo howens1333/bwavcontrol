@@ -25,8 +25,8 @@ struct ClientView: View {
 
     private var unreachable: some View {
         VStack(spacing: 12) {
-            Text("Can’t reach AV Server").font(.system(size: 30, weight: .bold))
-            Text("Check that AV Server is open on its Mac and that this Mac is on the same network. This window reconnects by itself.")
+            Text("Can’t reach Control Server").font(.system(size: 30, weight: .bold))
+            Text("Check that Control Server is open on its Mac and that this Mac is on the same network. This window reconnects by itself.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 440)
@@ -73,7 +73,7 @@ private struct ServerPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Choose your AV Server").font(.system(size: 30, weight: .bold))
+            Text("Choose your Control Server").font(.system(size: 30, weight: .bold))
             if model.browser.servers.isEmpty {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
@@ -93,7 +93,7 @@ private struct ServerPicker: View {
                 .buttonStyle(.plain)
                 Divider()
             }
-            Text("Or type its address, shown in the AV Server menu").foregroundStyle(.secondary).padding(.top, 6)
+            Text("Or type its address, shown in the Control Server menu").foregroundStyle(.secondary).padding(.top, 6)
             HStack {
                 TextField("192.168.0.100", text: $address).textFieldStyle(.roundedBorder).onSubmit(connect)
                 Button("Connect", action: connect).disabled(address.isEmpty)

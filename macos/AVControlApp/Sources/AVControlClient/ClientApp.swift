@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import AVControlCore
 
-/// AV Control: a window onto AV Server for the other Macs in the booth. It
+/// Control: a window onto Control Server for the other Macs in the booth. It
 /// holds no settings of its own beyond which server to open.
 @main
 @MainActor
@@ -11,7 +11,7 @@ struct ClientApp: App {
     @StateObject private var model = ClientModel.shared
 
     var body: some Scene {
-        Window("AV Control", id: "main") {
+        Window("Control", id: "main") {
             ClientView()
                 .environmentObject(model)
                 // Below 1000 the pages switch to the touchscreen layout.

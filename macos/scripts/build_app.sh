@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Build "dist/AV Server.app"  (Apple Silicon, macOS 13+).
+# Build "dist/Control Server.app"  (Apple Silicon, macOS 13+).
 #
 #   macos/scripts/build_app.sh
 #
-# (AV Control, the app for the other Macs, is build_client.sh.) The bundle id
+# (Control, the app for the other Macs, is build_client.sh.) The bundle id
 # stays app.bwavcontrol.AVControl from before the rename: it is how macOS finds
 # the settings and how installed copies recognize their update.
 #
@@ -24,7 +24,7 @@ MAC="$(cd "$HERE/.." && pwd)"
 ROOT="$(cd "$MAC/.." && pwd)"
 BUILD="$MAC/build"
 DIST="$MAC/dist"
-APP="$DIST/AV Server.app"
+APP="$DIST/Control Server.app"
 BUNDLE_ID="${BUNDLE_ID:-app.bwavcontrol.AVControl}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
@@ -36,7 +36,7 @@ FEED_URL="${FEED_URL:-https://github.com/howens1333/bwavcontrol/releases/latest/
 ED_PUBLIC_KEY="$(tr -d '[:space:]' < "$MAC/Resources/sparkle_public_key.txt")"
 [ -n "$ED_PUBLIC_KEY" ] || { echo "macos/Resources/sparkle_public_key.txt is empty" >&2; exit 1; }
 
-echo "==> AV Server $VERSION ($BUILD_NUMBER), signing with: $SIGN_IDENTITY"
+echo "==> Control Server $VERSION ($BUILD_NUMBER), signing with: $SIGN_IDENTITY"
 rm -rf "$BUILD" "$APP"
 mkdir -p "$BUILD" "$DIST"
 
@@ -79,7 +79,7 @@ rsync -a \
   --exclude '.git' --exclude '.github' --exclude '.gitignore' --exclude '.DS_Store' \
   --exclude 'macos' --exclude 'README*' --exclude 'VERSION' \
   --exclude '__pycache__' --exclude '*.pyc' \
-  --exclude 'announcements.json' --exclude 'plan_annotations.json' \
+  --exclude 'announcements.json' --exclude 'plan_annotations.json' --exclude '/guides' \
   --exclude '.announcements-*' --exclude '.plan-annotations-*' \
   --exclude '.env' --exclude '*.env' --exclude '*.pem' --exclude '*.key' \
   "$ROOT/" "$APP/Contents/Resources/server/"

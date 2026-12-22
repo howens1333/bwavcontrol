@@ -21,12 +21,12 @@ struct AVControlApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("AV Server Logs", id: "logs") {
+        Window("Control Server Logs", id: "logs") {
             LogsView(store: model.logStore)
         }
         .defaultSize(width: 820, height: 480)
 
-        Window("AV Server Configuration", id: "configuration") {
+        Window("Control Server Configuration", id: "configuration") {
             ConfigurationView()
                 .environmentObject(model)
         }

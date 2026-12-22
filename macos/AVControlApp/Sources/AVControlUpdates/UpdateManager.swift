@@ -9,8 +9,8 @@ import Sparkle
 /// background checks just light up that button, so nothing pops up in the
 /// middle of a service.
 ///
-/// In AV Server, installing quits the app normally (which stops the server first), swaps
-/// the app, and relaunches it; "Start server when AV Server opens" then
+/// In Control Server, installing quits the app normally (which stops the server first), swaps
+/// the app, and relaunches it; "Start server when Control Server opens" then
 /// brings the server back.
 @MainActor
 public final class UpdateManager: NSObject, ObservableObject, SPUStandardUserDriverDelegate {

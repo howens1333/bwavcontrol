@@ -70,7 +70,7 @@ struct ConfigurationView: View {
 
             Section("Reaper") {
                 TextField("Reaper Mac address", text: $reaperHost, prompt: Text("This Mac"))
-                Text("Only if REAPER is on another Mac. Install AV Server there too, with the same PIN.")
+                Text("Only if REAPER is on another Mac. Install Control Server there too, with the same PIN.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 

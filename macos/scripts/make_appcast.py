@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--zip", required=True)
-    ap.add_argument("--app", default="AV Server", help="name shown in the update window")
+    ap.add_argument("--app", default="Control Server", help="name shown in the update window")
     ap.add_argument("--version", required=True, help="CFBundleShortVersionString")
     ap.add_argument("--build", help="CFBundleVersion (defaults to --version)")
     ap.add_argument("--repo", required=True, help="owner/name on GitHub")

@@ -74,7 +74,7 @@
     }
   }
 
-  // Quit & Reopen Reaper is done by AV Control itself, not Companion. It ends
+  // Quit & Reopen Reaper is done by Control itself, not Companion. It ends
   // any recording, so it needs a second tap within 4 seconds.
   function restartReaper(button) {
     if (button.disabled) return;
@@ -105,7 +105,7 @@
     request.setRequestHeader("X-AVControl", "1");
     request.onreadystatechange = function () {
       if (request.readyState !== 4) return;
-      var message = "Could not reach AV Server. Check the Mac.";
+      var message = "Could not reach Control Server. Check the Mac.";
       try { message = JSON.parse(request.responseText).message || message; } catch (error) {}
       button.disabled = false;
       button.textContent = label;

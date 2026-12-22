@@ -1,4 +1,4 @@
-"""Shared per-item Planning Center annotations for all AV Control panels."""
+"""Shared per-item Planning Center annotations for all Control panels."""
 import json
 import os
 import tempfile

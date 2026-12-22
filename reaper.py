@@ -56,7 +56,7 @@ def _restart():
             err = ""
         if "-1743" in err:          # macOS: not allowed to send Apple events
             return 409, ("macOS is blocking this. On the Mac: System Settings, Privacy & Security, "
-                         "Automation, then turn on REAPER under AV Server.")
+                         "Automation, then turn on REAPER under Control Server.")
         if not _wait(False, 3):
             return 409, "REAPER did not quit. Look at the Mac: it may be asking to save."
 
@@ -92,13 +92,13 @@ def _ask_other_mac():
         if status == 401:
             return 502, where + " has a PIN but this Mac doesn't. Set the same one on both."
         if status in (404, 405):
-            return 502, where + " needs the latest AV Server."
+            return 502, where + " needs the latest Control Server."
         return status, str(json.loads(body)["message"])
     except (OSError, http.client.HTTPException) as exc:
         print("Reaper Mac error:", repr(exc))
-        return 502, where + " can't be reached. Is AV Server running on it?"
+        return 502, where + " can't be reached. Is Control Server running on it?"
     except (ValueError, KeyError, TypeError):
-        return 502, where + " gave an unexpected answer. Update AV Server on it."
+        return 502, where + " gave an unexpected answer. Update Control Server on it."
 
 
 def restart(handler):
