@@ -822,6 +822,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
 
 
 <script src="ui.js"></script>
+<script src="pin.js?v=20261222-1"></script>
 <script>
 (() => {
   "use strict";
@@ -830,12 +831,13 @@ body.system-page .individual-control .command-button[data-position="off"]:active
      SETTINGS
      ===================================================== */
 
-  const COMPANION_BASE = "http://192.168.0.100:8000";
+  // Through this server, so the PIN applies and the reply can be read.
+  const COMPANION_BASE = "/companion";
 
   // Companion button locations (page / row / column).
   const BUTTONS = {
     startup:  { page: 1, row: 0, column: 7 },
-    shutdown: { page: 1, row: 0, column: 9 },
+    shutdown: { page: 1, row: 0, column: 8 },
     lighting: { off: { page: 1, row: 0, column: 2 }, on: { page: 1, row: 0, column: 1 } },
     av:       { page: 1, row: 0, column: 3 },
     screens:  { off: { page: 1, row: 0, column: 5 }, on: { page: 1, row: 0, column: 4 } }
@@ -907,7 +909,15 @@ body.system-page .individual-control .command-button[data-position="off"]:active
     const url = `${COMPANION_BASE}/api/location/${cfg.page}/${cfg.row}/${cfg.column}/press`;
 
     try {
-      await timedFetch(url, { method: "POST", mode: "no-cors", cache: "no-store" }, 4000);
+      const res = await timedFetch(url, { method: "POST", cache: "no-store" }, 8000);
+      if (res.status === 401) {
+        AVPin.ask(() => pressButton(action, position));
+        return false;
+      }
+      if (res.status !== 200) {
+        toast(res.status === 204 ? "That button isn't set up in Companion" : "Couldn't reach Companion", "err");
+        return false;
+      }
       toast("Command sent", "ok");
       return true;
     } catch (e) {

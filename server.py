@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, urlparse
 
 import announcements
 import live_feed
+import pin
 import plan_annotations
 import reaper
 
@@ -602,7 +603,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
-    def send_json(self, status, payload):
+    def send_json(self, status, payload, extra_headers=None):
         body = json.dumps(payload).encode()
 
         self._api = True
@@ -612,6 +613,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Vary", "Origin")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
+        for name, value in (extra_headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -623,6 +626,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def proxy_companion(self):
         """Reverse-proxy Companion, including its WebSocket connection, under /companion/."""
+        if not pin.allow(self):
+            return
         parsed = urlparse(self.path)
         if parsed.path == COMPANION_PREFIX:
             self.send_response(308)
@@ -814,8 +819,12 @@ class Handler(SimpleHTTPRequestHandler):
         if urlparse(self.path).path == "/api/live/ingest":
             live_feed.ingest(self)
             return
+        if urlparse(self.path).path == "/api/pin":
+            pin.enter(self)
+            return
         if urlparse(self.path).path == "/api/reaper/restart":
-            reaper.restart(self)
+            if pin.allow(self):
+                reaper.restart(self)
             return
         if not self._proxy_companion_if_needed():
             self.send_error(405)

@@ -14,6 +14,8 @@ struct ConfigurationView: View {
     @State private var token = ""
     @State private var hasClientID = CredentialStore.hasValue(.clientID)
     @State private var hasToken = CredentialStore.hasValue(.personalAccessToken)
+    @State private var pin = ""
+    @State private var hasPIN = CredentialStore.hasValue(.controlPIN)
     @State private var message: String?
     @State private var messageIsError = false
 
@@ -26,6 +28,21 @@ struct ConfigurationView: View {
                             prompt: Text(hasToken ? "Saved — leave blank to keep" : "Required"))
                 Text("Saved in a private file only your Mac user account can read (not in the app or the repository). Never shown here or logged.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section("Touchscreen PIN") {
+                SecureField("PIN (4 to 8 digits)", text: $pin,
+                            prompt: Text(hasPIN ? "Saved — leave blank to keep" : "Off"))
+                Text("Asked once every 12 hours on each device before it can control equipment. Viewing pages never needs it.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if hasPIN {
+                    Button("Remove PIN") {
+                        CredentialStore.delete(.controlPIN)
+                        hasPIN = false
+                        messageIsError = false
+                        message = "PIN removed. Restart the server for changes to take effect."
+                    }
+                }
             }
 
             Section("Companion") {
@@ -65,10 +82,19 @@ struct ConfigurationView: View {
         do {
             let id = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
             let secret = token.trimmingCharacters(in: .whitespacesAndNewlines)
+            let newPIN = pin.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard newPIN.isEmpty || newPIN.range(of: "^[0-9]{4,8}$", options: .regularExpression) != nil else {
+                messageIsError = true
+                message = "The PIN must be 4 to 8 digits."
+                return
+            }
+            if !newPIN.isEmpty { try CredentialStore.save(newPIN, for: .controlPIN) }
             if !id.isEmpty { try CredentialStore.save(id, for: .clientID) }
             if !secret.isEmpty { try CredentialStore.save(secret, for: .personalAccessToken) }
             clientID = ""
             token = ""
+            pin = ""
+            hasPIN = CredentialStore.hasValue(.controlPIN)
             hasClientID = CredentialStore.hasValue(.clientID)
             hasToken = CredentialStore.hasValue(.personalAccessToken)
             messageIsError = false

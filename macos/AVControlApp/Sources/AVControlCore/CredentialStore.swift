@@ -3,6 +3,8 @@ import Foundation
 public enum CredentialAccount: String {
     case clientID = "PCO_CLIENT_ID"
     case personalAccessToken = "PCO_PAT"
+    /// Optional. Asked for before a touchscreen can control equipment.
+    case controlPIN = "AVCONTROL_PIN"
 }
 
 /// Planning Center credentials live in a private file in Application Support:

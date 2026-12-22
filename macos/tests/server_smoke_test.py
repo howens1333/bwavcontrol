@@ -223,7 +223,7 @@ def main():
 
         st, h, b = http("/")
         check("GET / returns 200", st == 200, st)
-        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/theme.css", "/ui.js"):
+        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/theme.css", "/ui.js"):
             st, _, _ = http(page)
             check(f"GET {page} returns 200", st == 200, st)
         st, _, _ = http("/assets/crosspoint-white-mark-only.png")
@@ -374,8 +374,31 @@ def main():
         check("startup banner shows version", "AVControl smoke-test" in out, out[:200])
         check("output is line-flushed (banner visible after stop)", "AV controller running at" in out)
 
+        env["AVCONTROL_PIN"] = "2468"
         proc = launch(args.python, server_py, env)
         check("restart immediately rebinds 8080 (no TIME_WAIT failure)", wait_port(proc))
+
+        # 8b. With a PIN set (this server was restarted with one).
+        def try_pin(value):
+            return http("/api/pin", "POST", json.dumps({"pin": value}).encode())
+
+        press = "/companion/api/location/1/0/8/press"
+        seen.clear()
+        check("pin: viewing stays open", http("/live.html")[0] == 200 and http("/api/announcements")[0] == 200)
+        check("pin: control is refused without it",
+              http(press, "POST", b"")[0] == 401 and http("/companion/")[0] == 401
+              and http("/api/reaper/restart", "POST", b"", {"X-AVControl": "1"})[0] == 401)
+        check("pin: a made-up unlock cookie is refused",
+              http("/companion/", headers={"Cookie": "avcontrol_unlock=9999999999.abc"})[0] == 401)
+        check("pin: nothing reached Companion while locked", not seen)
+        check("pin: wrong PIN refused", try_pin("0000")[0] == 403)
+        st, h, _ = try_pin("2468")
+        cookie = h.get("Set-Cookie", "")
+        check("pin: right PIN unlocks", st == 200 and "HttpOnly" in cookie)
+        check("pin: unlocked device reaches Companion",
+              http("/companion/", headers={"Cookie": cookie.split(";")[0]})[0] == 200)
+        codes = [try_pin("1111")[0] for _ in range(6)]
+        check("pin: guessing is locked out after 5 tries", codes == [403] * 5 + [429], codes)
         proc.send_signal(signal.SIGTERM)
         proc.wait(timeout=5)
         proc.stdout.read()

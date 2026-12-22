@@ -76,6 +76,9 @@ public enum ServerConfigurationBuilder {
             env["SSL_CERT_FILE"] = "/etc/ssl/cert.pem"
         }
 
+        // Optional PIN for controls. No PIN = nothing is locked.
+        if let pin = CredentialStore.read(.controlPIN) { env["AVCONTROL_PIN"] = pin }
+
         // Optional Companion overrides. Blank = keep server.py's own default.
         let host = (defaults.string(forKey: SettingsKey.companionHost) ?? "").trimmingCharacters(in: .whitespaces)
         if !host.isEmpty {

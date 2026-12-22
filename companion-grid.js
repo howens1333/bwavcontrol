@@ -45,7 +45,9 @@
 
       finish();
 
-      if (request.status === 200) {
+      if (request.status === 401) {
+        window.AVPin.ask(function () { sendCompanionPress(button); });
+      } else if (request.status === 200) {
         showToast(label + " command sent to Companion.", "ok");
       } else if (request.status === 204) {
         showToast("No Companion button found at that position.", "err");
@@ -88,6 +90,11 @@
     }
     clearTimeout(button.armTimer);
     button.armTimer = null;
+    sendRestart(button);
+  }
+
+  function sendRestart(button) {
+    var label = button.getAttribute("data-label");
     button.textContent = "Restarting Reaper...";
     button.disabled = true;
     button.className += " is-sending";
@@ -103,6 +110,10 @@
       button.disabled = false;
       button.textContent = label;
       removeClass(button, "is-sending");
+      if (request.status === 401) {
+        window.AVPin.ask(function () { sendRestart(button); });
+        return;
+      }
       showToast(message, request.status === 200 ? "ok" : "err");
     };
     request.send(null);
