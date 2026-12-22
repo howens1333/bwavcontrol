@@ -79,6 +79,10 @@ public enum ServerConfigurationBuilder {
         // Optional PIN for controls. No PIN = nothing is locked.
         if let pin = CredentialStore.read(.controlPIN) { env["AVCONTROL_PIN"] = pin }
 
+        // Welcome screen on the touchscreens. 0 minutes = only when the logo is tapped.
+        env["AVCONTROL_WELCOME_MINUTES"] = String(defaults.integer(forKey: SettingsKey.welcomeMinutes))
+        env["AVCONTROL_WELCOME_TITLE"] = defaults.string(forKey: SettingsKey.welcomeTitle) ?? ""
+
         // Optional Companion overrides. Blank = keep server.py's own default.
         if let host = try address(SettingsKey.companionHost, name: "Companion", defaults) { env["COMPANION_HOST"] = host }
         // Set only when REAPER is on another Mac that also runs AVControl.

@@ -223,7 +223,7 @@ def main():
 
         st, h, b = http("/")
         check("GET / returns 200", st == 200, st)
-        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/theme.css", "/ui.js"):
+        for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/theme.css", "/ui.js"):
             st, _, _ = http(page)
             check(f"GET {page} returns 200", st == 200, st)
         st, _, _ = http("/assets/crosspoint-white-mark-only.png")
@@ -312,6 +312,9 @@ def main():
               seen and seen[0][0] == "WS GET /socket.io/?EIO=4" and
               seen[0][1].get("companion-custom-prefix") == "companion", seen[:1])
 
+        st, _, b = http("/api/welcome")
+        check("welcome screen is off unless set", st == 200 and json.loads(b) == {"minutes": 0, "title": "Welcome to Crosspoint"}, b)
+
         # 6b. Live program picture.
         def live_reason():
             return json.loads(http("/api/live/status")[2])["reason"]
@@ -374,9 +377,11 @@ def main():
         check("startup banner shows version", "AVControl smoke-test" in out, out[:200])
         check("output is line-flushed (banner visible after stop)", "AV controller running at" in out)
 
-        env["AVCONTROL_PIN"] = "2468"
+        env.update({"AVCONTROL_PIN": "2468", "AVCONTROL_WELCOME_MINUTES": "30", "AVCONTROL_WELCOME_TITLE": "Hello"})
         proc = launch(args.python, server_py, env)
         check("restart immediately rebinds 8080 (no TIME_WAIT failure)", wait_port(proc))
+
+        check("welcome screen uses the settings", json.loads(http("/api/welcome")[2]) == {"minutes": 30, "title": "Hello"})
 
         # 8b. With a PIN set (this server was restarted with one).
         def try_pin(value):

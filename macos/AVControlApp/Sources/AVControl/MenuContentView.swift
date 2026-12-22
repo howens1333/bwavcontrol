@@ -7,6 +7,7 @@ struct MenuContentView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openWindow) private var openWindow
     @AppStorage(SettingsKey.autoStartServer) private var autoStart = true
+    @AppStorage(SettingsKey.keepAwake) private var keepAwake = true
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var loginMessage: String?
     @State private var copied = false
@@ -47,6 +48,10 @@ struct MenuContentView: View {
                 Text(loginMessage).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Toggle("Start server when AVControl opens", isOn: $autoStart)
+            Toggle("Keep this Mac awake", isOn: Binding(
+                get: { keepAwake },
+                set: { keepAwake = $0; KeepAwake.apply($0) }))
+                .help("The display can still turn off.")
             Toggle("Check for updates automatically", isOn: Binding(
                 get: { model.updates.automaticChecks },
                 set: { model.updates.automaticChecks = $0 }))

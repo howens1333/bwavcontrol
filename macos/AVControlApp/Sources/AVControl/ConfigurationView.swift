@@ -10,6 +10,8 @@ struct ConfigurationView: View {
     @AppStorage(SettingsKey.companionHost) private var companionHost = ""
     @AppStorage(SettingsKey.companionPort) private var companionPort = ""
     @AppStorage(SettingsKey.reaperHost) private var reaperHost = ""
+    @AppStorage(SettingsKey.welcomeMinutes) private var welcomeMinutes = 0
+    @AppStorage(SettingsKey.welcomeTitle) private var welcomeTitle = ""
 
     @State private var clientID = ""
     @State private var token = ""
@@ -44,6 +46,19 @@ struct ConfigurationView: View {
                         message = "PIN removed. Restart the server for changes to take effect."
                     }
                 }
+            }
+
+            Section("Welcome screen") {
+                Picker("Show after no touches for", selection: $welcomeMinutes) {
+                    Text("Off").tag(0)
+                    Text("15 minutes").tag(15)
+                    Text("30 minutes").tag(30)
+                    Text("1 hour").tag(60)
+                    Text("2 hours").tag(120)
+                }
+                TextField("Message", text: $welcomeTitle, prompt: Text("Welcome to Crosspoint"))
+                Text("Tapping the logo on any page shows it right away. It never appears by itself on Cameras.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("Companion") {

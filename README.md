@@ -46,6 +46,7 @@ old picture up. Like the rest of AVControl, anyone on the same network can open 
 |---|---|
 | Planning Center Client ID + token | `~/Library/Application Support/AVControl/credentials.json`, readable only by your Mac user, excluded from backups (set in *Configuration…*). Never in the repo, the app, or the logs. |
 | Touchscreen PIN | Optional, set in *Configuration…*. Needed on each device, once every 12 hours, before it can control equipment; asked every time for whole-system power. Never write it in the repo. |
+| Welcome screen | Off, or after 15 minutes to 2 hours without a touch, with your own message. Tapping the logo shows it any time. |
 | Reaper Mac address | Only if REAPER is on another Mac on the network. That Mac must also run AVControl, with the same PIN. |
 | Companion address/port | *Configuration…*; blank = server default (`192.168.0.100:8000`). |
 | Announcements, plan assignments | `~/Library/Application Support/AVControl/` |
@@ -122,4 +123,4 @@ You can still run the server by hand:
 * **Other devices can't connect**: check the address shown in the menu; allow incoming connections for AVControl in System Settings › Network › Firewall; make sure the devices are on the same network.
 * **Server shows Error right after launch**: *View Logs…* shows the last error; **Copy All** and send it along.
 * **Launch at Login won't stay on**: the app must be in `/Applications`; approve it in System Settings › General › Login Items.
-* The Mac must stay awake to serve: System Settings › Energy › prevent automatic sleeping when the display is off.
+* The Mac must stay awake to serve. **Keep this Mac awake** in the menu (on by default) does this while AVControl is open; the display can still turn off. A Mac put to sleep by hand can't serve.

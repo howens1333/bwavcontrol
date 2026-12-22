@@ -9,7 +9,7 @@ struct AVControlApp: App {
     @StateObject private var model = AppModel.shared
 
     init() {
-        UserDefaults.standard.register(defaults: [SettingsKey.autoStartServer: true])
+        UserDefaults.standard.register(defaults: [SettingsKey.autoStartServer: true, SettingsKey.keepAwake: true])
     }
 
     var body: some Scene {
@@ -36,14 +36,11 @@ struct AVControlApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var activity: NSObjectProtocol?
     private var signalSources: [DispatchSourceSignal] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // The Mac is a server: don't let App Nap throttle it. (System sleep is still allowed.)
-        activity = ProcessInfo.processInfo.beginActivity(
-            options: [.userInitiatedAllowingIdleSystemSleep],
-            reason: "AVControl is serving the AV control web app")
+        // The Mac is a server: no App Nap, and no idle sleep unless that is turned off in the menu.
+        KeepAwake.apply(UserDefaults.standard.bool(forKey: SettingsKey.keepAwake))
 
         // `kill <pid>` / Ctrl-C should stop the server too, not leave it behind.
         for sig in [SIGTERM, SIGINT, SIGHUP] {

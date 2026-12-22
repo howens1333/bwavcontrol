@@ -45,6 +45,14 @@ COMPANION_PREFIX = "/companion"
 PCO_CLIENT_ID = os.environ.get("PCO_CLIENT_ID", "")
 PCO_PAT = os.environ.get("PCO_PAT", "")
 
+# Welcome screen on the touchscreens (Mac app: Configuration). 0 = only when the
+# logo is tapped.
+try:
+    WELCOME_MINUTES = max(0.0, min(240.0, float(os.environ.get("AVCONTROL_WELCOME_MINUTES") or 0)))
+except ValueError:
+    WELCOME_MINUTES = 0.0
+WELCOME_TITLE = os.environ.get("AVCONTROL_WELCOME_TITLE", "").strip()[:60] or "Welcome to Crosspoint"
+
 # Shown in the startup banner. Set by the Mac app; "dev" when run by hand.
 APP_VERSION = os.environ.get("AVCONTROL_VERSION", "dev")
 
@@ -771,6 +779,10 @@ class Handler(SimpleHTTPRequestHandler):
 
         if path == "/api/plan-annotations":
             plan_annotations.get(self)
+            return
+
+        if path == "/api/welcome":
+            self.send_json(200, {"minutes": WELCOME_MINUTES, "title": WELCOME_TITLE})
             return
 
         if path == "/api/pin":
