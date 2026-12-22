@@ -1,0 +1,55 @@
+/* Sermon Export page (PC only, so newer CSS is fine here). */
+body.sermon-page { overflow:auto; }
+body.sermon-page .app { height:auto !important; min-height:100vh !important; overflow:visible !important; }
+.sermon-page main { flex:1; display:flex; flex-direction:column; margin-top:12px; }
+.sermon-page [hidden] { display:none !important; }
+.sermon-page p { margin:0; }
+.quiet { color:#a5acb7; font-size:14px; }
+
+.drop { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:380px; padding:30px; border:2px dashed #4a525e; border-radius:20px; background:#1d2024; text-align:center; }
+.drop p { color:#c3c9d2; font-size:16px; }
+.drop .quiet { color:#a5acb7; font-size:14px; }
+.drop .problem { max-width:560px; color:#f4b942; } .problem:empty { display:none; }
+.drop .hl-btn { min-width:180px; min-height:52px; }
+.dragging .drop { border-color:#9bbfff; background:#222a37; }
+.meter { width:100%; max-width:360px; height:6px; overflow:hidden; border-radius:3px; background:#383e48; }
+.meter i { display:block; width:0; height:100%; background:#9bbfff; }
+
+.check { display:flex; align-items:center; gap:9px; color:#c3c9d2; font-size:15px; cursor:pointer; }
+.check input { width:18px; height:18px; margin:0; accent-color:#7be3b4; }
+.found { margin-top:14px; color:#c3c9d2; font-size:15px; line-height:1.5; }
+.found div { display:flex; align-items:center; gap:12px; margin-top:8px; color:#f4b942; }
+.editor { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+.editor-main { display:grid; gap:16px; min-width:0; }
+.editor .hl-card { margin:0; padding:20px; }
+.file-row, .cut-row, .transport { display:flex; align-items:center; gap:12px; }
+.file-row > div { flex:1; min-width:0; }
+.file-name { overflow:hidden; font-size:19px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.wave { display:block; width:100%; height:150px; margin-top:14px; border-radius:10px; background:#15171b; cursor:pointer; touch-action:none; }
+.wave-all { height:190px; margin-bottom:16px; }
+.transport { flex-wrap:wrap; }
+.transport .hl-btn { min-height:44px; padding:6px 18px; font-size:15px; }
+#play { min-width:92px; background:#31405a; }
+.now { min-width:92px; font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; }
+.keys { flex:1 1 240px; } .keys kbd { padding:1px 6px; border-radius:4px; background:#2d323a; color:#f0f2f5; font:inherit; }
+.cuts { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.cut-row label { font-weight:600; }
+.cut-row .hl-btn { margin-left:auto; color:#c3c9d2; white-space:nowrap; }
+
+.sermon-page input:not([type=file]):not([type=checkbox]), .sermon-page select { box-sizing:border-box; height:42px; padding:0 11px; border:1px solid #4a525e; border-radius:9px; background:#181a1e; color:#f0f2f5; font:inherit; font-size:15px; color-scheme:dark; }
+.cut-row input { width:112px; font-variant-numeric:tabular-nums; }
+.export label { display:block; margin-bottom:13px; color:#c3c9d2; font-size:14px; }
+.export label input, .export label select { display:block; width:100%; margin-top:5px; }
+.export dl { margin:4px 0 16px; font-size:14px; }
+.export dl div { display:flex; justify-content:space-between; padding:5px 0; }
+.export dt { color:#a5acb7; } .export dd { margin:0; font-variant-numeric:tabular-nums; }
+.export .go { min-height:56px; }
+.export .meter { margin-top:14px; }
+.result { color:#c3c9d2; font-size:14px; line-height:1.45; overflow-wrap:anywhere; } .result:not(:empty) { margin-top:14px; }
+.result.bad { color:#f4b942; } .result a { color:#9bbfff; }
+.sermon-page button:hover:not(:disabled) { filter:brightness(1.15); }
+.sermon-page button:disabled { opacity:.5; cursor:default; }
+.sermon-page :focus-visible { outline:2px solid #9bbfff; outline-offset:2px; }
+
+@media (max-width:1320px) { .cuts { grid-template-columns:1fr; } }
+@media (max-width:860px) { .editor { grid-template-columns:1fr; } }

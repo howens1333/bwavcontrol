@@ -40,6 +40,22 @@ frames a second. Picture only, no sound; nothing is recorded.
 If frames stop, the page says **No program signal** and why; it never leaves an
 old picture up. Like the rest of AVControl, anyone on the same network can open it.
 
+## On a PC: sidebar and tools
+
+A computer with a mouse gets a sidebar instead of the bottom bar, with extra
+PC-only pages under **Tools**. Touchscreens, tablets and phones keep the bottom
+bar and never see those pages. If a device is judged wrong, open any page once
+with `?layout=touch`, `?layout=pc` or `?layout=auto`. To add a page, add a line
+to `TOOLS` in `desktop.js`.
+
+**Sermon Export** (`/sermon.html`) replaces the Audacity step: drop in the REAPER
+recording of the speaker's microphone. It finds the first and last words, keeps 3
+seconds on each side, sets the loudness, holds down peaks and downloads the MP3.
+Talking more than 45 seconds before the message, or 2.5 minutes after it, is left
+out and listed, with a button to include it. You can move the start and end and export again. The
+work happens in the browser; the recording is never uploaded. MP3 encoding is by
+[lamejs](https://www.npmjs.com/package/@breezystack/lamejs) (LAME, LGPL-3.0) in `lame.js`.
+
 ## Configuration
 
 | What | Where |

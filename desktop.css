@@ -1,0 +1,23 @@
+/* PC layout: see desktop.js. Every rule needs html.desk, so touchscreens are
+   untouched; the one exception hides the PC-only links everywhere else. */
+.bottom-nav .desk-only { display:none !important; }
+
+html.desk .bottom-nav {
+  top:0 !important; right:auto !important; width:216px !important; min-height:0 !important;
+  -webkit-flex-direction:column !important; flex-direction:column !important;
+  gap:2px !important; padding:20px 12px !important; overflow-y:auto;
+  border-top:0 !important; border-right:1px solid rgba(255,255,255,.075) !important; background:#1d2024 !important;
+}
+html.desk .bottom-nav a {
+  display:flex !important; flex:none !important; height:42px !important; min-height:42px !important;
+  padding:0 12px !important; justify-content:flex-start !important; font-size:15px !important;
+}
+html.desk .bottom-nav a:hover { background:#272b31 !important; color:#f0f2f5 !important; }
+html.desk .bottom-nav a:focus-visible { outline:2px solid #9bbfff; outline-offset:-2px; }
+html.desk .bottom-nav .desk-brand { display:flex !important; align-items:center; flex:none; margin:0 12px 10px; color:#f0f2f5; font-size:17px; font-weight:650; letter-spacing:-.02em; }
+html.desk .bottom-nav .desk-brand img { width:26px; height:26px; margin-right:11px; }
+html.desk .bottom-nav .desk-heading { display:block !important; flex:none; margin:16px 12px 6px; color:#a5acb7; font-size:12px; font-weight:600; }
+
+html.desk body .app { padding-left:246px !important; padding-right:30px !important; padding-bottom:24px !important; }
+html.desk .bar .home-mark { display:none !important; }
+html.desk .bar .page-title { left:0 !important; padding:0 !important; text-align:left !important; -webkit-transform:translateY(-50%) !important; transform:translateY(-50%) !important; }

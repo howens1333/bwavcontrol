@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#181a1e">
+<title>Sermon Export</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="components.css?v=20261222-9">
+<link rel="stylesheet" href="home-look.css?v=20261222-2">
+<link rel="stylesheet" href="desktop.css?v=20261222-1">
+<link rel="stylesheet" href="sermon.css?v=20261222-1">
+<script src="desktop.js?v=20261222-1"></script>
+</head>
+<body class="sermon-page hl" data-page="sermon">
+<div class="app">
+  <header class="bar home">
+    <img class="home-mark" src="/assets/crosspoint-white-mark-only.png" alt="Crosspoint">
+    <h1 class="page-title">Sermon Export</h1>
+    <div class="clock">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="drop" id="drop">
+      <h2 class="hl-title">Drop the recording here</h2>
+      <p>It finds the message, trims it, sets the loudness and downloads the MP3.</p>
+      <button class="hl-btn" type="button" id="choose">Choose a file</button>
+      <label class="check"><input type="checkbox" id="auto" checked> Export and download without asking</label>
+      <p class="problem" id="openProblem" role="alert"></p>
+      <div class="meter" id="scanMeter" hidden><i></i></div>
+      <p class="quiet" id="scanNote">The file stays on this computer. It isn't uploaded.</p>
+    </section>
+    <input type="file" id="file" accept="audio/*,.wav,.rf64,.flac,.m4a" hidden>
+
+    <div class="editor" id="editor" hidden>
+      <div class="editor-main">
+        <section class="hl-card">
+          <div class="file-row">
+            <div><div class="file-name" id="fileName"></div><div class="quiet" id="fileInfo"></div></div>
+            <button class="hl-btn small" type="button" id="another">Choose another file</button>
+          </div>
+          <div class="found" id="found" role="status"></div>
+          <canvas class="wave wave-all" id="waveAll" aria-label="Whole recording. Drag the Start and End handles, or click to play from there."></canvas>
+          <div class="transport">
+            <button class="hl-btn" type="button" id="play">Play</button>
+            <span class="now" id="now">0:00.0</span>
+            <button class="hl-btn" type="button" id="markStart">Start here</button>
+            <button class="hl-btn" type="button" id="markEnd">End here</button>
+            <span class="quiet keys">Space plays, <kbd>[</kbd> and <kbd>]</kbd> set start and end, arrow keys skip 5 seconds</span>
+          </div>
+        </section>
+        <div class="cuts">
+          <section class="hl-card">
+            <div class="cut-row"><label for="startTime">Start</label><input id="startTime" inputmode="decimal" autocomplete="off">
+              <button class="hl-btn small" type="button" id="hearStart">Hear the start</button></div>
+            <canvas class="wave" id="waveStart" aria-label="Close-up of the start. Drag to fine-tune."></canvas>
+          </section>
+          <section class="hl-card">
+            <div class="cut-row"><label for="endTime">End</label><input id="endTime" inputmode="decimal" autocomplete="off">
+              <button class="hl-btn small" type="button" id="hearEnd">Hear the end</button></div>
+            <canvas class="wave" id="waveEnd" aria-label="Close-up of the end. Drag to fine-tune."></canvas>
+          </section>
+        </div>
+      </div>
+
+      <form class="hl-card export" id="form">
+        <label>Title<input id="title" maxlength="120" autocomplete="off" placeholder="Message"></label>
+        <label>Speaker<input id="speaker" maxlength="80" autocomplete="off"></label>
+        <label>Date<input id="date" type="date"></label>
+        <label>Loudness
+          <select id="target">
+            <option value="-14">−14 LUFS (louder)</option>
+            <option value="-16" selected>−16 LUFS (podcasts)</option>
+            <option value="-19">−19 LUFS (softer)</option>
+            <option value="-23">−23 LUFS (Audacity default)</option>
+          </select></label>
+        <label>Channels<select id="source"></select></label>
+        <label>MP3 quality
+          <select id="kbps">
+            <option value="64">64 kbps (smallest)</option>
+            <option value="96">96 kbps</option>
+            <option value="128" selected>128 kbps</option>
+            <option value="192">192 kbps (largest)</option>
+          </select></label>
+        <dl>
+          <div><dt>Length</dt><dd id="length"></dd></div>
+          <div><dt>Loudness now</dt><dd id="loudNow"></dd></div>
+          <div><dt>File size</dt><dd id="size"></dd></div>
+        </dl>
+        <button class="hl-btn go" type="submit" id="export">Export MP3</button>
+        <div class="meter" id="exportMeter" hidden><i></i></div>
+        <p class="result" id="result" role="status"></p>
+      </form>
+    </div>
+  </main>
+</div>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a href="index.html" data-nav="home">Home</a>
+  <a href="services.html" data-nav="control">Control</a>
+  <a href="plan.html" data-nav="plan">Today's Plan</a>
+  <a href="live.html" data-nav="live">Cameras</a>
+  <a href="companion.html" data-nav="companion">Companion</a>
+</nav>
+<script src="ui.js?v=20261222-1"></script>
+<script>AV.initHeader();</script>
+<script src="sermon-audio.js?v=20261222-1"></script>
+<script src="sermon.js?v=20261222-1"></script>
+</body>
+</html>
