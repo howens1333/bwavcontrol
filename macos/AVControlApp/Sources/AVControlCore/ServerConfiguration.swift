@@ -90,6 +90,9 @@ public enum ServerConfigurationBuilder {
         // A folder of PDFs for the Guides page, such as one OneDrive syncs.
         let guides = defaults.string(forKey: SettingsKey.guidesFolder) ?? ""
         if !guides.isEmpty { env["AVCONTROL_GUIDES_DIR"] = guides }
+        // More folders, each its own tab there.
+        let more = defaults.string(forKey: SettingsKey.guidesMoreFolders) ?? ""
+        if !more.isEmpty { env["AVCONTROL_GUIDES_MORE"] = more }
         let portText = (defaults.string(forKey: SettingsKey.companionPort) ?? "").trimmingCharacters(in: .whitespaces)
         if !portText.isEmpty {
             guard let port = Int(portText), (1...65535).contains(port) else {

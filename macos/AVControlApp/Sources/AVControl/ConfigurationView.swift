@@ -11,6 +11,7 @@ struct ConfigurationView: View {
     @AppStorage(SettingsKey.companionPort) private var companionPort = ""
     @AppStorage(SettingsKey.reaperHost) private var reaperHost = ""
     @AppStorage(SettingsKey.guidesFolder) private var guidesFolder = ""
+    @State private var moreFolders = GuidesFolder.load()
     @AppStorage(SettingsKey.welcomeMinutes) private var welcomeMinutes = 0
     @AppStorage(SettingsKey.welcomeTitle) private var welcomeTitle = ""
 
@@ -81,7 +82,16 @@ struct ConfigurationView: View {
                     Button("Choose Folder…", action: chooseGuidesFolder)
                     if !guidesFolder.isEmpty { Button("Stop Using It") { guidesFolder = "" } }
                 }
-                Text("PDFs in this folder appear on the Guides page, with each subfolder as a section. It can be a OneDrive folder: in Finder, set it to Always Keep on This Device. Everyone on the network can read what's in it. Nothing in it is ever changed.")
+                ForEach($moreFolders) { $folder in
+                    HStack {
+                        TextField("Tab name", text: $folder.name, prompt: Text((folder.path as NSString).lastPathComponent))
+                        Button("Remove") { moreFolders.removeAll { $0.path == folder.path } }
+                    }
+                    Text((folder.path as NSString).abbreviatingWithTildeInPath)
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Button("Add Another Folder…", action: addGuidesFolder)
+                Text("PDFs in these folders appear on the Guides page, with each subfolder as a section. Folders you add, such as Training, get their own tab. They can be OneDrive folders: in Finder, set them to Always Keep on This Device. Everyone on the network can read what's in them. Nothing in them is ever changed.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -108,17 +118,28 @@ struct ConfigurationView: View {
             }
         }
         .formStyle(.grouped)
+        .onChange(of: moreFolders) { GuidesFolder.save($0) }
         .frame(width: 480)
         .padding(.bottom, 8)
     }
 
     private func chooseGuidesFolder() {
+        if let path = chooseFolder("Choose the folder that holds the guides.") { guidesFolder = path }
+    }
+
+    private func addGuidesFolder() {
+        guard let path = chooseFolder("Choose a folder of PDFs to show as its own tab."),
+              path != guidesFolder, !moreFolders.contains(where: { $0.path == path }) else { return }
+        moreFolders.append(GuidesFolder(path: path))
+    }
+
+    private func chooseFolder(_ message: String) -> String? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.prompt = "Use This Folder"
-        panel.message = "Choose the folder that holds the guides."
-        if panel.runModal() == .OK, let url = panel.url { guidesFolder = url.path }
+        panel.message = message
+        return panel.runModal() == .OK ? panel.url?.path : nil
     }
 
     private func save(restart: Bool) {

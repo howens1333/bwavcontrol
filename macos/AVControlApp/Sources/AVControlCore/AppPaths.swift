@@ -60,6 +60,7 @@ public enum SettingsKey {
     public static let companionPort = "companionPort"
     public static let reaperHost = "reaperHost"
     public static let guidesFolder = "guidesFolder"
+    public static let guidesMoreFolders = "guidesMoreFolders"
     public static let keepAwake = "keepAwake"
     public static let welcomeMinutes = "welcomeMinutes"
     public static let welcomeTitle = "welcomeTitle"

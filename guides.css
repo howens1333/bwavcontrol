@@ -3,6 +3,10 @@
 .guides-page [hidden] { display:none !important; }
 .guides-page .hl-card { margin:0; padding:26px 28px; min-height:0; }
 .guides-page p { margin:0; }
+/* One tab per folder; hidden while there is only one. */
+.shelves { display:flex; flex:none; align-self:flex-start; max-width:100%; overflow-x:auto; gap:4px; margin-top:12px; padding:4px; border:1px solid rgba(255,255,255,.075); border-radius:14px; background:#22252b; }
+.shelves button { flex:none; height:40px; padding:0 20px; border:0; border-radius:10px; background:transparent; color:#c3c9d2; font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
+.shelves button:hover { color:#f0f2f5; } .shelves button[aria-pressed=true] { background:#363d48; color:#f0f2f5; }
 .quiet { color:#a5acb7; font-size:14px; }
 .guides-page input:not([type=file]) { box-sizing:border-box; width:100%; height:44px; padding:0 13px; border:1px solid #4a525e; border-radius:11px; background:#181a1e; color:#f0f2f5; font:inherit; font-size:16px; color-scheme:dark; }
 #search { margin:12px 0 18px; }

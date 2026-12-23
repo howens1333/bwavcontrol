@@ -7,7 +7,7 @@ Everything lives in the data folder, never in this public repository:
     guides/<id>.json      its text, page by page, so search can look inside it
     guides/removed/       PDFs taken off the list (nothing is erased)
 
-Guides can also come from a folder on this computer: see guides_folder.py. Those
+Guides can also come from folders on this computer: see guides_folder.py. Those
 are never copied or changed here; only their text is kept, in
 guides/folder-text/, for search.
 
@@ -91,19 +91,19 @@ def _folder_text(item):
 
 
 def _listing():
-    """What the page needs: the saved list, then whatever is in the folder. A
-    saved link is marked `replaced` while the folder has a PDF of that name."""
+    """What the page needs: the saved list, then whatever is in the folders. A
+    saved link is marked `replaced` while the main folder has a PDF of that name."""
     found, problem = guides_folder.current()
-    names = {_plain(item["title"]) for item in found}
+    names = {_plain(item["title"]) for item in found if item["main"]}
     listing = []
     for item in _load("index.json", []):
         pdf = os.path.exists(_path(item["id"] + ".pdf"))
-        listing.append(dict(item, pdf=pdf, replaced=not pdf and _plain(item["title"]) in names))
+        listing.append(dict(item, pdf=pdf, tab=guides_folder.MAIN, replaced=not pdf and _plain(item["title"]) in names))
     for item in found:
-        listing.append({"id": item["id"], "title": item["title"], "section": item["section"], "url": "", "pdf": True,
+        listing.append({"id": item["id"], "title": item["title"], "section": item["section"], "tab": item["tab"], "url": "", "pdf": True,
                         "folder": True, "online": item["online"], "version": item["version"],
                         "read": _folder_text(item) is not None})
-    return {"guides": listing, "folderProblem": problem}
+    return {"guides": listing, "tabs": guides_folder.tabs(), "folderProblem": problem}
 
 
 def _all_text():

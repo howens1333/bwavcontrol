@@ -210,3 +210,18 @@ final class ServerAddressTests: XCTestCase {
         XCTAssertEqual(ServerAddress.label(for: URL(string: "http://192.168.0.100:8080/")!), "192.168.0.100:8080")
     }
 }
+
+final class GuidesFolderTests: XCTestCase {
+    func testMoreFoldersRoundTrip() throws {
+        let name = "GuidesFolderTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertEqual(GuidesFolder.load(defaults), [])
+        let folders = [GuidesFolder(path: "/Users/av/OneDrive/Training"), GuidesFolder(path: "/Users/av/Project Summaries")]
+        XCTAssertEqual(folders.map(\.name), ["Training", "Project Summaries"])
+        GuidesFolder.save(folders, defaults)
+        XCTAssertEqual(GuidesFolder.load(defaults), folders)
+        GuidesFolder.save([], defaults)
+        XCTAssertNil(defaults.string(forKey: SettingsKey.guidesMoreFolders))
+    }
+}

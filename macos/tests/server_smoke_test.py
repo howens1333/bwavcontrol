@@ -224,6 +224,16 @@ def main():
                 f.write(body)
         os.symlink("/etc/hosts", os.path.join(shelf, "secret.pdf"))
         env["AVCONTROL_GUIDES_DIR"] = shelf
+        # More folders: one elsewhere, one inside the main folder, one that isn't there.
+        training, inside = os.path.join(data_dir, "Volunteer Training"), os.path.join(shelf, "Projects")
+        for path, body in ((os.path.join(training, "Audio", "Main Rack.pdf"), b"%PDF-1.4 train"),
+                           (os.path.join(inside, "Lobby TVs.pdf"), b"%PDF-1.4 lobby")):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(body)
+        env["AVCONTROL_GUIDES_MORE"] = json.dumps([
+            {"name": "Training", "path": training}, {"name": " ", "path": inside},
+            {"name": "Twice", "path": training}, {"name": "Lost", "path": os.path.join(data_dir, "nowhere")}, 7])
         env.update({"PCO_CLIENT_ID": FAKE_ID, "PCO_PAT": FAKE_PAT})
         proc = launch(args.python, server_py, env)
         check("server starts and listens on 8080", wait_port(proc))
@@ -268,7 +278,14 @@ def main():
 
         # A synced folder: sections from subfolders, read-only, following changes.
         shelf = os.path.join(data_dir, "OneDrive Guides")
-        listing = lambda: json.loads(http("/api/guides")[2])
+        full = lambda: json.loads(http("/api/guides")[2])
+        others = {(g["tab"], g["section"], g["title"]): g for g in full()["guides"] if g["tab"] != "Guides"}
+        check("each extra folder is its own tab", full()["tabs"] == ["Guides", "Training", "Projects", "Lost"]
+              and set(others) == {("Training", "Audio", "Main Rack"), ("Projects", "General", "Lobby TVs")}, full())
+        check("a missing extra folder is named and hides nothing", "The Lost folder can't be found" in full()["folderProblem"])
+        twin = others[("Training", "Audio", "Main Rack")]
+        check("the same file name in two folders stays two guides", http(f"/guides/{twin['id']}.pdf")[2] == b"%PDF-1.4 train")
+        listing = lambda: (lambda all: dict(all, guides=[g for g in all["guides"] if g["tab"] == "Guides"]))(full())
         by_title = lambda: {g["title"]: g for g in listing()["guides"]}
         got = by_title()
         check("folder guides are listed by subfolder", {t: g["section"] for t, g in got.items()}
@@ -283,7 +300,7 @@ def main():
         check("folder text is saved once", json.loads(http("/api/guides/text")[2])[rack["id"]] == ["breaker 4"])
         check("a folder guide can't be replaced from the page", http(f"/api/guides/{rack['id']}.pdf", "PUT", b"%PDF-x")[0] == 404)
         link = {"guides": [{"id": "abcdef999999", "title": "main rack", "section": "Systems", "url": "https://example.com/a"}]}
-        saved = json.loads(http("/api/guides", "PUT", json.dumps(link).encode())[2])["guides"]
+        saved = [g for g in json.loads(http("/api/guides", "PUT", json.dumps(link).encode())[2])["guides"] if g["tab"] == "Guides"]
         check("a folder PDF takes over a saved link", saved[0]["replaced"] is True and len(saved) == 4)
         with open(os.path.join(shelf, "Systems", "Main Rack.pdf"), "wb") as f:
             f.write(b"%PDF-1.4 rack, revised")
@@ -298,6 +315,8 @@ def main():
         check("a missing folder is explained", "can't be found" in gone["folderProblem"]
               and [g["replaced"] for g in gone["guides"]] == [False])
         http("/api/guides", "PUT", b'{"guides": []}')
+        shutil.rmtree(training)
+        time.sleep(5.5)
 
         gid, pdf = "abcdef012345", b"%PDF-1.4 smoke"
         entry = {"guides": [{"id": gid, "title": "Main Rack", "section": "Systems", "url": ""}]}

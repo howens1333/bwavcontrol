@@ -6,6 +6,9 @@
   const SECTIONS = ["Weekly", "Training", "Stage setup", "Systems", "Reports", "Updates", "Tools"];   // usual order; others follow
 
   // `guides` is everything; `shown` leaves out links the folder has a PDF for.
+  // `tab` is the folder being looked at; search covers all of them.
+  const MAIN = "Guides";
+  let tabs = [MAIN], tab = MAIN;
   let guides = [], shown = [], text = {}, section = "", editing = false, busy = false, folderProblem = "";
 
   const make = (tag, props, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
@@ -39,6 +42,8 @@
   function take(reply) {
     guides = reply.guides; folderProblem = reply.folderProblem || "";
     shown = guides.filter(g => !g.replaced);
+    tabs = reply.tabs || [MAIN];
+    if (!tabs.includes(tab)) tab = MAIN;
   }
   async function load() {
     try {
@@ -81,13 +86,13 @@
   // ---------- searching ----------
 
   function sections() {
-    const used = [...new Set(shown.map(g => g.section))], place = s => { const i = SECTIONS.indexOf(s); return i < 0 ? SECTIONS.length : i; };
+    const used = [...new Set(shown.filter(g => g.tab === tab).map(g => g.section))], place = s => { const i = SECTIONS.indexOf(s); return i < 0 ? SECTIONS.length : i; };
     return used.sort((a, b) => place(a) - place(b) || a.localeCompare(b));
   }
   function find(query) {
     const words = plain(query).split(" ").filter(Boolean), found = [];
     for (const guide of shown) {
-      const name = plain(guide.title + " " + guide.section), pages = text[guide.id] || [];
+      const name = plain(guide.title + " " + guide.section + (guide.tab === MAIN ? "" : " " + guide.tab)), pages = text[guide.id] || [];
       if (words.every(w => name.includes(w))) { found.push({ guide, rank: 0 }); continue; }
       // Best: one page with every word. Otherwise the words may be spread out.
       const left = words.filter(w => !name.includes(w)), lower = pages.map(plain);
@@ -110,12 +115,13 @@
 
   function where(url) { try { return /sharepoint\.com$/.test(new URL(url).hostname) ? "SharePoint" : new URL(url).hostname; } catch (e) { return "Link"; } }
 
-  function row({ guide, page, snippet: found }) {
+  function row({ guide, page, snippet: found, searching }) {
+    const place = searching && tabs.length > 1 ? guide.tab : "", note = words => [place, words].filter(Boolean).join(" · ");
     const words = make("div", {}, make("b", { textContent: guide.title }));
     if (found) words.append(found);
-    if (guide.pdf) return make("button", { type: "button", className: "row", onclick: () => open(guide, page) }, words, make("span", { textContent: page ? "Page " + page : guide.online ? "Online only" : "" }));
-    if (guide.url) return make("a", { className: "row", href: guide.url, target: "_blank", rel: "noopener" }, words, make("span", { textContent: where(guide.url) + " ↗" }));
-    return make("div", { className: "row" }, words, make("span", { textContent: "No file yet" }));
+    if (guide.pdf) return make("button", { type: "button", className: "row", onclick: () => open(guide, page) }, words, make("span", { textContent: note(page ? "Page " + page : guide.online ? "Online only" : "") }));
+    if (guide.url) return make("a", { className: "row", href: guide.url, target: "_blank", rel: "noopener" }, words, make("span", { textContent: note(where(guide.url) + " ↗") }));
+    return make("div", { className: "row" }, words, make("span", { textContent: note("No file yet") }));
   }
 
   function editRow(guide) {
@@ -141,26 +147,37 @@
   function render() {
     const query = $("search").value.trim(), names = sections();
     if (section && !names.includes(section)) section = "";
+    $("shelves").hidden = tabs.length < 2;
+    $("shelves").replaceChildren(...tabs.map(name => {
+      const button = make("button", { type: "button", textContent: name, onclick: () => {
+        tab = name; section = ""; editing = false; $("search").value = ""; close(); render();
+      } });
+      button.setAttribute("aria-pressed", String(!query && tab === name));
+      return button;
+    }));
+    const here = shown.filter(g => g.tab === tab), all = tab === MAIN ? "All guides" : "Everything";
     $("sections").replaceChildren(...["", ...names].map(name => {
       const button = make("button", { type: "button", onclick: () => { section = name; $("search").value = ""; close(); render(); } },
-        name || "All guides", make("span", { textContent: shown.filter(g => !name || g.section === name).length }));
+        name || all, make("span", { textContent: here.filter(g => !name || g.section === name).length }));
       button.setAttribute("aria-pressed", String(!query && section === name));
       return button;
     }));
     $("sectionNames").replaceChildren(...[...new Set([...SECTIONS, ...names])].map(value => make("option", { value })));
-    $("heading").textContent = query ? "Results" : section || "All guides";
-    $("eyebrow").textContent = query ? "Search" : "Guides";
+    $("heading").textContent = query ? "Results" : section || (tab === MAIN ? all : tab);
+    $("eyebrow").textContent = query ? "Search" : tab;
     $("manage").textContent = editing ? "Done" : "Manage";
+    // The other tabs come straight from their folders, so there is nothing to manage here.
+    $("manage").hidden = tab !== MAIN;
     $("tools").hidden = !editing;
 
     const rows = [];
-    if (query) rows.push(...find(query).map(row));
+    if (query) rows.push(...find(query).map(hit => row({ ...hit, searching: true })));
     else for (const name of section ? [section] : names) {
       if (!section) rows.push(make("h3", { textContent: name }));
-      rows.push(...shown.filter(g => g.section === name).map(g => editing && !g.folder ? editRow(g) : row({ guide: g })));
+      rows.push(...here.filter(g => g.section === name).map(g => editing && !g.folder ? editRow(g) : row({ guide: g })));
     }
-    if (!rows.length) rows.push(make("p", { className: "empty", textContent: query ? "Nothing matches that. Try fewer words." : "No guides yet. Click Manage, then add your PDFs." }));
-    $("folderNote").textContent = folderProblem || (editing && shown.some(g => g.folder) ? "Guides without boxes come from the guides folder. Change them there and they update here." : "");
+    if (!rows.length) rows.push(make("p", { className: "empty", textContent: query ? "Nothing matches that. Try fewer words." : tab === MAIN ? "No guides yet. Click Manage, then add your PDFs." : "Nothing in the " + tab + " folder yet. PDFs you put there show up here by themselves." }));
+    $("folderNote").textContent = folderProblem || (editing && here.some(g => g.folder) ? "Guides without boxes come from the guides folder. Change them there and they update here." : "");
     $("rows").replaceChildren(...rows);
   }
 
@@ -220,6 +237,7 @@
     return fresh.length;
   }
   function add(files) {
+    if (tab !== MAIN) { tab = MAIN; section = ""; }
     change(async () => {
       let added = 0, silent = [], skipped = [], n = 0;
       for (const file of files) {
