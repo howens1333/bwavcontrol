@@ -63,12 +63,12 @@ struct DevicesView: View {
                 SecureField("Control Server’s PIN", text: $pin).onSubmit(enter)
                 Button("Continue", action: enter)
             }
-            Text(problem ?? "Asked once, to let this Mac in.").font(.caption).foregroundStyle(problem == nil ? Color.secondary : Color.orange)
+            Text(problem ?? "Type the PIN the touchscreens ask for. It’s only needed once on this Mac.").font(.caption).foregroundStyle(problem == nil ? Color.secondary : Color.orange)
         }
     }
 
     private func enter() {
-        sharing.letIn(pin: pin.isEmpty ? nil : pin)
+        sharing.letIn(pin: pin.isEmpty ? nil : pin, pressed: true)
         pin = ""
     }
 

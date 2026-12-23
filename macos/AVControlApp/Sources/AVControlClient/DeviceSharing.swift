@@ -86,7 +86,8 @@ final class DeviceSharing: ObservableObject {
     }
     private var keys: [String: String] { UserDefaults.standard.dictionary(forKey: "deviceKeys") as? [String: String] ?? [:] }
 
-    func letIn(pin: String?) {
+    /// `pressed`: someone clicked Continue, so an empty PIN needs an answer.
+    func letIn(pin: String?, pressed: Bool = false) {
         guard let server = server, step != .asking else { return }
         step = .asking
         Task {
@@ -107,7 +108,8 @@ final class DeviceSharing: ObservableObject {
                     key = new
                     apply()
                 } else if status == 401 {
-                    step = pin == nil ? .needsPIN : .failed("The server didn’t accept that PIN.")
+                    step = pin != nil ? .failed("The server didn’t accept that PIN.")
+                        : pressed ? .failed("Type the PIN first. It’s the one the touchscreens ask for.") : .needsPIN
                 } else if status == 404 || status == 405 {
                     step = .failed("Control Server needs an update first.")
                 } else {
