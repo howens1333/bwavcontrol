@@ -5,7 +5,8 @@
   const $ = id => document.getElementById(id);
   const SECTIONS = ["Weekly", "Training", "Stage setup", "Systems", "Reports", "Updates", "Tools"];   // usual order; others follow
 
-  let guides = [], text = {}, section = "", editing = false, busy = false;
+  // `guides` is everything; `shown` leaves out links the folder has a PDF for.
+  let guides = [], shown = [], text = {}, section = "", editing = false, busy = false, folderProblem = "";
 
   const make = (tag, props, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
   const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
@@ -30,16 +31,41 @@
     }
   }
   async function saveList(next) {
-    const wanted = (next || guides).map(({ id, title, section: s, url }) => ({ id, title, section: s, url: url || "" }));
-    guides = (await send("/api/guides", JSON.stringify({ guides: wanted }))).guides;
+    const wanted = (next || guides).filter(g => !g.folder).map(({ id, title, section: s, url }) => ({ id, title, section: s, url: url || "" }));
+    take(await send("/api/guides", JSON.stringify({ guides: wanted })));
+  }
+  function take(reply) {
+    guides = reply.guides; folderProblem = reply.folderProblem || "";
+    shown = guides.filter(g => !g.replaced);
   }
   async function load() {
     try {
-      guides = (await (await fetch("/api/guides")).json()).guides;
+      take(await (await fetch("/api/guides")).json());
       render();
       text = await (await fetch("/api/guides/text")).json();
       if ($("search").value) render();
-    } catch (e) { say("Can’t load the guides. Is Control Server running?"); }
+      readFolder();
+    } catch (e) { if (!guides.length) say("Can’t load the guides. Is Control Server running?"); }
+  }
+  /** Guides in the folder arrive without their text. The first browser to see
+      one reads it for everybody. Online-only files are left alone, since
+      reading one would download it. */
+  let reading = false;
+  async function readFolder() {
+    if (reading) return;
+    reading = true;
+    for (const guide of guides.filter(g => g.folder && !g.read && !g.online)) {
+      try {
+        const file = await fetch("/guides/" + guide.id + ".pdf");
+        if (!file.ok) continue;
+        let pages = [];
+        try { pages = await readText(file); } catch (e) { console.warn("No text from", guide.title, e); }
+        await fetch("/api/guides/" + guide.id + ".json", { method: "PUT", body: JSON.stringify(pages), headers: { "X-Guide-Version": guide.version } });
+        text[guide.id] = pages; guide.read = true;
+        if ($("search").value) render();
+      } catch (e) { break; }
+    }
+    reading = false;
   }
   /** Runs one change at a time and shows what went wrong, if anything. */
   async function change(work) {
@@ -53,12 +79,12 @@
   // ---------- searching ----------
 
   function sections() {
-    const used = [...new Set(guides.map(g => g.section))], place = s => { const i = SECTIONS.indexOf(s); return i < 0 ? SECTIONS.length : i; };
+    const used = [...new Set(shown.map(g => g.section))], place = s => { const i = SECTIONS.indexOf(s); return i < 0 ? SECTIONS.length : i; };
     return used.sort((a, b) => place(a) - place(b) || a.localeCompare(b));
   }
   function find(query) {
     const words = plain(query).split(" ").filter(Boolean), found = [];
-    for (const guide of guides) {
+    for (const guide of shown) {
       const name = plain(guide.title + " " + guide.section), pages = text[guide.id] || [];
       if (words.every(w => name.includes(w))) { found.push({ guide, rank: 0 }); continue; }
       // Best: one page with every word. Otherwise the words may be spread out.
@@ -85,7 +111,7 @@
   function row({ guide, page, snippet: found }) {
     const words = make("div", {}, make("b", { textContent: guide.title }));
     if (found) words.append(found);
-    if (guide.pdf) return make("button", { type: "button", className: "row", onclick: () => open(guide, page) }, words, make("span", { textContent: page ? "Page " + page : "" }));
+    if (guide.pdf) return make("button", { type: "button", className: "row", onclick: () => open(guide, page) }, words, make("span", { textContent: page ? "Page " + page : guide.online ? "Online only" : "" }));
     if (guide.url) return make("a", { className: "row", href: guide.url, target: "_blank", rel: "noopener" }, words, make("span", { textContent: where(guide.url) + " ↗" }));
     return make("div", { className: "row" }, words, make("span", { textContent: "No file yet" }));
   }
@@ -115,7 +141,7 @@
     if (section && !names.includes(section)) section = "";
     $("sections").replaceChildren(...["", ...names].map(name => {
       const button = make("button", { type: "button", onclick: () => { section = name; $("search").value = ""; close(); render(); } },
-        name || "All guides", make("span", { textContent: guides.filter(g => !name || g.section === name).length }));
+        name || "All guides", make("span", { textContent: shown.filter(g => !name || g.section === name).length }));
       button.setAttribute("aria-pressed", String(!query && section === name));
       return button;
     }));
@@ -129,9 +155,10 @@
     if (query) rows.push(...find(query).map(row));
     else for (const name of section ? [section] : names) {
       if (!section) rows.push(make("h3", { textContent: name }));
-      rows.push(...guides.filter(g => g.section === name).map(g => editing ? editRow(g) : row({ guide: g })));
+      rows.push(...shown.filter(g => g.section === name).map(g => editing && !g.folder ? editRow(g) : row({ guide: g })));
     }
     if (!rows.length) rows.push(make("p", { className: "empty", textContent: query ? "Nothing matches that. Try fewer words." : "No guides yet. Click Manage, then add your PDFs." }));
+    $("folderNote").textContent = folderProblem || (editing && shown.some(g => g.folder) ? "Guides without boxes come from the guides folder. Change them there and they update here." : "");
     $("rows").replaceChildren(...rows);
   }
 
@@ -167,7 +194,7 @@
   /** A PDF takes the place of a link, or an older PDF, with the same title. */
   async function addPdf(file) {
     const title = file.name.replace(/\.pdf$/i, "").replace(/[_\s]+/g, " ").trim().slice(0, 120) || "Guide";
-    const old = guides.find(g => plain(g.title) === plain(title)), id = old ? old.id : newId();
+    const old = guides.find(g => !g.folder && plain(g.title) === plain(title)), id = old ? old.id : newId();
     // The PDF goes up before its link is dropped, so a failed upload loses nothing.
     if (!old) await saveList([...guides, { id, title, section: section || "Weekly", url: "" }]);
     else await saveList();
@@ -227,6 +254,8 @@
   addEventListener("dragover", e => e.preventDefault());
   addEventListener("drop", e => { e.preventDefault(); depth = 0; document.body.classList.remove("dragging"); if (e.dataTransfer.files.length) { close(); add([...e.dataTransfer.files]); } });
 
+  // Follow the folder while this page is left open.
+  setInterval(() => { if (!document.hidden && !busy && !editing && $("viewer").hidden) load(); }, 60000);
   render();
   load();
 }());

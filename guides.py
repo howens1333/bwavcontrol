@@ -7,6 +7,10 @@ Everything lives in the data folder, never in this public repository:
     guides/<id>.json      its text, page by page, so search can look inside it
     guides/removed/       PDFs taken off the list (nothing is erased)
 
+Guides can also come from a folder on this computer: see guides_folder.py. Those
+are never copied or changed here; only their text is kept, in
+guides/folder-text/, for search.
+
 Anyone on the network can read guides; changing them needs the PIN, if one is set.
 """
 import json
@@ -16,6 +20,7 @@ import tempfile
 import threading
 from urllib.parse import urlparse
 
+import guides_folder
 import pin
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -62,7 +67,7 @@ def _clean(items):
         if not isinstance(item, dict):
             raise ValueError("That list of guides can't be saved.")
         identifier, title, section, url = (str(item.get(key) or "").strip() for key in ("id", "title", "section", "url"))
-        if not _ID.match(identifier) or identifier in seen:
+        if not _ID.match(identifier) or identifier.startswith(guides_folder.PREFIX) or identifier in seen:
             raise ValueError("That list of guides can't be saved.")
         if not 0 < len(title) <= 120:
             raise ValueError("Every guide needs a title of up to 120 characters.")
@@ -75,8 +80,37 @@ def _clean(items):
     return result
 
 
+def _plain(title):
+    return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+
+
+def _folder_text(item):
+    """The saved text of a guide in the folder, or None if it has changed since."""
+    saved = _load(f"folder-text/{item['id']}.json", {})
+    return saved.get("pages") if saved.get("version") == item["version"] else None
+
+
 def _listing():
-    return [dict(item, pdf=os.path.exists(_path(item["id"] + ".pdf"))) for item in _load("index.json", [])]
+    """What the page needs: the saved list, then whatever is in the folder. A
+    saved link is marked `replaced` while the folder has a PDF of that name."""
+    found, problem = guides_folder.current()
+    names = {_plain(item["title"]) for item in found}
+    listing = []
+    for item in _load("index.json", []):
+        pdf = os.path.exists(_path(item["id"] + ".pdf"))
+        listing.append(dict(item, pdf=pdf, replaced=not pdf and _plain(item["title"]) in names))
+    for item in found:
+        listing.append({"id": item["id"], "title": item["title"], "section": item["section"], "url": "", "pdf": True,
+                        "folder": True, "online": item["online"], "version": item["version"],
+                        "read": _folder_text(item) is not None})
+    return {"guides": listing, "folderProblem": problem}
+
+
+def _all_text():
+    text = {item["id"]: _load(item["id"] + ".json", []) for item in _load("index.json", [])}
+    for item in guides_folder.current()[0]:
+        text[item["id"]] = _folder_text(item) or []
+    return text
 
 
 def _length(handler, limit):
@@ -113,7 +147,20 @@ def _save_list(handler):
             if os.path.exists(_path(item["id"] + ".json")):
                 os.unlink(_path(item["id"] + ".json"))
         _write("index.json", [json.dumps(wanted, ensure_ascii=False, indent=2).encode()])
-        handler.send_json(200, {"guides": _listing()})
+        handler.send_json(200, _listing())
+
+
+def _save_folder_text(handler, item):
+    """Any browser may fill in the text of a guide that has none yet, without
+    the PIN: it can't change a guide, or text that is already there."""
+    pages = json.loads(b"".join(_body(handler, _length(handler, MAX_TEXT))))
+    if not isinstance(pages, list) or not all(isinstance(page, str) for page in pages):
+        raise ValueError("That text can't be saved.")
+    if handler.headers.get("X-Guide-Version") == item["version"] and _folder_text(item) is None:
+        os.makedirs(_path("folder-text"), exist_ok=True)
+        _write(f"folder-text/{item['id']}.json",
+               [json.dumps({"version": item["version"], "pages": pages}, ensure_ascii=False).encode()])
+    handler.send_json(200, {"saved": True})
 
 
 def _save_file(handler, identifier, kind):
@@ -138,8 +185,15 @@ def _save_file(handler, identifier, kind):
 
 
 def _send_pdf(handler, identifier):
+    path = _path(identifier + ".pdf")
+    if identifier.startswith(guides_folder.PREFIX):
+        item = guides_folder.find(identifier)
+        if not item:
+            handler.send_error(404)
+            return
+        path = item["path"]
     try:
-        with open(_path(identifier + ".pdf"), "rb") as handle:
+        with open(path, "rb") as handle:
             data = handle.read()
     except OSError:
         handler.send_error(404)
@@ -156,9 +210,9 @@ def _send_pdf(handler, identifier):
 def get(handler, path):
     """Answers a guides address; returns False if `path` isn't one."""
     if path == "/api/guides":
-        handler.send_json(200, {"guides": _listing()})
+        handler.send_json(200, _listing())
     elif path == "/api/guides/text":
-        handler.send_json(200, {item["id"]: _load(item["id"] + ".json", []) for item in _load("index.json", [])})
+        handler.send_json(200, _all_text())
     elif path == "/guides" or path.startswith("/guides/"):
         # Nothing but the PDFs themselves is served from that folder.
         match = _FILE.match(path)
@@ -175,14 +229,18 @@ def put(handler, path):
     if not path.startswith("/api/guides"):
         return False
     match = _FILE.match(path)
-    if path != "/api/guides" and not match:
+    in_folder = match and match.group(1).startswith(guides_folder.PREFIX)
+    item = guides_folder.find(match.group(1)) if in_folder and match.group(2) == "json" else None
+    if path != "/api/guides" and (not match or in_folder and not item):
         handler.close_connection = True
         handler.send_error(404)
         return True
-    if not pin.allow(handler):
+    if not item and not pin.allow(handler):
         return True
     try:
-        if match:
+        if item:
+            _save_folder_text(handler, item)
+        elif match:
             _save_file(handler, *match.groups())
         else:
             _save_list(handler)

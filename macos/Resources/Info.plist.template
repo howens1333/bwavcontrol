@@ -20,6 +20,8 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Control Server serves the AV control web app to devices on your network and connects to Bitfocus Companion.</string>
 	<key>NSBonjourServices</key><array><string>_avcontrol._tcp</string></array>
+	<key>NSFileProviderDomainUsageDescription</key>
+	<string>Control Server shows the PDFs in the guides folder you chose.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Control Server quits and reopens REAPER when you press the button for it.</string>
 	<key>NSCameraUsageDescription</key>

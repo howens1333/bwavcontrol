@@ -85,7 +85,10 @@ looks inside the PDFs. Click **Manage** to add, rename, move or remove them;
 dropping in a PDF with the same title replaces a link or an older version.
 Changing guides needs the PIN if one is set; anyone on the network can read them,
 so don't store passwords there. They live in `~/Library/Application Support/AVControl/guides/`
-and removed PDFs stay in its `removed` folder. Never put guides or SharePoint links
+and removed PDFs stay in its `removed` folder. They can also come from a folder on the server's Mac, such as one OneDrive syncs:
+choose it in **Configuration › Guides**. Each subfolder is a section, changes show
+up by themselves, and nothing in the folder is ever changed (`guides_folder.py`).
+Never put guides or SharePoint links
 in this repository: it is public. PDF text is read with [PDF.js](https://mozilla.github.io/pdf.js/)
 (Apache-2.0) in `vendor/`.
 

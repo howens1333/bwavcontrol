@@ -10,6 +10,7 @@ struct ConfigurationView: View {
     @AppStorage(SettingsKey.companionHost) private var companionHost = ""
     @AppStorage(SettingsKey.companionPort) private var companionPort = ""
     @AppStorage(SettingsKey.reaperHost) private var reaperHost = ""
+    @AppStorage(SettingsKey.guidesFolder) private var guidesFolder = ""
     @AppStorage(SettingsKey.welcomeMinutes) private var welcomeMinutes = 0
     @AppStorage(SettingsKey.welcomeTitle) private var welcomeTitle = ""
 
@@ -74,6 +75,17 @@ struct ConfigurationView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            Section("Guides") {
+                LabeledContent("Folder", value: guidesFolder.isEmpty ? "None" : (guidesFolder as NSString).abbreviatingWithTildeInPath)
+                HStack {
+                    Button("Choose Folder…", action: chooseGuidesFolder)
+                    if !guidesFolder.isEmpty { Button("Stop Using It") { guidesFolder = "" } }
+                }
+                Text("PDFs in this folder appear on the Guides page, with each subfolder as a section. It can be a OneDrive folder: in Finder, set it to Always Keep on This Device. Everyone on the network can read what's in it. Nothing in it is ever changed.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section("Data") {
                 Button("Show Data Folder in Finder") {
                     AppPaths.ensureDirectories()
@@ -98,6 +110,15 @@ struct ConfigurationView: View {
         .formStyle(.grouped)
         .frame(width: 480)
         .padding(.bottom, 8)
+    }
+
+    private func chooseGuidesFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = "Use This Folder"
+        panel.message = "Choose the folder that holds the guides."
+        if panel.runModal() == .OK, let url = panel.url { guidesFolder = url.path }
     }
 
     private func save(restart: Bool) {

@@ -87,6 +87,9 @@ public enum ServerConfigurationBuilder {
         if let host = try address(SettingsKey.companionHost, name: "Companion", defaults) { env["COMPANION_HOST"] = host }
         // Set only when REAPER is on another Mac that also runs AVControl.
         if let host = try address(SettingsKey.reaperHost, name: "Reaper Mac", defaults) { env["REAPER_HOST"] = host }
+        // A folder of PDFs for the Guides page, such as one OneDrive syncs.
+        let guides = defaults.string(forKey: SettingsKey.guidesFolder) ?? ""
+        if !guides.isEmpty { env["AVCONTROL_GUIDES_DIR"] = guides }
         let portText = (defaults.string(forKey: SettingsKey.companionPort) ?? "").trimmingCharacters(in: .whitespaces)
         if !portText.isEmpty {
             guard let port = Int(portText), (1...65535).contains(port) else {

@@ -215,6 +215,14 @@ def main():
               p0.returncode not in (0, None) and "PCO_CLIENT_ID" in out0, out0[-200:])
 
         # 2. Normal start.
+        shelf = os.path.join(data_dir, "OneDrive Guides")
+        for name, body in {"02 - Stage Setup/Keys Setup.PDF": b"%PDF-1.4 keys", "Systems/Main Rack.pdf": b"%PDF-1.4 rack",
+                           "Read_Me First.pdf": b"%PDF-1.4 hi", "Systems/notes.docx": b"x", ".hidden/x.pdf": b"%PDF-"}.items():
+            os.makedirs(os.path.dirname(os.path.join(shelf, name)), exist_ok=True)
+            with open(os.path.join(shelf, name), "wb") as f:
+                f.write(body)
+        os.symlink("/etc/hosts", os.path.join(shelf, "secret.pdf"))
+        env["AVCONTROL_GUIDES_DIR"] = shelf
         env.update({"PCO_CLIENT_ID": FAKE_ID, "PCO_PAT": FAKE_PAT})
         proc = launch(args.python, server_py, env)
         check("server starts and listens on 8080", wait_port(proc))
@@ -256,6 +264,39 @@ def main():
               not os.path.exists(os.path.join(server_dir, "announcements.json")))
         st, _, b = http("/api/announcements")
         check("announcement round-trips", st == 200 and json.loads(b)["announcements"][0]["id"] == "a1")
+
+        # A synced folder: sections from subfolders, read-only, following changes.
+        shelf = os.path.join(data_dir, "OneDrive Guides")
+        listing = lambda: json.loads(http("/api/guides")[2])
+        by_title = lambda: {g["title"]: g for g in listing()["guides"]}
+        got = by_title()
+        check("folder guides are listed by subfolder", {t: g["section"] for t, g in got.items()}
+              == {"Main Rack": "Systems", "Read Me First": "General", "Keys Setup": "Stage Setup"}, got)
+        rack = got["Main Rack"]
+        check("a folder PDF is served", http(f"/guides/{rack['id']}.pdf")[2] == b"%PDF-1.4 rack")
+        check("a link inside the folder can't lead out of it", "secret" not in got)
+        send = lambda text, version: http(f"/api/guides/{rack['id']}.json", "PUT", text, {"X-Guide-Version": version})[0]
+        send(b'["old"]', "stale")
+        check("text for an older version is ignored", json.loads(http("/api/guides/text")[2])[rack["id"]] == [])
+        send(b'["breaker 4"]', rack["version"]); send(b'["tampered"]', rack["version"])
+        check("folder text is saved once", json.loads(http("/api/guides/text")[2])[rack["id"]] == ["breaker 4"])
+        check("a folder guide can't be replaced from the page", http(f"/api/guides/{rack['id']}.pdf", "PUT", b"%PDF-x")[0] == 404)
+        link = {"guides": [{"id": "abcdef999999", "title": "main rack", "section": "Systems", "url": "https://example.com/a"}]}
+        saved = json.loads(http("/api/guides", "PUT", json.dumps(link).encode())[2])["guides"]
+        check("a folder PDF takes over a saved link", saved[0]["replaced"] is True and len(saved) == 4)
+        with open(os.path.join(shelf, "Systems", "Main Rack.pdf"), "wb") as f:
+            f.write(b"%PDF-1.4 rack, revised")
+        os.unlink(os.path.join(shelf, "Read_Me First.pdf"))
+        time.sleep(5.5)
+        got = by_title()
+        check("changes in the folder are followed", "Read Me First" not in got and got["Main Rack"]["read"] is False
+              and http(f"/guides/{rack['id']}.pdf")[2] == b"%PDF-1.4 rack, revised")
+        shutil.rmtree(shelf)
+        time.sleep(5.5)
+        gone = listing()
+        check("a missing folder is explained", "can't be found" in gone["folderProblem"]
+              and [g["replaced"] for g in gone["guides"]] == [False])
+        http("/api/guides", "PUT", b'{"guides": []}')
 
         gid, pdf = "abcdef012345", b"%PDF-1.4 smoke"
         entry = {"guides": [{"id": gid, "title": "Main Rack", "section": "Systems", "url": ""}]}
