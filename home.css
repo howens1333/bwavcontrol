@@ -1,0 +1,82 @@
+/* Home. Flex with margins, no grid, gap or CSS variables, for the older Crestron browser. */
+.h-main { display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; -webkit-flex:1 1 0; flex:1 1 0; min-height:0; margin-top:10px; }
+.h-row { display:-webkit-flex; display:flex; -webkit-flex:none; flex:none; min-height:0; }
+.h-row.h-bottom { -webkit-flex:1 1 0; flex:1 1 0; margin-top:14px; }
+.h-left { -webkit-flex:4 1 0 !important; flex:4 1 0 !important; }
+.h-right { -webkit-flex:3 1 0; flex:3 1 0; min-width:0; margin-left:14px; }
+.h-stack { display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; min-height:0; }
+.h-title { margin:0; color:#f0f2f5; font-size:17px; line-height:1.3; font-weight:600; } .h-title.big { font-size:20px; font-weight:700; letter-spacing:-.01em; }
+.h-head { display:-webkit-flex; display:flex; -webkit-flex:none; flex:none; -webkit-align-items:center; align-items:center; }
+.h-head > :first-child { -webkit-flex:1 1 0; flex:1 1 0; min-width:0; }
+.h-head p { margin:3px 0 0; color:#a5acb7; font-size:14px; } #song-count { margin-right:14px; color:#a5acb7; font-size:15px; }
+.h-head .hl-btn { height:44px; padding:0 16px; font-size:15px; }
+.h-head .today-refresh { width:44px; padding:0; } .today-refresh svg { display:block; width:19px; height:19px; margin:0 auto; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.today-refresh.loading { opacity:.5; }
+
+.h-count { margin:auto 0 18px -3px; color:#fff; font-size:100px; line-height:1; font-weight:650; letter-spacing:-.05em; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.countdown-progress { -webkit-flex:none; flex:none; height:10px; overflow:hidden; border-radius:5px; background:#2d323a; }
+#countdown-progress-fill { width:0; height:100%; border-radius:5px; background:#9bbfff; }
+
+.song-list { -webkit-flex:1 1 0; flex:1 1 0; min-height:0; overflow-y:auto; margin:8px 0 0; padding:0; list-style:none; display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; }
+.song-item { display:-webkit-flex; display:flex; -webkit-flex:1 0 auto; flex:1 0 auto; -webkit-align-items:center; align-items:center; min-height:33px; max-height:62px; border-bottom:1px solid rgba(255,255,255,.075); font-size:17px; font-weight:500; }
+.song-number { -webkit-flex:none; flex:none; width:34px; color:#a5acb7; font-size:16px; } .song-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.list-message, .announcements-empty { padding:12px 0; color:#a5acb7; font-size:15px; }
+.h-leaders { display:-webkit-flex; display:flex; -webkit-flex:none; flex:none; padding-top:12px; }
+.h-leaders > div { margin-right:40px; } .h-leaders span { display:block; color:#a5acb7; font-size:13px; } .h-leaders strong { display:block; margin-top:2px; font-size:16px; font-weight:600; } .h-leaders .unassigned { color:#a5acb7; font-weight:400; }
+
+.hl-card.h-sound { -webkit-flex:none; flex:none; -webkit-flex-direction:row; flex-direction:row; -webkit-align-items:center; align-items:center; padding:16px 22px; }
+.h-level { -webkit-flex:none; flex:none; margin-right:20px; } .h-db { margin-top:4px; white-space:nowrap; }
+.h-db b { font-size:42px; line-height:1; font-weight:650; letter-spacing:-.04em; font-variant-numeric:tabular-nums; } .h-db span { margin-left:6px; color:#a5acb7; font-size:15px; }
+.h-sound svg { display:block; -webkit-flex:1 1 0; flex:1 1 0; width:0; min-width:0; height:56px; } .h-sound polyline { fill:none; stroke:#9bbfff; stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.h-nometer { color:#a5acb7; font-size:15px; } .h-nometer[hidden] { display:none; }
+.h-news { padding:14px 22px !important; }
+.announcements-list { -webkit-flex:1 1 0; flex:1 1 0; min-height:0; overflow-y:auto; margin-top:4px; }
+.announcement-item { padding:9px 0; border-bottom:1px solid rgba(255,255,255,.075); } .announcement-item:last-child { border-bottom:0; }
+.announcement-item strong { font-size:16px; font-weight:600; } .announcement-item p { margin:3px 0 0; color:#a5acb7; font-size:15px; line-height:1.4; white-space:pre-wrap; }
+
+/* The picture keeps its 16:9 shape and sets the height of the top row. */
+.h-top .live-screen { display:block; height:0; padding-top:21.5%; color:inherit; text-decoration:none; -webkit-align-self:flex-start; align-self:flex-start; }
+.h-top .live-message strong { font-size:19px; } .h-top .live-message { font-size:15px; }
+html.desk .h-count { font-size:clamp(52px,6.3vw,120px); }
+
+@media (max-width:799px) {
+  .h-row { display:block; } .h-left { min-height:0; } .h-next { min-height:190px; } .h-right { margin:14px 0 0; }
+  .h-top .live-screen { padding-top:56.25%; } .h-count { font-size:15vw; } .h-bottom .h-left { min-height:380px; } html body.hl .app { padding-bottom:88px !important; }
+}
+
+/* ---------- Manage announcements ---------- */
+.announcement-modal { display:none; position:fixed; top:0; right:0; bottom:0; left:0; z-index:300; padding:24px; background:rgba(0,0,0,.68); align-items:center; justify-content:center; }
+.announcement-modal.open { display:-webkit-flex; display:flex; }
+.announcement-dialog { width:100%; max-width:900px; max-height:90vh; overflow:auto; padding:26px; border:1px solid rgba(255,255,255,.09); border-radius:20px; background:#22252b; box-shadow:0 24px 80px rgba(0,0,0,.45); }
+.announcement-dialog-header { display:-webkit-flex; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:22px; }
+.announcement-dialog-header h2 { margin:5px 0 0; font-size:24px; letter-spacing:-.03em; }
+.announcement-close { width:40px; height:40px; border:1px solid rgba(255,255,255,.09); border-radius:12px; color:#f0f2f5; background:#2d323a; font-size:24px; }
+.announcement-manager-layout { display:-webkit-flex; display:flex; }
+.announcement-manager-layout .announcement-records { -webkit-flex:1.1 1 0; flex:1.1 1 0; margin-right:24px; }
+.announcement-manager-layout .announcement-form { -webkit-flex:.9 1 0; flex:.9 1 0; }
+.announcement-records { display:-webkit-flex; display:flex; flex-direction:column; min-width:0; }
+.announcement-record { margin-bottom:10px; display:-webkit-flex; display:flex; justify-content:space-between; gap:12px; padding:14px; border:1px solid rgba(255,255,255,.09); border-radius:12px; background:rgba(255,255,255,.025); }
+.announcement-record.disabled { opacity:.62; }
+.announcement-record-copy { min-width:0; }
+.announcement-record-copy strong { display:block; font-size:15px; }
+.announcement-record-copy p { margin:4px 0 6px; color:#a5acb7; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.announcement-record-copy span { color:#8b929d; font-size:11px; }
+.announcement-record-actions { display:-webkit-flex; display:flex; flex-wrap:wrap; align-content:flex-start; justify-content:flex-end; gap:5px; flex:none; max-width:190px; }
+.announcement-record-actions button { min-height:32px; padding:5px 9px; border:1px solid rgba(255,255,255,.09); border-radius:8px; color:#f0f2f5; background:#2d323a; font:600 11px system-ui; }
+.announcement-record-actions button:disabled { opacity:.3; }
+.announcement-record-actions button.danger { color:#ffb1b1; }
+.announcement-form { display:-webkit-flex; display:flex; flex-direction:column; gap:8px; padding:18px; border:1px solid rgba(255,255,255,.09); border-radius:14px; background:rgba(255,255,255,.025); }
+.announcement-form label { margin-top:4px; color:#a5acb7; font-size:12px; font-weight:650; }
+.announcement-form label span { color:#8b929d; font-weight:400; }
+.announcement-form input:not([type=checkbox]), .announcement-form textarea { width:100%; box-sizing:border-box; border:1px solid rgba(255,255,255,.09); border-radius:9px; padding:11px 12px; color:#f0f2f5; background:#181a1e; font:14px/1.4 system-ui; }
+.announcement-form textarea { resize:vertical; }
+.announcement-enabled { display:-webkit-flex; display:flex; align-items:center; gap:9px; margin:8px 0; }
+.announcement-enabled input { width:17px; height:17px; }
+.announcement-form-actions { display:-webkit-flex; display:flex; gap:8px; margin-top:8px; }
+.announcement-form-actions button { min-height:42px; padding:0 14px; border-radius:10px; font:650 13px system-ui; }
+.announcement-save { flex:1; border:0; color:#101820; background:#dce8f8; }
+.announcement-cancel { border:1px solid rgba(255,255,255,.09); color:#f0f2f5; background:#2d323a; }
+@media (max-width:799px) {
+  .announcement-modal { padding:10px; } .announcement-dialog { padding:18px; }
+  .announcement-manager-layout { display:block; } .announcement-manager-layout .announcement-records { margin:0 0 12px; }
+}

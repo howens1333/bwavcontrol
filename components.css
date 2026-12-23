@@ -148,3 +148,27 @@ body.plan-page .plist .song-key {
 .toast { left: 0 !important; right: 0 !important; width: 320px; max-width: 80%; margin: 0 auto; transform: none !important; text-align: center; padding: 14px 20px !important; border-radius: 14px; pointer-events: none; background: #2f343c !important; color: #f0f2f5; }
 .toast.ok { color: #7be3b4; }
 .toast.err { color: #f4b942; }
+
+/* Icons in the navigation; desktop.js adds them. */
+.bottom-nav svg { width:21px; height:21px; -webkit-flex:none; flex:none; margin-right:10px; fill:none; stroke:#9bbfff; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
+@media (max-width:799px) { .bottom-nav svg { display:none; } }
+
+/* Touchscreens: title beside the logo, date and time on one line, and the
+   navigation as a floating bar. The PC sidebar in desktop.css builds on this. */
+@media (min-width:800px) {
+  html body.hl .bar .page-title {
+    left:46px !important; width:auto !important; max-width:60% !important; padding:0 !important; text-align:left !important;
+    font-size:25px !important; font-weight:700 !important; letter-spacing:-.02em;
+    -webkit-transform:translateY(-50%) !important; transform:translateY(-50%) !important;
+  }
+  html body.hl .bar .home-mark { width:36px !important; height:36px !important; -webkit-flex-basis:36px !important; flex-basis:36px !important; }
+  html body.hl .bar .clock { display:-webkit-flex !important; display:flex !important; margin-left:auto !important; -webkit-flex-direction:row-reverse; flex-direction:row-reverse; -webkit-align-items:center; align-items:center; }
+  html body.hl .bar .clock-time, html body.hl .bar .clock-date { margin:0 !important; color:#f0f2f5 !important; font-size:17px !important; line-height:1.2 !important; font-weight:600 !important; letter-spacing:0; }
+  html body.hl .bar .clock-date { margin-right:12px !important; }
+  html body.hl .bottom-nav {
+    left:26px !important; right:26px !important; bottom:16px !important; width:auto !important; min-height:0 !important; height:74px !important;
+    padding:6px !important; border:1px solid rgba(255,255,255,.075) !important; border-radius:20px !important; background:#22252b !important;
+  }
+  html body.hl .bottom-nav a { height:60px !important; min-height:60px !important; border:0 !important; border-radius:14px !important; color:#f0f2f5 !important; }
+  html body.hl .bottom-nav a[aria-current="page"] { background:#30353e !important; }
+}

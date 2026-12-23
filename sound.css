@@ -4,6 +4,10 @@
 .sound-page .hl-card { margin:0; padding:26px 28px; min-height:0; }
 .sound-page p { margin:0; }
 .sound-page .hl-btn { flex:none; text-decoration:none; } .sound-page a.hl-btn { display:flex; align-items:center; }
+.right { display:flex; flex-direction:column; gap:16px; min-width:0; min-height:0; }
+#oneCard { flex:1.7 1 0; } #listCard { flex:1 1 0; } #oneCard .list-head { padding-bottom:16px; } #oneCard .stats { padding:16px 0; }
+.sound-page .hl-title { font-size:22px; } .sound-page .line .hl-btn, #csv { width:112px; justify-content:center; background:#2d323a; color:#f0f2f5; }
+.row[aria-pressed=true] b { color:#9bbfff; }
 .quiet { color:#a5acb7; font-size:14px; line-height:1.45; }
 .now { overflow-y:auto; }
 .level { margin:8px 0 0 -4px; font-size:clamp(96px,10vw,176px); line-height:1; font-weight:700; letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
@@ -23,7 +27,7 @@
 .note { color:#f4b942; font-size:15px; line-height:1.45; } .note:not(:empty) { padding-top:14px; } .note.fine { color:#c3c9d2; }
 .list-head { display:flex; align-items:center; gap:12px; flex:none; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,.075); } .list-head > div { flex:1; min-width:0; }
 .rows { flex:1; min-height:0; overflow-y:auto; }
-.row { display:flex; align-items:center; gap:24px; box-sizing:border-box; width:100%; min-height:68px; padding:10px 0; border:0; border-bottom:1px solid rgba(255,255,255,.055); background:transparent; color:#f0f2f5; font:inherit; text-align:left; cursor:pointer; }
+.row { display:flex; align-items:center; gap:24px; box-sizing:border-box; width:100%; min-height:58px; padding:7px 0; border:0; border-bottom:1px solid rgba(255,255,255,.055); background:transparent; color:#f0f2f5; font:inherit; text-align:left; cursor:pointer; }
 .row:hover b { color:#9bbfff; } .row > div { flex:1; min-width:0; }
 .row b { font-size:18px; font-weight:600; letter-spacing:-.01em; } .row small { display:block; margin-top:3px; color:#a5acb7; font-size:14px; }
 .row > span { width:92px; flex:none; text-align:right; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; } .row > span small { font-size:12px; font-weight:400; }

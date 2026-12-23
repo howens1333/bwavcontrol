@@ -112,12 +112,12 @@
   }
 
 </style>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=20261223-5">
 <link rel="stylesheet" href="plan-legacy.css?v=20261213-3">
-<link rel="stylesheet" href="components.css?v=20261222-9">
-<link rel="stylesheet" href="home-look.css?v=20261223-1">
-<link rel="stylesheet" href="desktop.css?v=20261223-1">
-<script src="desktop.js?v=20261223-1"></script>
+<link rel="stylesheet" href="components.css?v=20261223-5">
+<link rel="stylesheet" href="home-look.css?v=20261223-5">
+<link rel="stylesheet" href="desktop.css?v=20261223-5">
+<script src="desktop.js?v=20261223-5"></script>
 </head>
 <body class="plan-page hl">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -138,7 +138,6 @@
   <section class="hl-card plan-card" aria-labelledby="planName">
     <div class="plan-head">
       <div class="plan">
-        <div class="hl-label">Planning Center</div>
         <div class="plan-name" id="planName">Loading…</div>
         <span class="plan-date" id="planDate">Next service</span>
       </div>
@@ -153,6 +152,10 @@
     <div class="pane fade" id="panePlan" role="tabpanel" aria-labelledby="tabPlan"><div class="plist" id="items"><div class="empty">Loading plan…</div></div></div>
     <div class="pane fade" id="paneTeam" role="tabpanel" aria-labelledby="tabTeam" hidden><div class="board" id="teamList"></div></div>
   </section>
+  <section class="hl-card plan-side" id="side" aria-labelledby="sideTitle" hidden>
+    <div class="side-head"><h2 id="sideTitle"></h2><button class="hl-btn" id="sideClose" type="button" aria-label="Close mics and pads">×</button></div>
+    <div id="sideOpts"></div>
+  </section>
   </main>
 </div>
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -165,7 +168,7 @@
 
 
 
-<script src="plan-legacy.js?v=20261223-1"></script>
+<script src="plan-legacy.js?v=20261223-5"></script>
 <script>var planNav = document.querySelector('.bottom-nav [data-nav="plan"]'); if (planNav) planNav.setAttribute("aria-current","page");</script><script src="welcome.js?v=20261222-1"></script>
 </body>
 </html>

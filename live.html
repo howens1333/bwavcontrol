@@ -5,51 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0b0e12">
 <title>Cameras</title>
-<link rel="stylesheet" href="theme.css">
-<style>
-  html, body { width:100%; height:100%; margin:0; overflow:hidden; }
-  html body.live-page .app {
-    display:-webkit-flex; display:flex;
-    -webkit-flex-direction:column; flex-direction:column;
-    box-sizing:border-box; width:100%; max-width:none;
-    height:100vh; height:100dvh; min-height:0;
-    padding:12px 16px 88px;
-  }
-  .live-screen {
-    position:relative; -webkit-flex:1 1 auto; flex:1 1 auto; min-height:0;
-    margin-top:8px; overflow:hidden; background:#000;
-    border:3px solid #41454b; border-radius:12px; cursor:pointer;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .live-screen.is-live { border-color:#d33a3a; }
-  .live-screen img {
-    position:absolute; left:0; top:0; width:100%; height:100%;
-    object-fit:contain; visibility:hidden;
-  }
-  .live-screen img.shown { visibility:visible; }
-  .live-chip {
-    position:absolute; z-index:2; left:12px; top:12px; padding:6px 12px;
-    border-radius:6px; background:#41454b; color:#fff;
-    font-size:15px; font-weight:700; letter-spacing:.06em;
-  }
-  .is-live .live-chip { background:#c62828; }
-  .live-message {
-    position:absolute; z-index:1; left:10%; right:10%; top:50%;
-    -webkit-transform:translateY(-50%); transform:translateY(-50%);
-    text-align:center; color:var(--text-2); font-size:18px;
-  }
-  .live-message strong { display:block; margin-bottom:8px; color:var(--text); font-size:24px; }
-  .is-live .live-message { display:none; }
-
-  /* Tap the picture to fill the screen; tap again to go back. */
-  html body.live-page.live-full .app { padding:0 !important; }
-  .live-full .bar, .live-full .bottom-nav { display:none !important; }
-  .live-full .live-screen { margin:0; border-width:0; border-radius:0; }
-</style>
-<link rel="stylesheet" href="components.css?v=20261222-9">
-<link rel="stylesheet" href="home-look.css?v=20261222-2">
-<link rel="stylesheet" href="desktop.css?v=20261223-1">
-<script src="desktop.js?v=20261223-1"></script>
+<link rel="stylesheet" href="theme.css?v=20261223-5">
+<link rel="stylesheet" href="components.css?v=20261223-5">
+<link rel="stylesheet" href="home-look.css?v=20261223-5">
+<link rel="stylesheet" href="desktop.css?v=20261223-5">
+<script src="desktop.js?v=20261223-5"></script>
 </head>
 <body class="live-page hl">
 <div class="app">
@@ -61,10 +21,31 @@
       <div class="clock-date" id="clockDate"></div>
     </div>
   </header>
-  <main class="live-screen" id="liveScreen" aria-label="Program output. Tap to fill the screen.">
-    <div class="live-chip" id="liveChip">NO SIGNAL</div>
-    <img id="liveA" alt=""><img id="liveB" alt="">
-    <div class="live-message" role="status"><strong>No program signal</strong><span id="liveReason">Connecting…</span></div>
+  <main class="cam-main">
+    <div class="live-screen" id="liveScreen" role="button" aria-label="Program picture. Tap to fill the screen.">
+      <img id="liveA" alt=""><img id="liveB" alt="">
+      <div class="live-message" role="status"><strong>No program signal</strong><span id="liveReason">Connecting…</span></div>
+      <button class="hl-btn cam-toggle" id="camToggle" type="button" aria-controls="camStrip">Hide controls</button>
+    </div>
+    <section class="hl-card cam-strip" id="camStrip" aria-label="Camera controls">
+      <div><div class="hl-label">Camera</div><div class="companion-row">
+        <button class="companion-button hl-btn" type="button" data-label="0 Wide" data-page="1" data-row="2" data-column="2">Full Stage</button>
+      </div></div>
+      <div><div class="hl-label">Close</div><div class="companion-row">
+        <button class="companion-button hl-btn" type="button" data-label="1 SR" data-page="1" data-row="2" data-column="3">Stage Right</button>
+        <button class="companion-button hl-btn" type="button" data-label="2 CS" data-page="1" data-row="2" data-column="4">Center</button>
+        <button class="companion-button hl-btn" type="button" data-label="3 SL" data-page="1" data-row="2" data-column="5">Stage Left</button>
+      </div></div>
+      <div><div class="hl-label">Wide</div><div class="companion-row">
+        <button class="companion-button hl-btn" type="button" data-label="4 SR Wide" data-page="1" data-row="2" data-column="6">Stage Right</button>
+        <button class="companion-button hl-btn" type="button" data-label="5 CS Wide" data-page="1" data-row="2" data-column="7">Center</button>
+        <button class="companion-button hl-btn" type="button" data-label="6 SL Wide" data-page="1" data-row="2" data-column="8">Stage Left</button>
+      </div></div>
+      <div><div class="hl-label">Tracking</div><div class="companion-row">
+        <button class="companion-button hl-btn" type="button" data-label="Tracking On" data-page="1" data-row="4" data-column="1">On</button>
+        <button class="companion-button hl-btn" type="button" data-label="Tracking Off" data-page="1" data-row="4" data-column="2">Off</button>
+      </div></div>
+    </section>
   </main>
 </div>
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -74,7 +55,10 @@
   <a href="live.html" data-nav="live" aria-current="page">Cameras</a>
   <a href="companion.html" data-nav="companion">Companion</a>
 </nav>
-<script src="live.js?v=20261222-20"></script>
+<script src="ui.js?v=20261222-1"></script>
+<script src="pin.js?v=20261222-30"></script>
+<script src="companion-grid.js?v=20261222-30"></script>
+<script src="live.js?v=20261223-5"></script>
 <script src="welcome.js?v=20261222-1"></script>
 </body>
 </html>

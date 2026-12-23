@@ -78,7 +78,7 @@
   function row(r) {
     const start = date(r.start, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
     const cell = (value, name) => make("span", {}, level(value), make("small", { textContent: name }));
-    return make("button", { type: "button", className: "row", onclick: () => one(r.id) },
+    return make("button", { type: "button", className: "row", onclick: () => one(r.id), ariaPressed: String(!!open && open.id === r.id) },
       make("div", {}, make("b", { textContent: start }), make("small", { textContent: date(r.start, { hour: "numeric", minute: "2-digit" }) + ", " + (r.end ? length(r.seconds) : "recording now") + (r.kind === "manual" ? ", started by hand" : "") })),
       cell(r.leq, "average"), cell(r.max, "loudest"));
   }
@@ -86,6 +86,9 @@
     try {
       const { recordings } = await (await fetch("/api/spl/history")).json();
       $("rows").replaceChildren(...(recordings.length ? recordings.map(row) : [make("p", { className: "empty", textContent: "No recordings yet." })]));
+      for (const [i, line] of [...$("rows").querySelectorAll(".row")].entries()) line.dataset.id = recordings[i].id;
+      // Always something in the chart: the newest one, until another is picked.
+      if (recordings.length && !(open && recordings.some(r => r.id === open.id && !!r.end === !!open.end))) await one((open && recordings.find(r => r.id === open.id) || recordings[0]).id);
     } catch (e) { if (!$("rows").children.length) $("rows").replaceChildren(make("p", { className: "empty", textContent: "Can’t load the recordings." })); }
   }
   async function one(id) {
@@ -99,7 +102,8 @@
     $("stats").replaceChildren(...[["Average, " + unit, r.leq], ["Loudest", r.max], ["Quietest", r.min], ["Median", r.median]].map(([name, value]) => make("div", {}, make("small", { textContent: name }), level(value))));
     $("csv").href = "/api/spl/csv?id=" + id;
     $("chartNote").textContent = r.points.length ? "Blue is the average and grey is the loudest reading at each moment. The average is Leq, which counts loud moments for more." : "The meter gave no readings during this recording.";
-    $("listCard").hidden = true; $("oneCard").hidden = false;
+    $("oneCard").hidden = false;
+    for (const line of $("rows").querySelectorAll(".row")) line.setAttribute("aria-pressed", String(line.dataset.id === String(id)));
     draw();
   }
   function draw() {
@@ -134,8 +138,8 @@
     event.preventDefault();
     if (await change("/api/spl/schedule", { enabled: $("planOn").checked, weekday: Number($("planDay").value), startMinutes: minutes($("planFrom").value), endMinutes: minutes($("planTo").value) })) $("plan").hidden = true;
   };
-  $("back").onclick = () => { open = null; $("oneCard").hidden = true; $("listCard").hidden = false; };
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && open) $("back").click(); });
+  // A recording still being made keeps growing.
+  setInterval(() => { if (!document.hidden && open && !open.end) one(open.id); }, 60000);
   $("bringIn").onclick = () => $("oldFile").click();
   $("oldFile").onclick = () => { $("oldFile").value = ""; };
   $("oldFile").onchange = async () => {

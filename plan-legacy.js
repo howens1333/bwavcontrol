@@ -2,7 +2,7 @@
   var MICS = [];   // [{name, pack}], set in Control Server's Configuration; comes with the assignments
   var PAD_OPTIONS = ['Pad C','Pad C#/Db','Pad D','Pad D#/Eb','Pad E','Pad F','Pad F#/Gb','Pad G','Pad G#/Ab','Pad A','Pad A#/Bb','Pad B'];
   var STATUS = { c:['Confirmed','st-c'], d:['Declined','st-d'] };
-  var items = [], teams = [], planId = 'no-plan', lastRaw = '', sharedTags = {}, openItems = {};
+  var items = [], teams = [], planId = 'no-plan', lastRaw = '', sharedTags = {}, openId = '';   // openId: the item whose mics and pads are showing
   var $ = function (id) { return document.getElementById(id); };
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -50,9 +50,10 @@
     $('tabTeam').setAttribute('aria-selected', plan ? 'false' : 'true');
     $('panePlan').hidden = !plan;
     $('paneTeam').hidden = plan;
+    if (!plan && openId) closeSide();
   }
   function chipsFor(id) {
-    var tags = sharedTags[id] || [], html = '<div class="opts"><div class="group">Mics / People</div><div class="grid mics">';
+    var tags = sharedTags[id] || [], html = '<div class="group">Mics</div><div class="grid mics">';
     var i, x, on, mics = MICS.slice(0), known = {};
     for (i = 0; i < mics.length; i++) known['$' + mics[i].name] = true;
     // One that has left the list still shows here, so it can be taken off.
@@ -61,18 +62,28 @@
       x = mics[i].name; on = tags.indexOf(x) >= 0;
       html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-opt="' + esc(x) + '">' + esc(x) + (mics[i].pack ? '<small>' + esc(mics[i].pack) + '</small>' : '') + '</button>';
     }
-    html += '</div><div class="group">Pads</div><div class="grid pads">';
+    html += '</div><div class="group">Pad</div><div class="grid pads">';
     for (i = 0; i < PAD_OPTIONS.length; i++) {
       x = PAD_OPTIONS[i]; on = tags.indexOf(x) >= 0;
       html += '<button type="button" class="chip pad' + (on ? ' on' : '') + '" data-opt="' + esc(x) + '">' + esc(x.replace('Pad ','') ) + '</button>';
     }
-    return html + '</div></div>';
+    return html + '</div>';
+  }
+  function renderSide() {
+    var i, found = null;
+    for (i = 0; i < items.length; i++) if (openId && itemId(items[i],i) === openId && items[i].type !== 'header') found = items[i];
+    if (!found) openId = '';
+    $('side').hidden = !found;
+    if (!found) return;
+    $('sideTitle').textContent = found.title;
+    $('sideOpts').innerHTML = chipsFor(openId);
   }
   function renderItems() {
+    renderSide();
     var box = $('items'), html = '', i, it, id, song, bpm, tags, tagHtml, sub, key, ms, art, cls;
     if (!items.length) { box.innerHTML = '<div class="empty">No plan items yet.</div>'; return; }
     for (i = 0; i < items.length; i++) {
-      it = items[i]; id = itemId(it,i); tags = sharedTags[id] || []; cls = openItems[id] ? ' open' : '';
+      it = items[i]; id = itemId(it,i); tags = sharedTags[id] || []; cls = openId === id ? ' open' : '';
       if (it.type === 'header') {
         html += '<div class="row section-heading"><div class="head"><span>' + esc(it.title) + '</span></div></div>';
         continue;
@@ -86,12 +97,11 @@
         else sub += (sub ? ' · ' : '') + '<span class="nobpm">no BPM set</span>';
       }
       tagHtml = '';
-      for (var j = 0; j < tags.length; j++) tagHtml += '<span class="tag' + (tags[j].indexOf('Pad ') === 0 ? ' pad' : '') + '">' + esc(tags[j].replace('Pad ','') ) + '</span>';
+      for (var j = 0; j < tags.length; j++) tagHtml += '<span class="tag' + (tags[j].indexOf('Pad ') === 0 ? ' pad' : '') + '">' + esc(tags[j]) + '</span>';
       ms = song && bpm > 0 ? '<div class="ms"><b>' + Math.round(60000 / bpm) + '</b><span>ms</span></div>' : '';
       art = song ? (it.artwork ? '<div class="art"><img src="' + esc(it.artwork) + '" alt="" onerror="this.style.display=\'none\';this.parentNode.innerHTML=\'♪\';"></div>' : '<div class="art">♪</div>') : '';
-      html += '<div class="row' + (song ? ' song' : '') + cls + '" data-id="' + esc(id) + '"><button type="button" class="main" data-toggle>' + art +
-        '<div class="text"><div class="title">' + esc(it.title) + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') +
-        '<div class="tags">' + tagHtml + '</div></div>' + ms + '<span class="chev">▶</span></button>' + chipsFor(id) + '</div>';
+      html += '<div class="row item' + (song ? ' song' : '') + cls + '" data-id="' + esc(id) + '"><button type="button" class="main" aria-expanded="' + (cls ? 'true' : 'false') + '">' + art +
+        '<div class="text"><div class="title">' + esc(it.title) + '</div><div class="meta">' + (sub ? '<span class="sub">' + sub + '</span>' : '') + tagHtml + '</div></div>' + ms + '</button></div>';
     }
     box.innerHTML = html;
   }
@@ -107,7 +117,7 @@
     return node;
   }
   function renderTeam() {
-    var box = $('teamList'), active = {}, count = 0, i, j, team, person, status, col, head, row, textBox;
+    var box = $('teamList'), active = {}, count = 0, i, j, team, person, status, col, head, row, textBox, pill;
     while (box.firstChild) box.removeChild(box.firstChild);
     if (!teams.length) { addText(box,'div','empty','No one is scheduled yet.'); $('teamCount').textContent = ''; return; }
     for (i = 0; i < teams.length; i++) {
@@ -130,7 +140,11 @@
         textBox = document.createElement('div'); textBox.className = 'p-text';
         addText(textBox,'div','p-name',person.name);
         if (person.role) addText(textBox,'div','p-role',person.role);
-        row.appendChild(textBox); addText(row,'span','status-pill ' + status[1],status[0]);
+        row.appendChild(textBox); pill = addText(row,'span','status-pill ' + status[1],status[1] === 'st-c' ? '' : status[0]);
+        if (status[1] === 'st-c') {
+          pill.setAttribute('role','img'); pill.setAttribute('aria-label',status[0]); pill.title = status[0];
+          pill.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>';
+        }
         col.appendChild(row);
       }
       box.appendChild(col);
@@ -186,7 +200,7 @@
       var count = 0, i;
       for (i = 0; i < items.length; i++) if (items[i].type !== 'header') count++;
       $('planCount').textContent = count ? String(count) : '';
-      sharedTags = {}; openItems = {};
+      sharedTags = {};
       renderItems(); renderTeam(); loadSharedTags();
     });
   }
@@ -198,22 +212,22 @@
     return null;
   }
   $('items').addEventListener('click',function (event) {
-    var target = event.target, row = findParent(target,'row',$('items')), chip, toggle, id, tags, opt, at;
+    var row = findParent(event.target,'item',$('items')), id;
     if (!row) return;
-    id = row.getAttribute('data-id'); chip = findParent(target,'chip',row);
-    if (chip) {
-      tags = (sharedTags[id] || []).slice(0); opt = chip.getAttribute('data-opt'); at = tags.indexOf(opt);
-      if (at >= 0) tags.splice(at,1); else tags.push(opt);
-      sharedTags[id] = tags; openItems[id] = true; renderItems(); saveSharedTags(id,tags);
-      return;
-    }
-    toggle = findParent(target,'main',$('items')) || findParent(target,'head',$('items'));
-    if (toggle) {
-      openItems[id] = !openItems[id];
-      row.className = row.className.replace(/\sopen\b/g,'');
-      if (openItems[id]) row.className += ' open';
-    }
+    id = row.getAttribute('data-id');
+    openId = openId === id ? '' : id;
+    renderItems();
   });
+  $('sideOpts').addEventListener('click',function (event) {
+    var chip = findParent(event.target,'chip',$('sideOpts')), id = openId, tags, opt, at;
+    if (!chip || !id) return;
+    tags = (sharedTags[id] || []).slice(0); opt = chip.getAttribute('data-opt'); at = tags.indexOf(opt);
+    if (at >= 0) tags.splice(at,1); else tags.push(opt);
+    sharedTags[id] = tags; renderItems(); saveSharedTags(id,tags);
+  });
+  function closeSide() { openId = ''; renderItems(); }
+  $('sideClose').addEventListener('click',closeSide);
+  document.addEventListener('keydown',function (event) { if (event.keyCode === 27 && openId) closeSide(); });
   $('tabPlan').addEventListener('click',function () { showTab('Plan'); });
   $('tabTeam').addEventListener('click',function () { showTab('Team'); });
   $('refreshBtn').addEventListener('click',function () { loadPlan(true); });

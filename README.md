@@ -46,10 +46,12 @@ The menu shows status, version, uptime and the address to use from other
 devices (for example `http://192.168.0.100:8080`, with a copy button), plus
 Start / Stop / Restart, **Open Control**, and **View Logs…**.
 
-## Live page (program picture)
+## Cameras (program picture and camera buttons)
 
 Shows the ATEM's USB video on every touchscreen at `/live.html`, about 15
-frames a second. Picture only, no sound; nothing is recorded.
+frames a second, and a smaller one on Home. Picture only, no sound; nothing is recorded.
+The camera presets and tracking are under it: **Hide controls** gives the picture the
+whole page, and tapping the picture fills the screen. These are Companion buttons.
 
 1. Run a USB cable from the ATEM's USB port to the Mac running Control Server, or to any Mac that shares its devices (below).
 2. Allow **camera** access when macOS asks (it asks only once an ATEM is connected).

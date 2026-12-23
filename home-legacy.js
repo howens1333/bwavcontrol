@@ -75,14 +75,14 @@
     var usable = [];
     var i;
     for (i = 0; i < songs.length; i++) if (songs[i] && songs[i].name) usable.push(songs[i]);
-    byId("song-count").textContent = usable.length ? String(usable.length) : "";
+    byId("song-count").textContent = usable.length ? usable.length + (usable.length === 1 ? " song" : " songs") : "";
     if (!usable.length) {
       add(list, element("li", "list-message", "No songs have been added to the plan yet."));
       return;
     }
     for (i = 0; i < usable.length; i++) {
       var row = element("li", "song-item");
-      add(row, element("span", "song-number", ("0" + (i + 1)).slice(-2)));
+      add(row, element("span", "song-number", String(i + 1)));
       add(row, element("span", "song-name", usable[i].name));
       add(list, row);
     }
@@ -104,10 +104,13 @@
     var progress = document.querySelector(".countdown-progress");
     if (!serviceStartsAt) {
       label.textContent = "--:--:--";
+      byId("next-label").textContent = "Next service";
       if (fill) fill.style.width = "0%";
       if (progress) progress.setAttribute("aria-valuenow", "0");
       return;
     }
+    var today = serviceStartsAt.toDateString() === new Date().toDateString();
+    byId("next-label").textContent = "Next service " + (today ? "" : serviceStartsAt.toLocaleDateString("en-US", { weekday: "long" }) + " ") + "at " + serviceStartsAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
     var remaining = serviceStartsAt.getTime() - new Date().getTime();
     if (remaining <= 0) {
       label.textContent = "00:00:00";
@@ -129,7 +132,7 @@
 
   function loadToday(force) {
     var button = byId("today-refresh");
-    if (button) { button.disabled = true; button.className = "today-refresh loading"; }
+    if (button) { button.disabled = true; button.className = "hl-btn today-refresh loading"; }
     var url = "/api/pco/sunday" + (force ? "?fresh=1" : "");
     request("GET", url, null, function (error, data) {
       if (error) {
@@ -156,7 +159,7 @@
         }
         updateCountdown();
       }
-      if (button) { button.disabled = false; button.className = "today-refresh"; }
+      if (button) { button.disabled = false; button.className = "hl-btn today-refresh"; }
     });
   }
 

@@ -462,7 +462,7 @@
     box-shadow: none !important;
   }
 </style>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=20261223-5">
 
 <style>
 /* System Control — individual controls rebuilt with a single, predictable layout */
@@ -673,10 +673,10 @@ body.system-page .individual-control .command-button[data-position="off"]:active
 
 @media (prefers-reduced-motion:reduce) { body.system-page * { transition:none !important; } }
 </style>
-<link rel="stylesheet" href="components.css?v=20261222-9">
-<link rel="stylesheet" href="home-look.css?v=20261222-2">
-<link rel="stylesheet" href="desktop.css?v=20261223-1">
-<script src="desktop.js?v=20261223-1"></script>
+<link rel="stylesheet" href="components.css?v=20261223-5">
+<link rel="stylesheet" href="home-look.css?v=20261223-5">
+<link rel="stylesheet" href="desktop.css?v=20261223-5">
+<script src="desktop.js?v=20261223-5"></script>
 </head>
 <body class="system-page hl">
 
@@ -704,13 +704,13 @@ body.system-page .individual-control .command-button[data-position="off"]:active
   <main class="hl-main" aria-label="System control">
     <div class="hl-col control-left">
       <section class="hl-card feature">
-        <div class="hl-label">Whole system</div>
+        <svg class="ico" aria-hidden="true"><use xlink:href="#i-power" href="#i-power"/></svg>
         <h2 class="hl-title">Power On</h2>
         <p class="control-note">Use this when you arrive.</p>
         <button class="hl-btn go" type="button" data-action="startup">Turn everything on</button>
       </section>
       <section class="hl-card">
-        <div class="hl-label">Whole system</div>
+        <svg class="ico" aria-hidden="true"><use xlink:href="#i-power" href="#i-power"/></svg>
         <h2 class="hl-title">Power Off</h2>
         <p class="control-note">Use this after everyone is done.</p>
         <button class="hl-btn stop" type="button" data-action="shutdown">Turn everything off</button>
@@ -718,7 +718,7 @@ body.system-page .individual-control .command-button[data-position="off"]:active
     </div>
     <div class="hl-col control-right">
       <section class="hl-card" aria-labelledby="equipmentTitle">
-        <div class="control-head"><div class="hl-label">Individual controls</div><h2 class="hl-title" id="equipmentTitle">Equipment</h2></div>
+        <div class="control-head"><h2 class="hl-title" id="equipmentTitle">Equipment</h2></div>
         <div class="hl-row">
           <svg class="ico" aria-hidden="true"><use xlink:href="#i-power" href="#i-power"/></svg>
           <div class="hl-row-text"><div class="hl-row-name">Main Rack</div><div class="hl-row-note">Atlas 191</div></div>

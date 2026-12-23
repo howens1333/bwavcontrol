@@ -1,5 +1,6 @@
 /* PC layout. On a computer with a mouse the bottom bar becomes a sidebar that
    also lists the PC-only pages. Touchscreens, tablets and phones never get it.
+   It also puts the icons in the navigation on every device.
    Loaded in <head> on every page, so it stays plain ES5 for the old Crestron.
 
    To add a PC-only page: add a line to TOOLS and load this file on that page.
@@ -14,6 +15,12 @@
     { href: "slides.html", nav: "slides", label: "Sermon Slides" },
     { href: "devices.html", nav: "devices", label: "Devices" }
   ];
+  var ICONS = {
+    home: "M3 11 12 4l9 7M6 9.5V20h12V9.5", control: "M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0", plan: "M5 4h14v16H5zM9 9h6M9 13h6",
+    live: "M3 7h12v10H3zM15 11l6-3v8l-6-3", companion: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    guides: "M4 5h7l1 1 1-1h7v14h-7l-1 1-1-1H4zM12 6v13", sound: "M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4", sermon: "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7",
+    slides: "M3 5h18v11H3zM12 16v4M8 20h8", devices: "M4 5h16v10H4zM2 19h20"
+  };
   var html = document.documentElement, choice = "", picked = /[?&]layout=(pc|touch|auto)\b/.exec(window.location.search);
   try {
     if (picked) window.localStorage.setItem("avLayout", picked[1]);
@@ -36,15 +43,27 @@
     node.textContent = text;
     return node;
   }
+  function icon(link, name) {
+    if (!ICONS[name]) return;
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    path.setAttribute("d", ICONS[name]);
+    svg.appendChild(path);
+    link.insertBefore(svg, link.firstChild);
+  }
   function build() {
     var nav = document.querySelector(".bottom-nav"), page = document.body.getAttribute("data-page"), brand, logo, name, link, i;
     if (!nav) return;
+    var links = nav.getElementsByTagName("a");
+    for (i = 0; i < links.length; i += 1) icon(links[i], links[i].getAttribute("data-nav"));
     for (i = 0; i < TOOLS.length; i += 1) {
       if (i === 0) nav.appendChild(heading("Tools"));
       link = document.createElement("a");
       link.className = "desk-only";
       link.href = TOOLS[i].href;
       link.textContent = TOOLS[i].label;
+      icon(link, TOOLS[i].nav);
       if (TOOLS[i].nav === page) link.setAttribute("aria-current", "page");
       nav.appendChild(link);
     }

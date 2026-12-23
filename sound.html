@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#181a1e">
 <title>Sound Level</title>
-<link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="components.css?v=20261222-9">
-<link rel="stylesheet" href="home-look.css?v=20261222-2">
-<link rel="stylesheet" href="desktop.css?v=20261223-1">
-<link rel="stylesheet" href="sound.css?v=1">
-<script src="desktop.js?v=20261223-1"></script>
+<link rel="stylesheet" href="theme.css?v=20261223-5">
+<link rel="stylesheet" href="components.css?v=20261223-5">
+<link rel="stylesheet" href="home-look.css?v=20261223-5">
+<link rel="stylesheet" href="desktop.css?v=20261223-5">
+<link rel="stylesheet" href="sound.css?v=20261223-5">
+<script src="desktop.js?v=20261223-5"></script>
 </head>
 <body class="sound-page hl" data-page="sound">
 <div class="app">
@@ -44,19 +44,21 @@
       <p class="note" id="note" role="status"></p>
     </section>
 
-    <section class="hl-card past" id="listCard">
-      <div class="list-head"><div><p class="hl-label">History</p><h2 class="hl-title">Recordings</h2></div>
-        <button class="hl-btn small" type="button" id="bringIn">Bring in old recordings…</button><input type="file" id="oldFile" accept=".sqlite" hidden></div>
-      <div class="rows" id="rows"></div>
-    </section>
-
+    <div class="right">
     <section class="hl-card past" id="oneCard" hidden>
       <div class="list-head"><div><p class="hl-label" id="oneKind"></p><h2 class="hl-title" id="oneTitle"></h2></div>
-        <a class="hl-btn small" id="csv">Export CSV</a><button class="hl-btn small" type="button" id="back">Back</button></div>
+        <a class="hl-btn small" id="csv">Export CSV</a></div>
       <div class="stats" id="stats"></div>
       <div class="chart" id="chart"></div>
       <p class="quiet" id="chartNote"></p>
     </section>
+
+    <section class="hl-card past" id="listCard">
+      <div class="list-head"><div><h2 class="hl-title">Recordings</h2></div>
+        <button class="hl-btn small" type="button" id="bringIn">Bring in old recordings…</button><input type="file" id="oldFile" accept=".sqlite" hidden></div>
+      <div class="rows" id="rows"></div>
+    </section>
+    </div>
   </main>
 </div>
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -69,6 +71,6 @@
 <script src="ui.js?v=20261222-1"></script>
 <script>AV.initHeader();</script>
 <script src="pin.js?v=20261222-30"></script>
-<script src="sound.js?v=1"></script>
+<script src="sound.js?v=20261223-5"></script>
 </body>
 </html>

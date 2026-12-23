@@ -1,4 +1,4 @@
-/* Live program picture. Plain ES5 for the older browser on the Crestron panel.
+/* Live program picture, on Cameras and on Home. Plain ES5 for the older browser on the Crestron panel.
    Asks for one frame at a time and swaps two stacked images, so the picture
    can't flicker or fall behind. If frames stop, the last one is hidden: an old
    picture must never look live. */
@@ -6,8 +6,10 @@
   "use strict";
   var FRAME_TIMEOUT = 5000, RETRY = 1000;
   function byId(id) { return document.getElementById(id); }
-  var screenEl = byId("liveScreen"), chip = byId("liveChip"), reason = byId("liveReason");
+  var screenEl = byId("liveScreen"), reason = byId("liveReason");
   var front = byId("liveA"), back = byId("liveB");
+  var pause = Number(screenEl.getAttribute("data-every")) || 0;   // Home asks less often
+  var watching = document.body.className.indexOf("live-page") >= 0;
   var request = 0, timer = null, live = false;
 
   function hidden() { return document.hidden === true; }
@@ -15,8 +17,7 @@
   function setLive(on) {
     if (on === live) return;
     live = on;
-    screenEl.className = on ? "live-screen is-live" : "live-screen";
-    chip.textContent = on ? "PROGRAM" : "NO SIGNAL";
+    screenEl.className = screenEl.className.replace(/\s*is-live/, "") + (on ? " is-live" : "");
     if (!on) { front.className = ""; back.className = ""; }
   }
 
@@ -55,7 +56,8 @@
       back = front;
       front = target;
       setLive(true);
-      next();
+      clearTimeout(timer);
+      if (pause) timer = setTimeout(next, pause); else next();
     };
     target.onerror = failed;
     timer = setTimeout(failed, FRAME_TIMEOUT);
@@ -68,10 +70,29 @@
     byId("clockDate").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: zone });
   }
 
-  screenEl.addEventListener("click", function () {
-    var full = document.body.className.indexOf("live-full") >= 0;
-    document.body.className = full ? "live-page" : "live-page live-full";
-  }, false);
+  function swap(name, on) {
+    document.body.className = document.body.className.replace(new RegExp("\\s*" + name), "") + (on ? " " + name : "");
+  }
+  // Cameras: tap the picture to fill the screen, and hide or show the buttons
+  // under it. This browser remembers which. On Home the picture is a link.
+  function controls() {
+    var button = byId("camToggle"), away = false;
+    function show() {
+      swap("cam-hidden", away);
+      button.textContent = away ? "Show controls" : "Hide controls";
+      button.setAttribute("aria-expanded", String(!away));
+    }
+    try { away = window.localStorage.getItem("avCamHidden") === "1"; } catch (e) {}
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      away = !away;
+      try { window.localStorage.setItem("avCamHidden", away ? "1" : "0"); } catch (e) {}
+      show();
+    }, false);
+    screenEl.addEventListener("click", function () { swap("live-full", document.body.className.indexOf("live-full") < 0); }, false);
+    show();
+  }
+  if (watching) controls();
 
   clock();
   setInterval(clock, 1000);
