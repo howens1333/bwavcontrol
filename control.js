@@ -38,12 +38,13 @@
       done = true;
       delete sending[name];
       if (status === 200) toast("Command sent", "ok");
-      else if (status === 401) window.AVPin.ask(function (next) { press(name, next); }, SYSTEM[name] && SYSTEM[name].pin);
+      else if (status === 401) window.AVPin.ask(function (next) { press(name, next); }, SYSTEM[name] && SYSTEM[name].pin, true);
       else if (status === 204) toast("That button isn't set up in Companion", "err");
       else toast("Couldn't reach Companion", "err");
     }
     xhr.open("POST", "/companion/api/location/" + BUTTONS[name] + "/press", true);
     xhr.timeout = 8000;
+    xhr.setRequestHeader("X-AVControl-Unlock", window.AVPin.unlock());
     if (pass) xhr.setRequestHeader("X-AVControl-Pass", pass);
     xhr.onload = function () { finish(xhr.status); };
     xhr.onerror = xhr.ontimeout = xhr.onabort = function () { finish(0); };

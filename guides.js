@@ -19,10 +19,12 @@
   async function send(path, body) {
     for (;;) {
       let answer;
-      try { answer = await fetch(path, { method: "PUT", body }); }
+      try { answer = await fetch(path, { method: "PUT", body, headers: { "X-AVControl-Unlock": AVPin.unlock() } }); }
       catch (e) { throw new Error("Can’t reach Control Server."); }
       if (answer.status === 401) {
-        await new Promise(done => AVPin.ask(done, "Enter the PIN to change guides."));
+        await new Promise((done, stop) => {
+          if (!AVPin.ask(done, "Enter the PIN to change guides.", true)) stop(new Error(AVPin.refused));
+        });
         continue;
       }
       const reply = await answer.json().catch(() => ({}));

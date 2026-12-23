@@ -475,6 +475,12 @@ def main():
         st, h, _ = try_pin("2468")
         cookie = h.get("Set-Cookie", "")
         check("pin: right PIN unlocks", st == 200 and "HttpOnly" in cookie)
+        locked = lambda headers: http("/api/guides", "PUT", b"{}", headers)[0] == 401
+        ours = cookie.split(";")[0]
+        odd = ['j={"x":1}; ', "p=a b; ", "alone; ", "a@b=1; ", "avcontrol_unlock=1.old; "]
+        check("pin: another program's cookies don't lock us out", not any(locked({"Cookie": o + ours}) for o in odd))
+        check("pin: works without cookies", not locked({"X-AVControl-Unlock": json.loads(_)["unlock"]})
+              and locked({"X-AVControl-Unlock": "9999999999." + "0" * 64}))
         check("pin: unlocked device reaches Companion",
               http("/companion/", headers={"Cookie": cookie.split(";")[0]})[0] == 200)
         unlocked = {"Cookie": cookie.split(";")[0]}

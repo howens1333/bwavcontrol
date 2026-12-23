@@ -16,7 +16,6 @@ import re
 import secrets
 import threading
 import time
-from http.cookies import CookieError, SimpleCookie
 from urllib.parse import unquote
 
 PIN = os.environ.get("AVCONTROL_PIN", "").strip()
@@ -24,6 +23,9 @@ UNLOCK_HOURS = 12
 MAX_TRIES = 5
 LOCKOUT_SECONDS = 60
 COOKIE = "avcontrol_unlock"
+# Browsers share cookies between every program at one address, whatever its port.
+# Look only for ours: Python's own parser gives up on them all if one is odd.
+_COOKIE = re.compile(r"(?:^|;)\s*" + COOKIE + r"=([0-9]{1,12}\.[0-9a-f]{64})\s*(?=;|$)")
 PASS_SECONDS = 30
 # Companion page/row/column of Whole System On and Off (see services.html).
 EVERY_TIME = re.compile(r"^/api/location/0*1/0*0/0*[78]/")
@@ -41,13 +43,14 @@ def _sign(expires):
 def unlocked(handler):
     if not PIN:
         return True
-    try:
-        value = SimpleCookie(handler.headers.get("Cookie", ""))[COOKIE].value
-        expires, signature = value.split(".", 1)
-        return (hmac.compare_digest(signature.encode(), _sign(int(expires)).encode())
-                and int(expires) > time.time())
-    except (KeyError, ValueError, CookieError):
-        return False
+    given = _COOKIE.findall("; ".join(handler.headers.get_all("Cookie") or []))
+    # The page also sends it itself, for browsers that don't keep cookies.
+    given += _COOKIE.findall(COOKIE + "=" + handler.headers.get("X-AVControl-Unlock", ""))
+    for value in given:
+        expires, signature = value.split(".")
+        if hmac.compare_digest(signature, _sign(int(expires))) and int(expires) > time.time():
+            return True
+    return False
 
 
 def allow(handler):
@@ -114,6 +117,7 @@ def enter(handler):
         for old in [key for key, end in _passes.items() if end <= now]:
             del _passes[old]
         _passes[one_time] = now + PASS_SECONDS
-    handler.send_json(200, {"message": "Unlocked.", "pass": one_time}, {
-        "Set-Cookie": f"{COOKIE}={expires}.{_sign(expires)}; Path=/; "
+    unlock = f"{expires}.{_sign(expires)}"
+    handler.send_json(200, {"message": "Unlocked.", "pass": one_time, "unlock": unlock}, {
+        "Set-Cookie": f"{COOKIE}={unlock}; Path=/; "
                       f"Max-Age={UNLOCK_HOURS * 3600}; HttpOnly; SameSite=Strict"})

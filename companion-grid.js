@@ -39,6 +39,7 @@
 
     request.open("POST", path, true);
     request.timeout = 8000;
+    request.setRequestHeader("X-AVControl-Unlock", window.AVPin.unlock());
 
     request.onreadystatechange = function () {
       if (request.readyState !== 4 || settled) return;
@@ -46,7 +47,7 @@
       finish();
 
       if (request.status === 401) {
-        window.AVPin.ask(function () { sendCompanionPress(button); });
+        window.AVPin.ask(function () { sendCompanionPress(button); }, "", true);
       } else if (request.status === 200) {
         showToast(label + " command sent to Companion.", "ok");
       } else if (request.status === 204) {
@@ -102,6 +103,7 @@
     var request = new XMLHttpRequest();
     request.open("POST", "/api/reaper/restart", true);
     request.timeout = 75000;
+    request.setRequestHeader("X-AVControl-Unlock", window.AVPin.unlock());
     request.setRequestHeader("X-AVControl", "1");
     request.onreadystatechange = function () {
       if (request.readyState !== 4) return;
@@ -111,7 +113,7 @@
       button.textContent = label;
       removeClass(button, "is-sending");
       if (request.status === 401) {
-        window.AVPin.ask(function () { sendRestart(button); });
+        window.AVPin.ask(function () { sendRestart(button); }, "", true);
         return;
       }
       showToast(message, request.status === 200 ? "ok" : "err");

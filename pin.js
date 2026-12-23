@@ -1,9 +1,15 @@
 /* PIN pad. When a control request answers 401, call AVPin.ask(retry): it shows
    the pad and runs retry(pass) once the PIN is right. Whole-system power must
-   send that single-use pass back as X-AVControl-Pass. Plain ES5 for the Crestron. */
+   send that single-use pass back as X-AVControl-Pass. Requests also send
+   AVPin.unlock() as X-AVControl-Unlock, so they work even where cookies don't.
+   ask(retry, message, true) means "a request was just refused": if that happens
+   straight after a right PIN, asking again can't help, so it says so and
+   returns false instead of going round in circles. Plain ES5 for the Crestron. */
 (function () {
   "use strict";
-  var MAX = 8, digits = "", prompt = "", retry = null, busy = false, root, dots, note;
+  var MAX = 8, digits = "", prompt = "", retry = null, busy = false, unlockedAt = 0, unlock = "", root, dots, note;
+
+  try { unlock = sessionStorage.getItem("avcontrol_unlock") || ""; } catch (e) {}
 
   function make(tag, className, text) {
     var node = document.createElement(tag);
@@ -29,7 +35,13 @@
       busy = false;
       if (xhr.status === 200) {
         var next = retry, pass = "";
-        try { pass = JSON.parse(xhr.responseText)["pass"]; } catch (e) {}
+        try {
+          var reply = JSON.parse(xhr.responseText);
+          pass = reply.pass;
+          unlock = reply.unlock || "";
+          sessionStorage.setItem("avcontrol_unlock", unlock);
+        } catch (e) {}
+        unlockedAt = new Date().getTime();
         close();
         if (next) next(pass);
         return;
@@ -99,13 +111,20 @@
   }
 
   window.AVPin = {
-    ask: function (next, message) {
+    refused: "The PIN was right, but Control Server still refused. Reload this page and try once more.",
+    unlock: function () { return unlock; },
+    ask: function (next, message, wasRefused) {
+      if (wasRefused && new Date().getTime() - unlockedAt < 10000) {
+        if (window.AV && window.AV.toast) window.AV.toast(window.AVPin.refused, "err");
+        return false;
+      }
       if (!root) build();
       prompt = message || "Enter the PIN to use controls.";
       digits = "";
       retry = next;
       root.style.display = "";
       show();
+      return true;
     }
   };
 }());
