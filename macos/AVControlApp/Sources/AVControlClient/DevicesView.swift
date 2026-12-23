@@ -60,7 +60,12 @@ struct DevicesView: View {
     private func pinField(_ problem: String?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                SecureField("Control Server’s PIN", text: $pin).onSubmit(enter)
+                Text("PIN")
+                // Forms draw fields without an outline, which hides an empty one.
+                SecureField("PIN", text: $pin, prompt: Text("Type it here"))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(enter)
                 Button("Continue", action: enter)
             }
             Text(problem ?? "Type the PIN the touchscreens ask for. It’s only needed once on this Mac.").font(.caption).foregroundStyle(problem == nil ? Color.secondary : Color.orange)
