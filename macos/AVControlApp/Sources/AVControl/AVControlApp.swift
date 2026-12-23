@@ -51,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             signalSources.append(source)
         }
 
-        AppModel.shared.programFeed.start()
+        AppModel.shared.startDevices()
         AppModel.shared.advertiser.start()
 
         if UserDefaults.standard.bool(forKey: SettingsKey.autoStartServer) {

@@ -9,8 +9,10 @@
   "use strict";
   var TOOLS = [
     { href: "guides.html", nav: "guides", label: "Guides" },
+    { href: "sound.html", nav: "sound", label: "Sound Level" },
     { href: "sermon.html", nav: "sermon", label: "Sermon Export" },
-    { href: "slides.html", nav: "slides", label: "Sermon Slides" }
+    { href: "slides.html", nav: "slides", label: "Sermon Slides" },
+    { href: "devices.html", nav: "devices", label: "Devices" }
   ];
   var html = document.documentElement, choice = "", picked = /[?&]layout=(pc|touch|auto)\b/.exec(window.location.search);
   try {

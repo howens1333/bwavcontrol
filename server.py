@@ -20,11 +20,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import announcements
+import devices
 import guides
 import live_feed
 import pin
 import plan_annotations
 import reaper
+import spl
 
 
 # ============================================================
@@ -628,8 +630,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, fmt, *args):
-        # Panels ask for many live frames a second; don't fill the log with them.
-        if getattr(self, "path", "").startswith("/api/live/"):
+        # Pages ask for these many times a second; don't fill the log with them.
+        if getattr(self, "path", "").startswith(("/api/live/", "/api/spl?", "/api/devices?")):
             return
         super().log_message(fmt, *args)
 
@@ -801,6 +803,12 @@ class Handler(SimpleHTTPRequestHandler):
             live_feed.get_status(self)
             return
 
+        if devices.get(self, path) or spl.get(self, path):
+            return
+
+        if path == "/display":  # the address CM170 Meter used, for ProPresenter
+            self.path = "/sound-display.html"
+
         if path == COMPANION_PREFIX or path.startswith(COMPANION_PREFIX + "/"):
             self.proxy_companion()
             return
@@ -836,8 +844,7 @@ class Handler(SimpleHTTPRequestHandler):
         return False
 
     def do_POST(self):
-        if urlparse(self.path).path == "/api/live/ingest":
-            live_feed.ingest(self)
+        if devices.post(self, urlparse(self.path).path) or spl.post(self, urlparse(self.path).path):
             return
         if urlparse(self.path).path == "/api/pin":
             pin.enter(self)
@@ -851,6 +858,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         if guides.put(self, urlparse(self.path).path):
+            return
+        if urlparse(self.path).path == "/api/spl/import":
+            spl.import_old(self, trusted=devices.who(self) is not None)
             return
         if urlparse(self.path).path.rstrip("/") == "/api/announcements":
             announcements._put(self)
@@ -898,4 +908,6 @@ if __name__ == "__main__":
     print(f"Planning Center service type: {PCO_SERVICE_TYPE_ID}")
     print(f"Companion proxy: http://{HOST}:{PORT}{COMPANION_PREFIX}/ -> http://{COMPANION_HOST}:{COMPANION_PORT}/")
 
-    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    httpd = ThreadingHTTPServer((HOST, PORT), Handler)
+    spl.start()                 # only once the port is ours, so two servers never record
+    httpd.serve_forever()

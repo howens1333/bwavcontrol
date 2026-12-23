@@ -11,7 +11,7 @@ public enum KeepAwake {
         let old = activity
         activity = ProcessInfo.processInfo.beginActivity(
             options: enabled ? .userInitiated : .userInitiatedAllowingIdleSystemSleep,
-            reason: "Control Server is serving the AV control web app")
+            reason: "AV control: serving the web app or its devices")
         if let old = old { ProcessInfo.processInfo.endActivity(old) }
     }
 }

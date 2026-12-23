@@ -1,0 +1,164 @@
+import Foundation
+
+public enum MeterState: Equatable {
+    /// No CM170 is attached.
+    case disconnected
+    /// A CM170 is attached and is being opened.
+    case connecting
+    /// Receiving readings.
+    case live(MeterReading)
+    /// Attached, but it stopped answering (e.g. powered off). Retrying.
+    case notResponding
+    /// macOS refused access to the device (Input Monitoring / permissions).
+    case accessDenied
+    /// Attached but could not be opened for another reason.
+    case failed(String)
+}
+
+/// Owns the poll loop: finds the meter, opens it, polls ~4x/s, and recovers from
+/// unplug / replug / power-off. All work happens on one private serial queue;
+/// `onStateChange` is called on that queue, only when the state actually changes.
+public final class MeterMonitor {
+    public struct Timing {
+        public var pollInterval: TimeInterval = 0.25
+        public var idleInterval: TimeInterval = 1.0      // nothing attached (hotplug also wakes us)
+        public var retryInterval: TimeInterval = 1.5     // after an open failure / no response
+        public var readTimeout: TimeInterval = 0.4
+        public var maxConsecutiveFailures = 4
+        public init() {}
+    }
+
+    public var onStateChange: ((MeterState) -> Void)?
+    /// Called on every successful poll, even when the value is unchanged (so consumers know the data is fresh).
+    public var onReading: ((MeterReading) -> Void)?
+
+    private let provider: HIDDeviceProvider
+    private let timing: Timing
+    private let log: CM170Log?
+    private let queue = DispatchQueue(label: "cm170.monitor")
+
+    // Queue-confined state.
+    private var running = false
+    private var session: MeterSession?
+    private var failures = 0
+    private var generation = 0
+    private var lastPublished: MeterState?
+
+    public init(provider: HIDDeviceProvider, timing: Timing = Timing(), log: CM170Log? = nil) {
+        self.provider = provider
+        self.timing = timing
+        self.log = log
+    }
+
+    public func start() {
+        queue.async {
+            guard !self.running else { return }
+            self.running = true
+            self.provider.onDevicesChanged = { [weak self] in self?.wake() }
+            self.provider.start()
+            self.schedule(after: 0)
+        }
+    }
+
+    /// Synchronous so the device is closed before the process exits.
+    public func stop() {
+        queue.sync {
+            running = false
+            generation += 1
+            provider.onDevicesChanged = nil
+            closeSession()
+            provider.stop()
+        }
+    }
+
+    private func wake() {
+        queue.async { if self.running { self.schedule(after: 0) } }
+    }
+
+    private func schedule(after delay: TimeInterval) {
+        generation += 1
+        let token = generation
+        queue.asyncAfter(deadline: .now() + max(0, delay)) { [weak self] in
+            guard let self = self, self.running, token == self.generation else { return }
+            self.tick()
+        }
+    }
+
+    private func publish(_ state: MeterState) {
+        guard state != lastPublished else { return }
+        lastPublished = state
+        onStateChange?(state)
+    }
+
+    private func closeSession() {
+        session?.close()
+        session = nil
+    }
+
+    private func tick() {
+        let started = Date()
+
+        // Device vanished while we had it open.
+        if session != nil && !provider.isDevicePresent {
+            log?("device removed")
+            closeSession()
+            failures = 0
+            publish(.disconnected)
+        }
+
+        if session == nil {
+            guard provider.isDevicePresent else {
+                failures = 0
+                publish(.disconnected)
+                schedule(after: timing.idleInterval)
+                return
+            }
+            if case .live = lastPublished ?? .disconnected {} else { publish(.connecting) }
+            do {
+                let transport = try provider.openDevice()
+                session = MeterSession(transport: transport, readTimeout: timing.readTimeout, log: log)
+                log?("opened meter, report sizes \(transport.reportSizes)")
+            } catch TransportError.accessDenied {
+                publish(.accessDenied)
+                schedule(after: timing.retryInterval)
+                return
+            } catch TransportError.noDevice {
+                publish(.disconnected)
+                schedule(after: timing.idleInterval)
+                return
+            } catch {
+                log?("open failed: \(error)")
+                publish(.failed(error.localizedDescription))
+                schedule(after: timing.retryInterval)
+                return
+            }
+        }
+
+        guard let session = session else { return }
+        do {
+            let reading = try session.readMeasurement()
+            failures = 0
+            onReading?(reading)
+            publish(.live(reading))
+        } catch TransportError.disconnected {
+            log?("disconnected during read")
+            closeSession()
+            failures = 0
+            publish(provider.isDevicePresent ? .notResponding : .disconnected)
+            schedule(after: timing.retryInterval)
+            return
+        } catch {
+            failures += 1
+            log?("poll failed (\(failures)/\(timing.maxConsecutiveFailures)): \(error)")
+            if failures >= timing.maxConsecutiveFailures {
+                // Mirror the Windows app ("No Connection" after repeated failures),
+                // then drop the handle and reopen, which clears any wedged state.
+                closeSession()
+                publish(.notResponding)
+                schedule(after: timing.retryInterval)
+                return
+            }
+        }
+        schedule(after: timing.pollInterval - Date().timeIntervalSince(started))
+    }
+}

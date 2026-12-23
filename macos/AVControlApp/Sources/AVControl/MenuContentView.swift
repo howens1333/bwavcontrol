@@ -105,8 +105,19 @@ struct MenuContentView: View {
                 }
             }
             row("Program") {
-                Text(model.programFeed.summary.title)
-                    .foregroundStyle(model.programFeed.summary == .live ? .primary : .secondary)
+                Text(model.devices.program.title)
+                    .foregroundStyle(model.devices.program == .live ? .primary : .secondary)
+            }
+            if model.devices.meter != .disconnected {
+                row("Meter") {
+                    Text(model.devices.level ?? model.devices.meter.title).monospacedDigit()
+                        .foregroundStyle(model.devices.meter == .live ? .primary : .secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if model.devices.meter == .accessDenied {
+                    Text("Allow Control Server in System Settings › Privacy & Security › Input Monitoring, then plug the meter in again.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
             row("Address") {
                 if let url = model.serverURL {

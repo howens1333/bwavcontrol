@@ -1,0 +1,12 @@
+/* Devices page (PC only, so newer CSS is fine here). */
+.devices-page main { flex:1; min-height:0; display:flex; margin-top:12px; }
+.devices-page .hl-card { padding:26px 28px; } .devices-page p { margin:0; }
+.list-head { flex:none; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,.075); }
+.note { color:#f4b942; font-size:15px; line-height:1.45; } .note:not(:empty) { padding:14px 0 4px; }
+.rows { flex:1; min-height:0; overflow-y:auto; }
+.mac { display:grid; grid-template-columns:minmax(220px,1fr) 3fr 90px; gap:24px; align-items:start; padding:24px 0; border-bottom:1px solid rgba(255,255,255,.055); }
+.mac h3 { margin:0; font-size:22px; line-height:1.25; font-weight:650; letter-spacing:-.02em; } .mac h3 small { display:block; margin-top:4px; color:#a5acb7; font-size:14px; font-weight:400; letter-spacing:0; }
+.mac.offline h3 { color:#8b929d; }
+.mac dl { display:grid; grid-template-columns:130px 1fr; gap:10px 16px; margin:3px 0 0; font-size:16px; line-height:1.4; } .mac dt { color:#a5acb7; } .mac dd { margin:0; } .mac dd.none { color:#8b929d; } .mac dd.bad { color:#f4b942; }
+.quiet { flex:none; padding-top:18px; color:#a5acb7; font-size:14px; line-height:1.45; } .quiet b { color:#c3c9d2; font-weight:600; }
+.devices-page :focus-visible { outline:2px solid #9bbfff; outline-offset:2px; }

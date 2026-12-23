@@ -3,7 +3,6 @@ import Combine
 import CoreImage
 import Foundation
 import ImageIO
-import Network
 
 /// Shared secret between this app and the server it launches, new every launch.
 public enum LiveFeed {
@@ -14,22 +13,13 @@ public enum LiveFeed {
         let lower = name.lowercased()
         return lower.contains("atem") || lower.contains("blackmagic")
     }
-
-    /// One message to live_feed.py: type byte, 4-byte big-endian length, payload.
-    public static func message(_ type: Character, _ payload: Data) -> Data {
-        var data = Data(String(type).utf8)
-        var length = UInt32(payload.count).bigEndian
-        withUnsafeBytes(of: &length) { data.append(contentsOf: $0) }
-        data.append(payload)
-        return data
-    }
 }
 
-/// Captures the ATEM's USB video and sends small JPEG frames to the local
-/// server, which hands them to the touchscreens (live_feed.py, live.html).
+/// Captures the ATEM's USB video and sends small JPEG frames to the server,
+/// which hands them to the touchscreens (live_feed.py, live.html).
 ///
-/// A 2-second timer keeps it alive: it finds the ATEM when it is plugged in,
-/// restarts capture if frames stop, and reconnects when the server restarts.
+/// A 2-second timer keeps it alive: it finds the ATEM when it is plugged in and
+/// restarts capture if frames stop.
 /// Everything except `summary` is used only on `queue`.
 public final class ProgramFeed: NSObject, ObservableObject, @unchecked Sendable {
 
@@ -54,6 +44,7 @@ public final class ProgramFeed: NSObject, ObservableObject, @unchecked Sendable 
     @Published public private(set) var summary: Status = .starting
 
     private let queue = DispatchQueue(label: "app.bwavcontrol.program-feed")
+    private let link: DeviceLink
     private let framesPerSecond = 15.0
     private let outputWidth: CGFloat = 960
 
@@ -69,9 +60,10 @@ public final class ProgramFeed: NSObject, ObservableObject, @unchecked Sendable 
     private let context = CIContext(options: [.cacheIntermediates: false])
     private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
 
-    private var connection: NWConnection?
-    private var connected = false
-    private var sending = false
+    public init(link: DeviceLink) {
+        self.link = link
+        super.init()
+    }
 
     public func start() {
         queue.async {
@@ -84,12 +76,21 @@ public final class ProgramFeed: NSObject, ObservableObject, @unchecked Sendable 
         }
     }
 
+    public func stop() {
+        queue.async {
+            self.timer?.cancel()
+            self.timer = nil
+            self.stopCapture()
+            self.setStatus(.starting)
+        }
+    }
+
     // MARK: - Upkeep
 
     private func tick() {
         updateCapture()
-        if connection == nil { connect() }
-        send(LiveFeed.message("S", Data(status.rawValue.utf8)))
+        let word = status.rawValue
+        link.queue.async { [link] in link.say(["program": word]) }
     }
 
     private func setStatus(_ new: Status) {
@@ -167,50 +168,6 @@ public final class ProgramFeed: NSObject, ObservableObject, @unchecked Sendable 
         device = nil
         setStatus(.noVideo)
     }
-
-    // MARK: - Connection to the local server
-
-    private func connect() {
-        guard let port = NWEndpoint.Port(rawValue: UInt16(AppPaths.serverPort)) else { return }
-        let new = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
-        connection = new
-        connected = false
-        sending = false
-        new.stateUpdateHandler = { [weak self, weak new] state in
-            guard let self = self, let new = new, self.connection === new else { return }
-            switch state {
-            case .ready:
-                self.connected = true
-                let head = "POST /api/live/ingest HTTP/1.1\r\nHost: 127.0.0.1\r\n"
-                    + "X-AVControl-Token: \(LiveFeed.token)\r\n\r\n"
-                self.send(Data(head.utf8))
-            case .waiting, .failed, .cancelled:
-                self.disconnect()        // the server isn't up; the next tick retries
-            default:
-                break
-            }
-        }
-        new.start(queue: queue)
-    }
-
-    private func disconnect() {
-        let old = connection
-        connection = nil
-        connected = false
-        sending = false
-        old?.cancel()
-    }
-
-    /// Returns at once. Frames are skipped while the previous send is still going.
-    private func send(_ data: Data) {
-        guard connected, let connection = connection else { return }
-        sending = true
-        connection.send(content: data, completion: .contentProcessed { [weak self, weak connection] error in
-            guard let self = self, let connection = connection, self.connection === connection else { return }
-            self.sending = false
-            if error != nil { self.disconnect() }
-        })
-    }
 }
 
 extension ProgramFeed: AVCaptureVideoDataOutputSampleBufferDelegate {
@@ -223,7 +180,8 @@ extension ProgramFeed: AVCaptureVideoDataOutputSampleBufferDelegate {
         let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
         let elapsed = time - lastSentTime
         if elapsed >= 0 && elapsed < 0.9 / framesPerSecond { return }
-        guard connected, !sending else { return }
+        // Skip this one while the last is still going out, so nothing piles up.
+        guard link.queue.sync(execute: { link.wantsFrame }) else { return }
         lastSentTime = time
 
         let image = CIImage(cvPixelBuffer: pixels)
@@ -231,6 +189,6 @@ extension ProgramFeed: AVCaptureVideoDataOutputSampleBufferDelegate {
         let small = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         guard let jpeg = context.jpegRepresentation(of: small, colorSpace: colorSpace, options: [quality: 0.7]) else { return }
-        send(LiveFeed.message("F", jpeg))
+        link.queue.async { [link] in link.frame(jpeg) }
     }
 }

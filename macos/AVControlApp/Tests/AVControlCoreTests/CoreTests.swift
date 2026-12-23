@@ -1,5 +1,6 @@
 import XCTest
 @testable import AVControlCore
+import SoundMeter
 
 final class LogClassifierTests: XCTestCase {
     func testAccessLogSuccessIsInfo() {
@@ -150,8 +151,39 @@ final class LiveFeedTests: XCTestCase {
         XCTAssertFalse(LiveFeed.isSwitcher(name: "iPhone Camera"))
     }
     func testMessageFraming() {
-        XCTAssertEqual(LiveFeed.message("S", Data("live".utf8)),
+        XCTAssertEqual(DeviceLink.message("S", Data("live".utf8)),
                        Data([0x53, 0, 0, 0, 4]) + Data("live".utf8))
+    }
+}
+
+final class DeviceTests: XCTestCase {
+    func testLinkRequest() {
+        let target = DeviceLink.Target(server: URL(string: "http://booth-mac.local:8080/")!,
+                                       headers: ["X-AVControl-Key": "abc\r\nX-Evil: 1", "X-AVControl-Device": "id"])
+        XCTAssertEqual(String(decoding: DeviceLink.request(for: target), as: UTF8.self),
+                       "POST /api/devices/link HTTP/1.1\r\nHost: booth-mac.local\r\nX-AVControl-Device: id\r\nX-AVControl-Key: abcX-Evil: 1\r\n\r\n")
+    }
+
+    func testMeterFrame() throws {
+        var frame = [UInt8](repeating: 0, count: 32)
+        frame[0] = 2; frame[31] = 3; frame[1] = 0x08 | 0x80; frame[5] = 0x03; frame[6] = 0x4B
+        let reading = try MeterReading(frame: frame)
+        XCTAssertEqual(reading.decibels, 84.3, accuracy: 0.001)
+        XCTAssertEqual(reading.unit, "dBA")
+        XCTAssertEqual(reading.timeWeighting, .slow)
+        XCTAssertTrue(reading.isOverRange)
+        XCTAssertThrowsError(try MeterReading(frame: Array(frame.dropLast())))
+    }
+
+    func testMeterDeliversReadings() {
+        let monitor = MeterMonitor(provider: SimulatedMeterProvider())
+        let got = expectation(description: "readings")
+        got.expectedFulfillmentCount = 3
+        got.assertForOverFulfill = false
+        monitor.onReading = { _ in got.fulfill() }
+        monitor.start()
+        wait(for: [got], timeout: 5)
+        monitor.stop()
     }
 }
 

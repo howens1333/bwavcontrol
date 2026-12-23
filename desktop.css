@@ -21,3 +21,5 @@ html.desk .bottom-nav .desk-heading { display:block !important; flex:none; margi
 html.desk body .app { padding-left:246px !important; padding-right:30px !important; padding-bottom:24px !important; }
 html.desk .bar .home-mark { display:none !important; }
 html.desk .bar .page-title { left:0 !important; padding:0 !important; text-align:left !important; -webkit-transform:translateY(-50%) !important; transform:translateY(-50%) !important; }
+/* Home stops at 1440 on its own; here it fills the window like every other page. */
+html.desk body.home-page .app { max-width:none !important; }

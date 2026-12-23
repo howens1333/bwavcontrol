@@ -13,7 +13,8 @@ final class AppModel: ObservableObject {
     let server: ServerProcessManager
     let network: NetworkMonitor
     let updates: UpdateManager
-    let programFeed: ProgramFeed
+    /// Devices plugged into this Mac.
+    let devices = DeviceHost()
     let advertiser = ServerAdvertiser(port: AppPaths.serverPort)
     private var cancellables = Set<AnyCancellable>()
 
@@ -25,12 +26,20 @@ final class AppModel: ObservableObject {
         server = ServerProcessManager(logStore: store) { try ServerConfigurationBuilder.build() }
         network = NetworkMonitor()
         updates = UpdateManager()
-        programFeed = ProgramFeed()
 
         server.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         network.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
-        programFeed.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        devices.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         updates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+    }
+
+    /// The app's own devices reach its server like any other Mac's do.
+    func startDevices() {
+        let name = Host.current().localizedName ?? "Control Server"
+        devices.start(DeviceLink.Target(
+            server: URL(string: "http://127.0.0.1:\(AppPaths.serverPort)/")!,
+            headers: ["X-AVControl-Token": LiveFeed.token,
+                      "X-AVControl-Name": name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "Mac"]))
     }
 
     var menuBarSymbol: String {

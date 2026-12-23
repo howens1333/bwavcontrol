@@ -1,0 +1,34 @@
+/* Sound Level page (PC only, so newer CSS is fine here). */
+.sound-page main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(360px,5fr) 8fr; gap:16px; margin-top:12px; }
+.sound-page [hidden] { display:none !important; }
+.sound-page .hl-card { margin:0; padding:26px 28px; min-height:0; }
+.sound-page p { margin:0; }
+.sound-page .hl-btn { flex:none; text-decoration:none; } .sound-page a.hl-btn { display:flex; align-items:center; }
+.quiet { color:#a5acb7; font-size:14px; line-height:1.45; }
+.now { overflow-y:auto; }
+.level { margin:8px 0 0 -4px; font-size:clamp(96px,10vw,176px); line-height:1; font-weight:700; letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+.off .level { color:#59616d; }
+.under { min-height:28px; color:#c3c9d2; font-size:19px; line-height:1.45; }
+.warn .under { color:#f4b942; }
+.lines { margin-top:auto; padding-top:24px; }
+.line { display:flex; align-items:center; gap:16px; min-height:72px; border-top:1px solid rgba(255,255,255,.075); }
+.line > div { flex:1; min-width:0; }
+.line b { font-size:18px; font-weight:600; letter-spacing:-.01em; } .line small { display:block; margin-top:3px; color:#a5acb7; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+.line b.on::before { content:""; display:inline-block; width:10px; height:10px; margin-right:9px; border-radius:50%; background:#ff6b6b; }
+.plan { padding:2px 0 20px; }
+.plan .check { display:flex; align-items:center; gap:10px; min-height:40px; font-size:16px; cursor:pointer; } .plan .check input { width:18px; height:18px; accent-color:#9bbfff; }
+.plan .times { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:8px 0 14px; color:#a5acb7; }
+.plan select, .plan .times input { box-sizing:border-box; height:44px; padding:0 12px; border:1px solid #4a525e; border-radius:11px; background:#181a1e; color:#f0f2f5; font:inherit; font-size:16px; color-scheme:dark; }
+.plan .buttons { display:flex; gap:10px; }
+.note { color:#f4b942; font-size:15px; line-height:1.45; } .note:not(:empty) { padding-top:14px; } .note.fine { color:#c3c9d2; }
+.list-head { display:flex; align-items:center; gap:12px; flex:none; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,.075); } .list-head > div { flex:1; min-width:0; }
+.rows { flex:1; min-height:0; overflow-y:auto; }
+.row { display:flex; align-items:center; gap:24px; box-sizing:border-box; width:100%; min-height:68px; padding:10px 0; border:0; border-bottom:1px solid rgba(255,255,255,.055); background:transparent; color:#f0f2f5; font:inherit; text-align:left; cursor:pointer; }
+.row:hover b { color:#9bbfff; } .row > div { flex:1; min-width:0; }
+.row b { font-size:18px; font-weight:600; letter-spacing:-.01em; } .row small { display:block; margin-top:3px; color:#a5acb7; font-size:14px; }
+.row > span { width:92px; flex:none; text-align:right; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; } .row > span small { font-size:12px; font-weight:400; }
+.empty { padding:40px 0; color:#a5acb7; font-size:16px; line-height:1.5; }
+.stats { display:flex; flex:none; gap:40px; padding:22px 0; } .stats div { font-size:30px; font-weight:650; letter-spacing:-.03em; font-variant-numeric:tabular-nums; } .stats small { display:block; margin-bottom:4px; color:#a5acb7; font-size:14px; font-weight:400; letter-spacing:0; }
+.chart { position:relative; flex:1; min-height:160px; margin-bottom:12px; } .chart svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.chart text { fill:#a5acb7; font-size:12px; } .chart .grid { stroke:rgba(255,255,255,.075); } .chart .most { fill:none; stroke:#59616d; stroke-width:1; } .chart .mean { fill:none; stroke:#9bbfff; stroke-width:2; stroke-linejoin:round; }
+.sound-page :focus-visible { outline:2px solid #9bbfff; outline-offset:2px; }

@@ -1,8 +1,8 @@
 """Quit and reopen REAPER, for the touchscreen button.
 
-REAPER can be on another Mac: run AVControl there too, with the same PIN, and
-set its address here (Configuration, or REAPER_HOST). This server then asks
-that one to do it. No Mac password or Apple ID is involved.
+REAPER can be on another Mac. If Control shares that Mac's devices, it is found
+by itself and asked over its connection (devices.py). Or run Control Server there
+too, with the same PIN, and set its address (Configuration, or REAPER_HOST). No Mac password or Apple ID is involved.
 
 Runs two fixed commands and takes no input from the network, so Companion's
 "run shell commands" setting can stay off.
@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 
+import devices
 import pin
 
 HOST = os.environ.get("REAPER_HOST", "").strip()
@@ -109,14 +110,21 @@ def restart(handler):
         return
     # A forwarded request is always done here, so two Macs never pass it in circles.
     remote = bool(HOST) and handler.headers.get("X-AVControl-Forwarded") != "1"
-    if not remote and sys.platform != "darwin":
+    # Without an address set, whichever connected Mac has REAPER does it.
+    link = None if remote or _running() else devices.reaper_link()
+    if link and link.id == devices.SERVER_ID:
+        link = None
+    if not remote and not link and sys.platform != "darwin":
         handler.send_json(501, {"message": "This only works on the Mac."})
         return
     if not _busy.acquire(blocking=False):
         handler.send_json(409, {"message": "REAPER is already restarting."})
         return
     try:
-        status, message = _ask_other_mac() if remote else _restart()
+        if link:
+            status, message = link.ask("restart-reaper", 45)
+        else:
+            status, message = _ask_other_mac() if remote else _restart()
     except (OSError, subprocess.SubprocessError) as exc:
         print("REAPER restart error:", repr(exc))
         status, message = 500, "Could not restart REAPER. Check the Mac."

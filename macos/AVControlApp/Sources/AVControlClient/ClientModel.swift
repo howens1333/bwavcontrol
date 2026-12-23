@@ -21,6 +21,7 @@ final class ClientModel: NSObject, ObservableObject {
     @Published private(set) var saved: URL?          // the file just downloaded, for the note at the bottom
     let browser = ServerBrowser()
     let updates = UpdateManager()
+    let sharing = DeviceSharing()
     let web: WKWebView
 
     private static let key = "serverURL"
@@ -39,6 +40,7 @@ final class ClientModel: NSObject, ObservableObject {
         web.uiDelegate = self
         browser.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         updates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        sharing.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         // First launch: if there is exactly one server, open it without asking.
         browser.$servers
             .debounce(for: .seconds(1.5), scheduler: RunLoop.main)
@@ -58,6 +60,7 @@ final class ClientModel: NSObject, ObservableObject {
         server = url
         UserDefaults.standard.set(url.absoluteString, forKey: Self.key)
         phase = .connecting
+        sharing.serverChanged(to: url)
         load()
     }
 

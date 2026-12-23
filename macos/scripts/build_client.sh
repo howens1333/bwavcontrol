@@ -78,12 +78,26 @@ case "$ARCHS" in *x86_64*) ;; *) fail "no Intel build: $ARCHS" ;; esac
 case "$ARCHS" in *arm64*) ;; *) fail "no Apple Silicon build: $ARCHS" ;; esac
 
 if [ "${LAUNCH_CHECK:-0}" = "1" ]; then
-  LOG="$(mktemp)"
-  "$APP/Contents/MacOS/AVControlClient" >"$LOG" 2>&1 &
+  # The whole path, with a pretend meter: Control -> Control Server -> its web API.
+  LOG="$(mktemp)"; DATA="$(mktemp -d)"
+  (cd "$ROOT" && PYTHONDONTWRITEBYTECODE=1 PCO_CLIENT_ID=x PCO_PAT=x AVCONTROL_DATA_DIR="$DATA" exec python3 server.py) >"$DATA/server.log" 2>&1 &
+  SERVER=$!
+  defaults write "$BUNDLE_ID" serverURL "http://127.0.0.1:8080/"
+  defaults write "$BUNDLE_ID" shareDevices -bool true
+  AVCONTROL_SIMULATE_METER=1 "$APP/Contents/MacOS/AVControlClient" >"$LOG" 2>&1 &
   PID=$!
-  sleep 8
+  sleep 12
+  SOUND="$(curl -s http://127.0.0.1:8080/api/spl || true)"
+  echo "devices: $(curl -s http://127.0.0.1:8080/api/devices || true)"
+  echo "sound: $SOUND"
+  kill "$SERVER" 2>/dev/null || true
+  defaults delete "$BUNDLE_ID" 2>/dev/null || true
+  case "$SOUND" in
+    *'"status": "live"'*'"simulated": true'*) ;;
+    *) cat "$LOG" "$DATA/server.log"; fail "the pretend meter's reading never reached the server" ;;
+  esac
   if ! kill -0 "$PID" 2>/dev/null; then cat "$LOG"; fail "Control exited during launch"; fi
   kill -TERM "$PID"; wait "$PID" 2>/dev/null || true
-  echo "launch check: Control stayed up for 8s ($ARCHS)"
+  echo "launch check: Control shared a meter and stayed up ($ARCHS)"
 fi
 echo "Built: $APP"

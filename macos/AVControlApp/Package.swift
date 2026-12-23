@@ -13,7 +13,9 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
     ],
     targets: [
-        .target(name: "AVControlCore", path: "Sources/AVControlCore"),
+        // The Galaxy Audio CM170 over USB, from the CM170 Meter app.
+        .target(name: "SoundMeter", path: "Sources/SoundMeter", exclude: ["PROTOCOL.md"]),
+        .target(name: "AVControlCore", dependencies: ["SoundMeter"], path: "Sources/AVControlCore"),
         .executableTarget(
             name: "AVControl",
             dependencies: ["AVControlCore", "AVControlUpdates"],
@@ -31,7 +33,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AVControlCoreTests",
-            dependencies: ["AVControlCore"],
+            dependencies: ["AVControlCore", "SoundMeter"],
             path: "Tests/AVControlCoreTests"
         ),
     ]

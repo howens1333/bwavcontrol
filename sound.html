@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#181a1e">
+<title>Sound Level</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="components.css?v=20261222-9">
+<link rel="stylesheet" href="home-look.css?v=20261222-2">
+<link rel="stylesheet" href="desktop.css?v=20261223-1">
+<link rel="stylesheet" href="sound.css?v=1">
+<script src="desktop.js?v=20261223-1"></script>
+</head>
+<body class="sound-page hl" data-page="sound">
+<div class="app">
+  <header class="bar home">
+    <img class="home-mark" src="/assets/crosspoint-white-mark-only.png" alt="Crosspoint">
+    <h1 class="page-title">Sound Level</h1>
+    <div class="clock">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hl-card feature now">
+      <p class="hl-label" id="nowLabel">Right now</p>
+      <div class="level" id="level">--.-</div>
+      <p class="under" id="under"></p>
+      <div class="lines">
+        <div class="line"><div><b id="recTitle">Not recording</b><small id="recNote"></small></div><button class="hl-btn small" type="button" id="record">Record</button></div>
+        <div class="line"><div><b>Every week</b><small id="planNote"></small></div><button class="hl-btn small" type="button" id="editPlan">Change</button></div>
+        <form class="plan" id="plan" hidden>
+          <label class="check"><input type="checkbox" id="planOn"> Record by itself every week</label>
+          <div class="times">
+            <select id="planDay" aria-label="Day"><option value="1">Sunday</option><option value="2">Monday</option><option value="3">Tuesday</option><option value="4">Wednesday</option><option value="5">Thursday</option><option value="6">Friday</option><option value="7">Saturday</option></select>
+            <input type="time" id="planFrom" aria-label="From" required><span>to</span><input type="time" id="planTo" aria-label="To" required>
+          </div>
+          <div class="buttons"><button class="hl-btn small" type="submit">Save</button><button class="hl-btn small" type="button" id="planCancel">Cancel</button></div>
+        </form>
+        <div class="line"><div><b>ProPresenter</b><small id="displayAddress"></small></div><a class="hl-btn small" href="/display" target="_blank" rel="noopener">Open</a></div>
+      </div>
+      <p class="note" id="note" role="status"></p>
+    </section>
+
+    <section class="hl-card past" id="listCard">
+      <div class="list-head"><div><p class="hl-label">History</p><h2 class="hl-title">Recordings</h2></div>
+        <button class="hl-btn small" type="button" id="bringIn">Bring in old recordings…</button><input type="file" id="oldFile" accept=".sqlite" hidden></div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <section class="hl-card past" id="oneCard" hidden>
+      <div class="list-head"><div><p class="hl-label" id="oneKind"></p><h2 class="hl-title" id="oneTitle"></h2></div>
+        <a class="hl-btn small" id="csv">Export CSV</a><button class="hl-btn small" type="button" id="back">Back</button></div>
+      <div class="stats" id="stats"></div>
+      <div class="chart" id="chart"></div>
+      <p class="quiet" id="chartNote"></p>
+    </section>
+  </main>
+</div>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a href="index.html" data-nav="home">Home</a>
+  <a href="services.html" data-nav="control">Power</a>
+  <a href="plan.html" data-nav="plan">Today's Plan</a>
+  <a href="live.html" data-nav="live">Cameras</a>
+  <a href="companion.html" data-nav="companion">Companion</a>
+</nav>
+<script src="ui.js?v=20261222-1"></script>
+<script>AV.initHeader();</script>
+<script src="pin.js?v=20261222-30"></script>
+<script src="sound.js?v=1"></script>
+</body>
+</html>

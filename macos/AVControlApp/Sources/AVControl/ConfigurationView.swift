@@ -71,7 +71,7 @@ struct ConfigurationView: View {
 
             Section("Reaper") {
                 TextField("Reaper Mac address", text: $reaperHost, prompt: Text("This Mac"))
-                Text("Only if REAPER is on another Mac. Install Control Server there too, with the same PIN.")
+                Text("Usually blank: any Mac that shares its devices with Control is found by itself. Only for a Mac running its own Control Server, with the same PIN.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -91,7 +91,7 @@ struct ConfigurationView: View {
                     AppPaths.ensureDirectories()
                     NSWorkspace.shared.open(AppPaths.applicationSupport)
                 }
-                Text("Announcements and plan assignments are saved here.")
+                Text("Announcements, plan assignments, guides and sound level recordings are saved here.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 

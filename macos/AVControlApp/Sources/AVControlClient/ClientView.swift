@@ -5,6 +5,7 @@ import AVControlCore
 @MainActor
 struct ClientView: View {
     @EnvironmentObject private var model: ClientModel
+    @Environment(\.openWindow) private var openWindow
 
     private let ground = Color(red: 0.094, green: 0.102, blue: 0.118)      // the pages' own background
 
@@ -41,6 +42,9 @@ struct ClientView: View {
         VStack(alignment: .trailing, spacing: 10) {
             if let version = model.updates.availableVersion {
                 note("Version \(version) is ready", button: "Update…") { model.updates.checkNow() }
+            }
+            if model.phase == .open, model.sharing.watcher.isPluggedIn, !model.sharing.isKnown {
+                note("A sound meter is plugged into this Mac", button: "Share It…") { openWindow(id: "devices") }
             }
             if let file = model.saved {
                 note("Saved \(file.lastPathComponent)", button: "Show") { model.showSaved() }

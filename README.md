@@ -51,7 +51,7 @@ Start / Stop / Restart, **Open Control**, and **View Logs…**.
 Shows the ATEM's USB video on every touchscreen at `/live.html`, about 15
 frames a second. Picture only, no sound; nothing is recorded.
 
-1. Run a USB cable from the ATEM's USB port to the Mac running AVControl.
+1. Run a USB cable from the ATEM's USB port to the Mac running Control Server, or to any Mac that shares its devices (below).
 2. Allow **camera** access when macOS asks (it asks only once an ATEM is connected).
 3. The menu shows **Program: Live**. Check once that cuts and lower thirds on the Live page match the real screen.
 
@@ -65,6 +65,17 @@ PC-only pages under **Tools**. Touchscreens, tablets and phones keep the bottom
 bar and never see those pages. If a device is judged wrong, open any page once
 with `?layout=touch`, `?layout=pc` or `?layout=auto`. To add a page, add a line
 to `TOOLS` in `desktop.js`.
+
+**Sound Level** (`/sound.html`) shows the Galaxy Audio CM170, records it every
+Sunday from 6 AM to 1 PM (changeable) or by hand, and keeps the history with charts
+and CSV export. It replaces the [CM170 Meter](https://github.com/howens1333/cm170app)
+app: its recordings are copied over by themselves from the Mac it was on. Quit that
+app and turn off its login item, since only one app can talk to the meter. For
+ProPresenter's stage screen use `http://<server>:8080/display` (the old options
+still work: `?bg=transparent`, `?color=ffcc00`, `?label=0`). Recordings are in
+`sound.sqlite` in the data folder.
+
+**Devices** (`/devices.html`) lists the connected Macs and what each one holds.
 
 **Sermon Export** (`/sermon.html`) replaces the Audacity step: drop in the REAPER
 recording of the speaker's microphone. It finds the first and last words, keeps 3
@@ -92,6 +103,17 @@ Never put guides or SharePoint links
 in this repository: it is public. PDF text is read with [PDF.js](https://mozilla.github.io/pdf.js/)
 (Apache-2.0) in `vendor/`.
 
+## Devices on any Mac
+
+The sound meter, the ATEM's USB and REAPER don't have to be on the server's Mac.
+On the Mac that has them, open Control, choose **Control › Devices on This Mac…**
+and turn on sharing. It asks for the PIN once, if there is one, and then gets its
+own key; **Remove** on the Devices page takes that back. Control keeps one
+connection open that carries readings and video up and requests (restart REAPER)
+down. Keep Control open on that Mac; closing its window is fine. If two Macs have
+the same kind of device, the first one is used until it stops. See `devices.py`
+for the protocol and `DeviceHost.swift` for the Mac side.
+
 ## Configuration
 
 | What | Where |
@@ -99,7 +121,7 @@ in this repository: it is public. PDF text is read with [PDF.js](https://mozilla
 | Planning Center Client ID + token | `~/Library/Application Support/AVControl/credentials.json`, readable only by your Mac user, excluded from backups (set in *Configuration…*). Never in the repo, the app, or the logs. |
 | Touchscreen PIN | Optional, set in *Configuration…*. Needed on each device, once every 12 hours, before it can control equipment; asked every time for whole-system power. Never write it in the repo. |
 | Welcome screen | Off, or after 15 minutes to 2 hours without a touch, with your own message. Tapping the logo shows it any time. |
-| Reaper Mac address | Only if REAPER is on another Mac on the network. That Mac must also run Control Server, with the same PIN. |
+| Reaper Mac address | Usually blank: a Mac that shares its devices is found by itself. Only for a Mac that runs its own Control Server, with the same PIN. |
 | Companion address/port | *Configuration…*; blank = server default (`192.168.0.100:8000`). |
 | Announcements, plan assignments | `~/Library/Application Support/AVControl/` |
 | Server log | `~/Library/Logs/AVControl/server.log` (also *View Logs…*) |

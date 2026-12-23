@@ -37,6 +37,9 @@ public enum AppInfo {
     public static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }
+    public static var name: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Control"
+    }
     public static var build: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     }

@@ -19,6 +19,7 @@ import shutil
 import signal
 import socket
 import socketserver
+import sqlite3
 import stat
 import struct
 import subprocess
@@ -235,7 +236,7 @@ def main():
         for page in ("/index.html", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/control.js", "/theme.css", "/ui.js",
                      "/desktop.js", "/desktop.css", "/sermon.html", "/sermon.js", "/sermon.css", "/sermon-audio.js", "/sermon-worker.js", "/lame.js",
                      "/slides.html", "/slides.js", "/slides-python.js", "/slides.css",
-                     "/guides.html", "/guides.js", "/guides.css", "/vendor/pdf.min.mjs", "/vendor/pdf.worker.min.mjs"):
+                     "/sound.html", "/sound.js", "/devices.html", "/devices.js", "/sound-display.html", "/guides.html", "/guides.js", "/guides.css", "/vendor/pdf.min.mjs", "/vendor/pdf.worker.min.mjs"):
             st, _, _ = http(page)
             check(f"GET {page} returns 200", st == 200, st)
         st, _, _ = http("/assets/crosspoint-white-mark-only.png")
@@ -393,10 +394,18 @@ def main():
         def live_reason():
             return json.loads(http("/api/live/status")[2])["reason"]
 
-        def ingest(token):
+        def link(headers):
+            """A Mac connecting its devices; .lines gets what the server says back."""
             c = socket.create_connection(("127.0.0.1", PORT), timeout=5)
-            c.sendall(f"POST /api/live/ingest HTTP/1.1\r\nHost: x\r\nX-AVControl-Token: {token}\r\n\r\n".encode())
+            c.sendall(("POST /api/devices/link HTTP/1.1\r\nHost: x\r\n"
+                       + "".join(f"{k}: {v}\r\n" for k, v in headers.items()) + "\r\n").encode())
             return c
+
+        def ingest(token):
+            return link({"X-AVControl-Token": token, "X-AVControl-Name": "Lighting%20Mac"})
+
+        def say(c, **words):
+            c.sendall(msg(b"J", json.dumps(words).encode()))
 
         def msg(kind, body):
             return struct.pack(">cI", kind, len(body)) + body
@@ -406,7 +415,7 @@ def main():
         check("live: wrong token refused", b" 403 " in c.recv(200))
         c.close()
         c = ingest(LIVE_TOKEN)
-        c.sendall(msg(b"S", b"no-device"))
+        say(c, program="no-device", reaper="none")
         time.sleep(0.3)
         check("live: reports why there is no picture", live_reason() == "no-device")
         check("live: no frame -> 503", http("/api/live/frame")[0] == 503)
@@ -427,7 +436,80 @@ def main():
         time.sleep(0.3)
         check("live: offline after the app disconnects", live_reason() == "offline")
 
-        # 6c. A plain cross-site style request must not restart REAPER.
+        # 6c. Another Mac holding devices: let in once, then both ways on one connection.
+        ours = {"X-AVControl": "1"}
+        post = lambda path, body=b"{}", headers=ours: http(path, "POST", body, headers)
+        me = json.dumps({"id": "booth-imac-0001", "name": "Booth iMac"}).encode()
+        check("devices: another website can't let itself in", post("/api/devices/pair", me, {})[0] == 403)
+        st, _, b = post("/api/devices/pair", me)
+        key = json.loads(b)["key"]
+        with open(os.path.join(data_dir, "devices.json")) as f:
+            check("devices: a Mac is let in, and its key isn't kept", st == 200 and key not in f.read())
+        mine = {"X-AVControl-Device": "booth-imac-0001", "X-AVControl-Key": key}
+        c = link({**mine, "X-AVControl-Key": "wrong"})
+        check("devices: a wrong key is refused", b" 403 " in c.recv(200))
+        c.close()
+        post("/api/spl/schedule", b'{"enabled": false}')
+        post("/api/spl/stop")
+        now = lambda: json.loads(http("/api/spl")[2])
+        check("sound: no meter means no number", now()["decibels"] is None and now()["status"] == "disconnected")
+        c = link(mine)
+        down = c.makefile("rb")
+        while down.readline().strip():
+            pass
+        meter = {"status": "live", "db": 84.26, "weighting": "C", "speed": "SLOW"}
+        say(c, app="Control 1.7.0", program="no-device", reaper="open", meter=meter, beat=True)
+        check("devices: the server answers on the same connection", down.readline() == b"\n")
+        got = now()
+        check("sound: the reading comes from the other Mac",
+              (got["decibels"], got["unit"], got["source"]) == (84.3, "dBC", "Booth iMac"), got)
+        st, _, b = post("/api/spl/start")
+        time.sleep(0.6)
+        check("sound: recording starts and saves readings", now()["recorder"]["active"]["count"] == 1, b)
+        post("/api/spl/stop")
+        past = json.loads(http("/api/spl/history")[2])["recordings"]
+        check("sound: the recording is in the history", len(past) == 1 and past[0]["max"] == 84.3 and past[0]["end"], past)
+        st, h, b = http("/api/spl/csv?id=" + past[0]["id"])
+        check("sound: CSV downloads", st == 200 and b"84.3" in b and ".csv" in h.get("Content-Disposition", ""))
+        copy = os.path.join(work, "copy.sqlite")
+        whole = sqlite3.connect(os.path.join(data_dir, "sound.sqlite"))
+        whole.execute("VACUUM INTO ?", (copy,))
+        whole.close()
+        with open(copy, "rb") as f:
+            check("sound: bringing in old recordings needs a real file, and never doubles them",
+                  json.loads(http("/api/spl/import", "PUT", f.read(), mine)[2]) == {"added": 0}
+                  and http("/api/spl/import", "PUT", b"junk" * 500, mine)[0] == 400)
+        check("sound: ProPresenter's old address works", b"Sound level display" in http("/display")[2])
+
+        got = []
+        t = threading.Thread(target=lambda: got.append(post("/api/reaper/restart", b"")))
+        t.start()
+        order = json.loads(down.readline())
+        say(c, answer=order["id"], status=200, message="REAPER was restarted.")
+        t.join(5)
+        check("devices: REAPER restarts on the Mac that has it",
+              order["do"] == "restart-reaper" and got and got[0][0] == 200, got)
+
+        c.sendall(msg(b"F", jpeg))
+        time.sleep(0.2)
+        other = ingest(LIVE_TOKEN)
+        say(other, program="no-device", reaper="none", meter={"status": "disconnected"})
+        time.sleep(0.2)
+        macs = {d["name"]: d for d in json.loads(http("/api/devices")[2])["devices"]}
+        check("devices: both Macs are listed", set(macs) == {"Lighting Mac", "Booth iMac"}
+              and macs["Booth iMac"]["sending"] == {"meter": True, "program": True}
+              and macs["Lighting Mac"]["sending"] == {"meter": False, "program": False}, macs)
+        check("live: the picture can come from the other Mac", live_reason() == "live")
+        post("/api/devices/forget", b'{"id": "booth-imac-0001"}')
+        time.sleep(0.4)
+        check("devices: a removed Mac is cut off", down.read() == b"" and now()["decibels"] is None
+              and [d["name"] for d in json.loads(http("/api/devices")[2])["devices"]] == ["Lighting Mac"])
+        again = link(mine)
+        check("devices: and can't come back by itself", b" 403 " in again.recv(200))
+        for s in (again, other, c):
+            s.close()
+
+        # 6d. A plain cross-site style request must not restart REAPER.
         check("reaper: restart refused without the app's header",
               http("/api/reaper/restart", "POST", b"")[0] == 403)
 
@@ -488,6 +570,9 @@ def main():
                  (whole_off, "/companion/api/location/1/0/7/press", "/companion/api/location/01/0/%38/press")]
         check("pin: whole-system power needs the PIN again on an unlocked device", codes == [401] * 3, codes)
         once = json.loads(try_pin("2468")[2])["pass"]
+        check("letting in a Mac and recording need the PIN", all(http(p, "POST", b'{"id":"booth-imac-0001"}', {"X-AVControl": "1"})[0] == 401
+              for p in ("/api/devices/pair", "/api/devices/forget", "/api/spl/start", "/api/spl/stop", "/api/spl/schedule"))
+              and http("/api/spl/import", "PUT", b"x")[0] == 401)
         check("changing guides needs the PIN", http("/api/guides", "PUT", b'{"guides": []}')[0] == 401)
         withpass = dict(unlocked, **{"X-AVControl-Pass": once})
         first, second = (http(whole_off, "POST", b"", withpass)[0] for _ in range(2))

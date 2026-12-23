@@ -3,7 +3,7 @@ import AppKit
 import AVControlCore
 
 /// Control: a window onto Control Server for the other Macs in the booth. It
-/// holds no settings of its own beyond which server to open.
+/// can also share the devices plugged into its own Mac (DeviceSharing).
 @main
 @MainActor
 struct ClientApp: App {
@@ -20,6 +20,7 @@ struct ClientApp: App {
         .defaultSize(width: 1440, height: 900)
         .commands {
             CommandGroup(after: .appInfo) {
+                DevicesCommand()
                 Button("Check for Updates…") { model.updates.checkNow() }
                     .disabled(!model.updates.canCheck)
             }
@@ -32,11 +33,32 @@ struct ClientApp: App {
                 Divider()
             }
         }
+
+        Window("Devices on This Mac", id: "devices") {
+            DevicesView(sharing: model.sharing).environmentObject(model)
+        }
+        .windowResizability(.contentSize)
     }
+}
+
+private struct DevicesCommand: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View { Button("Devices on This Mac…") { openWindow(id: "devices") } }
 }
 
 @MainActor
 final class ClientDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) { ClientModel.shared.start() }
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !ClientModel.shared.sharing.isOn        // the server is still using this Mac's devices
+    }
+
+    /// Clicking the Dock icon brings the closed window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows, let window = sender.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
+            window.makeKeyAndOrderFront(nil)
+            return false
+        }
+        return true
+    }
 }
