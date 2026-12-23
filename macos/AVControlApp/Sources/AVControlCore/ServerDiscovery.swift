@@ -36,6 +36,18 @@ public enum ServerAddress {
         return base.url
     }
 
+    /// Whether two addresses are the same computer. Macs announce names like
+    /// "Booth-Mac.local", and web pages always report them in lower case.
+    public static func sameHost(_ one: URL?, _ other: URL?) -> Bool {
+        func plain(_ url: URL?) -> String? {
+            guard var host = url?.host?.lowercased() else { return nil }
+            if host.hasSuffix(".") { host.removeLast() }
+            return host
+        }
+        guard let host = plain(one) else { return false }
+        return host == plain(other)
+    }
+
     /// "192.168.0.100:8080", for showing to people.
     public static func label(for url: URL) -> String {
         (url.host ?? "") + (url.port.map { ":\($0)" } ?? "")

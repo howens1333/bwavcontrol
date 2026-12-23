@@ -167,6 +167,13 @@ final class ServerAddressTests: XCTestCase {
             XCTAssertNil(ServerAddress.url(from: text), text)
         }
     }
+    func testSameHostIgnoresCapitals() {
+        let server = ServerAddress.url(from: "Booth-Mac.local:8080")
+        XCTAssertTrue(ServerAddress.sameHost(URL(string: "http://booth-mac.local:8080/guides.html"), server))
+        XCTAssertTrue(ServerAddress.sameHost(URL(string: "http://booth-mac.local./"), server))
+        XCTAssertFalse(ServerAddress.sameHost(URL(string: "https://example.com/"), server))
+        XCTAssertFalse(ServerAddress.sameHost(nil, nil))
+    }
     func testLabel() {
         XCTAssertEqual(ServerAddress.label(for: URL(string: "http://192.168.0.100:8080/")!), "192.168.0.100:8080")
     }

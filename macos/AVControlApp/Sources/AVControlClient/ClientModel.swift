@@ -126,9 +126,10 @@ extension ClientModel: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if action.shouldPerformDownload { decisionHandler(.download); return }
-        // Links to anywhere else belong in the normal browser.
-        if action.targetFrame?.isMainFrame == true, let url = action.request.url,
-           url.scheme == "http" || url.scheme == "https", url.host != server?.host {
+        // Clicked links to anywhere else belong in the normal browser. Only clicks:
+        // the server's own page must never be sent there.
+        if action.navigationType == .linkActivated, action.targetFrame?.isMainFrame == true, let url = action.request.url,
+           url.scheme == "http" || url.scheme == "https", !ServerAddress.sameHost(url, server) {
             NSWorkspace.shared.open(url)
             decisionHandler(.cancel)
             return
