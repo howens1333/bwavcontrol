@@ -225,3 +225,17 @@ final class GuidesFolderTests: XCTestCase {
         XCTAssertNil(defaults.string(forKey: SettingsKey.guidesMoreFolders))
     }
 }
+
+final class MicTests: XCTestCase {
+    func testListRoundTrip() throws {
+        let name = "MicTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertEqual(Mic.load(defaults).map(\.name), Mic.standard)
+        Mic.save([Mic(name: "HH1"), Mic(name: "Guest", pack: "OTE 1"), Mic(name: " ")], defaults)
+        XCTAssertEqual(Mic.load(defaults).map(\.name), ["HH1", "Guest"])
+        XCTAssertEqual(Mic.load(defaults).map(\.pack), ["", "OTE 1"])
+        Mic.save([], defaults)
+        XCTAssertEqual(Mic.load(defaults).map(\.name), Mic.standard)
+    }
+}

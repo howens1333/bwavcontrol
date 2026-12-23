@@ -121,6 +121,7 @@ for the protocol and `DeviceHost.swift` for the Mac side.
 |---|---|
 | Planning Center Client ID + token | `~/Library/Application Support/AVControl/credentials.json`, readable only by your Mac user, excluded from backups (set in *Configuration…*). Never in the repo, the app, or the logs. |
 | Touchscreen PIN | Optional, set in *Configuration…*. Needed on each device, once every 12 hours, before it can control equipment; asked every time for whole-system power. Never write it in the repo. |
+| Mics on Today's Plan | *Configuration… › Edit Mics…*: names, packs and their order. Kept on that Mac, never in the repo. |
 | Welcome screen | Off, or after 15 minutes to 2 hours without a touch, with your own message. Tapping the logo shows it any time. |
 | Reaper Mac address | Usually blank: a Mac that shares its devices is found by itself. Only for a Mac that runs its own Control Server, with the same PIN. |
 | Companion address/port | *Configuration…*; blank = server default (`192.168.0.100:8000`). |

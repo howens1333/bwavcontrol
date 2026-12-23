@@ -83,6 +83,10 @@ public enum ServerConfigurationBuilder {
         env["AVCONTROL_WELCOME_MINUTES"] = String(defaults.integer(forKey: SettingsKey.welcomeMinutes))
         env["AVCONTROL_WELCOME_TITLE"] = defaults.string(forKey: SettingsKey.welcomeTitle) ?? ""
 
+        // The mic buttons on Today's Plan. Unset = the server's own list.
+        let mics = defaults.string(forKey: SettingsKey.mics) ?? ""
+        if !mics.isEmpty { env["AVCONTROL_MICS"] = mics }
+
         // Optional Companion overrides. Blank = keep server.py's own default.
         if let host = try address(SettingsKey.companionHost, name: "Companion", defaults) { env["COMPANION_HOST"] = host }
         // Set only when REAPER is on another Mac that also runs AVControl.

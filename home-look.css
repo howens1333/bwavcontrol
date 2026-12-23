@@ -104,6 +104,7 @@ body.hl.plan-page .grid { margin:0 -10px 0 0 !important; gap:0 !important; }
 body.hl.plan-page .grid.mics .chip { width:-webkit-calc(16.66% - 10px); width:calc(16.66% - 10px); margin:0 10px 10px 0; }
 body.hl.plan-page .grid.pads .chip { width:-webkit-calc(16.66% - 10px); width:calc(16.66% - 10px); margin:0 10px 10px 0; }
 body.hl.plan-page .chip { border:1px solid rgba(255,255,255,.075) !important; background:#2d323a !important; color:#f0f2f5 !important; font-size:14px !important; min-height:46px !important; }
+body.hl.plan-page .chip small { display:block; margin-top:2px; color:#a5acb7; font-size:12px; font-weight:500; }
 body.hl.plan-page .chip.on { border-color:#9bbfff !important; background:#31405a !important; color:#fff !important; }
 body.hl.plan-page .board { box-sizing:border-box; height:100%; padding:0 24px 12px !important; }
 body.hl.plan-page .col { box-sizing:border-box; padding-right:24px; border:0 !important; border-radius:0 !important; background:transparent !important; overflow-y:auto; }

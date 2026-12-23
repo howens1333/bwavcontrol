@@ -1,5 +1,5 @@
 (function () {
-  var OPTIONS = ['HH1','HH2','HH3','HH4','WL','Mac','LAV 1','LAV 2','LAV 3','Meredith','Billy'];
+  var MICS = [];   // [{name, pack}], set in Control Server's Configuration; comes with the assignments
   var PAD_OPTIONS = ['Pad C','Pad C#/Db','Pad D','Pad D#/Eb','Pad E','Pad F','Pad F#/Gb','Pad G','Pad G#/Ab','Pad A','Pad A#/Bb','Pad B'];
   var STATUS = { c:['Confirmed','st-c'], d:['Declined','st-d'] };
   var items = [], teams = [], planId = 'no-plan', lastRaw = '', sharedTags = {}, openItems = {};
@@ -53,10 +53,13 @@
   }
   function chipsFor(id) {
     var tags = sharedTags[id] || [], html = '<div class="opts"><div class="group">Mics / People</div><div class="grid mics">';
-    var i, x, on;
-    for (i = 0; i < OPTIONS.length; i++) {
-      x = OPTIONS[i]; on = tags.indexOf(x) >= 0;
-      html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-opt="' + esc(x) + '">' + esc(x) + '</button>';
+    var i, x, on, mics = MICS.slice(0), known = {};
+    for (i = 0; i < mics.length; i++) known['$' + mics[i].name] = true;
+    // One that has left the list still shows here, so it can be taken off.
+    for (i = 0; i < tags.length; i++) if (tags[i].indexOf('Pad ') !== 0 && !known['$' + tags[i]]) mics.push({name:tags[i],pack:''});
+    for (i = 0; i < mics.length; i++) {
+      x = mics[i].name; on = tags.indexOf(x) >= 0;
+      html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-opt="' + esc(x) + '">' + esc(x) + (mics[i].pack ? '<small>' + esc(mics[i].pack) + '</small>' : '') + '</button>';
     }
     html += '</div><div class="group">Pads</div><div class="grid pads">';
     for (i = 0; i < PAD_OPTIONS.length; i++) {
@@ -139,6 +142,7 @@
       if (err) { if (!window._annotationReadWarned) { window._annotationReadWarned = true; toast('Could not load shared assignments from the Mac server.','err'); } return; }
       window._annotationReadWarned = false;
       var next = data.annotations || {}, changed = false, i, id, old, k;
+      if (data.mics && JSON.stringify(data.mics) !== JSON.stringify(MICS)) { MICS = data.mics; changed = true; }
       for (i = 0; i < items.length; i++) {
         id = itemId(items[i],i);
         if (!Object.prototype.hasOwnProperty.call(next,id)) {

@@ -223,6 +223,10 @@ def main():
             with open(os.path.join(shelf, name), "wb") as f:
                 f.write(body)
         os.symlink("/etc/hosts", os.path.join(shelf, "secret.pdf"))
+        env["AVCONTROL_MICS"] = json.dumps([{"name": "HH1", "pack": ""}, {"name": " Guest  1 ", "pack": "OTE 1"},
+                                            {"name": "HH1"}, {"name": ""}, {"name": "Pad C"}, "x"])
+        with open(os.path.join(data_dir, "plan_annotations.json"), "w") as f:
+            json.dump({"p1": {"i2": ["Old Mic"]}}, f)
         env["AVCONTROL_GUIDES_DIR"] = shelf
         # More folders: one elsewhere, one inside the main folder, one that isn't there.
         training, inside = os.path.join(data_dir, "Volunteer Training"), os.path.join(shelf, "Projects")
@@ -344,6 +348,14 @@ def main():
               os.path.exists(os.path.join(data_dir, "plan_annotations.json")))
         st, _, b = http("/api/plan-annotations?planId=p1")
         check("annotation round-trips", st == 200 and json.loads(b)["annotations"].get("i1") == ["HH1", "Pad C"])
+
+        check("the mic list comes from Configuration, tidied", json.loads(b)["mics"]
+              == [{"name": "HH1", "pack": ""}, {"name": "Guest 1", "pack": "OTE 1"}], b[:200])
+        assign = lambda item, tags: http("/api/plan-annotations", "PUT", json.dumps({"planId": "p1", "itemId": item, "tags": tags}).encode(),
+                                         {"Content-Type": "application/json"})[0]
+        check("a listed mic can be assigned, an unknown one can't", assign("i1", ["Guest 1"]) == 200 and assign("i1", ["Nobody"]) == 400)
+        check("a mic no longer listed stays where it was, and only there",
+              assign("i2", ["Old Mic", "HH1"]) == 200 and assign("i1", ["Old Mic"]) == 400)
 
         # 5. Planning Center route fails cleanly (fake credentials / no network), never leaks them.
         st, _, b = http("/api/pco/plan")

@@ -62,6 +62,7 @@ public enum SettingsKey {
     public static let guidesFolder = "guidesFolder"
     public static let guidesMoreFolders = "guidesMoreFolders"
     public static let keepAwake = "keepAwake"
+    public static let mics = "mics"
     public static let welcomeMinutes = "welcomeMinutes"
     public static let welcomeTitle = "welcomeTitle"
 }

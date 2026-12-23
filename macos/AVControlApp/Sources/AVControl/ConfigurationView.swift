@@ -12,6 +12,8 @@ struct ConfigurationView: View {
     @AppStorage(SettingsKey.reaperHost) private var reaperHost = ""
     @AppStorage(SettingsKey.guidesFolder) private var guidesFolder = ""
     @State private var moreFolders = GuidesFolder.load()
+    @State private var mics = Mic.load()
+    @State private var editingMics = false
     @AppStorage(SettingsKey.welcomeMinutes) private var welcomeMinutes = 0
     @AppStorage(SettingsKey.welcomeTitle) private var welcomeTitle = ""
 
@@ -61,6 +63,15 @@ struct ConfigurationView: View {
                 TextField("Message", text: $welcomeTitle, prompt: Text("Welcome to Crosspoint"))
                 Text("Tapping the logo on any page shows it right away. It never appears by itself on Cameras.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section("Mics") {
+                Text(mics.map(\.name).filter { !$0.isEmpty }.joined(separator: ", "))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Edit Mics…") { editingMics = true }
+                Text("These are the buttons on Today's Plan. Removing one here keeps it on services where it's already assigned.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Section("Companion") {
@@ -119,6 +130,8 @@ struct ConfigurationView: View {
         }
         .formStyle(.grouped)
         .onChange(of: moreFolders) { GuidesFolder.save($0) }
+        .onChange(of: mics) { Mic.save($0) }
+        .sheet(isPresented: $editingMics) { MicsEditor(mics: $mics) }
         .frame(width: 480)
         .padding(.bottom, 8)
     }
