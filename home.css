@@ -39,6 +39,7 @@
 .h-top .live-message strong { font-size:19px; } .h-top .live-message { font-size:15px; }
 html.desk .h-count { font-size:clamp(52px,6.3vw,120px); }
 
+@media (min-width:800px) and (max-width:999px) { .h-count { font-size:68px; } }
 @media (max-width:799px) {
   .h-row { display:block; } .h-left { min-height:0; } .h-next { min-height:190px; } .h-right { margin:14px 0 0; }
   .h-top .live-screen { padding-top:56.25%; } .h-count { font-size:15vw; } .h-bottom .h-left { min-height:380px; } html body.hl .app { padding-bottom:88px !important; }

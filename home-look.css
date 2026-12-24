@@ -163,6 +163,20 @@ body.hl .dlg-btn.go { border:1px solid #2f7a5c; background:#1d5941; color:#fff; 
 body.hl .dlg-btn.danger { border:1px solid #85424a; background:#7a3239; color:#fff; }
 body.hl .dialog, body.hl .pin-box { border:1px solid rgba(255,255,255,.075); border-radius:20px; background:#22252b; }
 
+/* Plan header: the tabs drop below the title when there isn't room beside it. */
+body.hl.plan-page .plan-head { -webkit-flex-wrap:wrap; flex-wrap:wrap; padding-top:14px; }
+body.hl.plan-page .plan-head .plan { -webkit-flex:1 1 200px; flex:1 1 200px; margin:4px 12px 4px 0; }
+body.hl.plan-page .plan-head .tabbar { -webkit-flex:0 1 380px; flex:0 1 380px; width:auto; margin:4px 0 !important; }
+body.hl.plan-page .plist .meta .sub { min-width:0; white-space:normal; }
+
+/* A tablet held upright. */
+@media (min-width:800px) and (max-width:999px) {
+  .hl-row-actions { width:190px; } .hl-row > .ico { margin-right:12px; font-size:24px; } .hl-row-name { font-size:18px; }
+  .hl-row-actions .hl-btn { height:62px; } .control-left .hl-title { font-size:30px; }
+  body.hl.plan-page .plist .title, body.hl.plan-page .plist .song .title { white-space:normal; font-size:17px !important; }
+  body.hl.plan-page .plist .art { display:none; } body.hl.plan-page .plist .ms b { font-size:36px !important; }
+  body.hl .bottom-nav a { font-size:15px !important; }
+}
 @media (max-width:799px) {
   body.hl { overflow:auto; }
   body.hl .app { height:auto !important; min-height:100vh !important; padding-left:16px !important; padding-right:16px !important; overflow:visible !important; }

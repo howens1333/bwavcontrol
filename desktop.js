@@ -32,6 +32,8 @@
     if (choice === "pc") return true;
     if (choice === "touch" || !window.matchMedia) return false;
     if (/Android|Crestron|TSW|iPhone|iPad/i.test(navigator.userAgent)) return false;
+    // An iPad says it is a Mac, and with a trackpad it has a fine pointer too. No Mac has a touchscreen.
+    if (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) return false;
     return window.matchMedia("(min-width:1000px) and (hover:hover) and (pointer:fine)").matches;
   }
   function apply() {
