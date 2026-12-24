@@ -26,6 +26,7 @@ import live_feed
 import pin
 import plan_annotations
 import reaper
+import room
 import spl
 
 
@@ -631,7 +632,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         # Pages ask for these many times a second; don't fill the log with them.
-        if getattr(self, "path", "").startswith(("/api/live/", "/api/spl?", "/api/devices?")):
+        if getattr(self, "path", "").startswith(("/api/live/", "/api/spl?", "/api/devices?", "/api/room")):
             return
         super().log_message(fmt, *args)
 
@@ -896,7 +897,23 @@ class Handler(SimpleHTTPRequestHandler):
         if not self._proxy_companion_if_needed():
             self.send_error(405)
 
+
+class KidsHandler(Handler):
+    """The Kids Room's server: only room.py's pages and controls."""
+
+    def _room(self):
+        room.handle(self, self.command, urlparse(self.path).path, super(Handler, self).do_GET)
+
+    do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_HEAD = _room
+
+
 if __name__ == "__main__":
+    if room.KIDS:
+        httpd = ThreadingHTTPServer((HOST, PORT), KidsHandler)
+        room.start()
+        print(f"AVControl {APP_VERSION}, {room.TITLE}, running at http://{HOST}:{PORT}")
+        httpd.serve_forever()
+
     if not (PCO_CLIENT_ID and PCO_PAT):
         sys.exit(
             "Set the PCO_CLIENT_ID and PCO_PAT environment variables "

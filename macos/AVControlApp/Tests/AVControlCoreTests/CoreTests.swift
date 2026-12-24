@@ -239,3 +239,20 @@ final class MicTests: XCTestCase {
         XCTAssertEqual(Mic.load(defaults).map(\.name), Mic.standard)
     }
 }
+
+final class RoomTests: XCTestCase {
+    func testMacsWithoutTheSettingStayTheAuditorium() {
+        let defaults = UserDefaults(suiteName: "RoomTests")!
+        defaults.removePersistentDomain(forName: "RoomTests")
+        XCTAssertEqual(Room.current(defaults), .auditorium)
+        defaults.set("something else", forKey: SettingsKey.room)
+        XCTAssertEqual(Room.current(defaults), .auditorium)
+        defaults.set("kids", forKey: SettingsKey.room)
+        XCTAssertEqual(Room.current(defaults), .kids)
+    }
+
+    func testKidsRoomNeverPointsAtTheAuditoriumsCompanion() {
+        XCTAssertEqual(Room.kids.companionHost, "127.0.0.1")
+        XCTAssertEqual(Room.auditorium.companionHost, ServerDefaults.companionHost)
+    }
+}

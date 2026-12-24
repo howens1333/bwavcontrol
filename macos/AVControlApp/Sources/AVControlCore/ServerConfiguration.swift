@@ -51,8 +51,11 @@ public enum ServerConfigurationBuilder {
     public static func build(defaults: UserDefaults = .standard) throws -> ServerLaunchConfiguration {
         let runtime = try ServerLocator.locate()
 
-        guard let clientID = CredentialStore.read(.clientID), !clientID.isEmpty,
-              let token = CredentialStore.read(.personalAccessToken), !token.isEmpty else {
+        let room = Room.current(defaults)
+        // The Kids Room doesn't use Planning Center.
+        let clientID = room == .kids ? "" : CredentialStore.read(.clientID) ?? ""
+        let token = room == .kids ? "" : CredentialStore.read(.personalAccessToken) ?? ""
+        guard room == .kids || (!clientID.isEmpty && !token.isEmpty) else {
             throw ServerError.missingCredentials
         }
 
@@ -68,6 +71,7 @@ public enum ServerConfigurationBuilder {
             "PYTHONIOENCODING": "utf-8",
             "AVCONTROL_DATA_DIR": dataDirectory.path,
             "AVCONTROL_VERSION": AppInfo.version,
+            "AVCONTROL_ROOM": room.rawValue,
             "PCO_CLIENT_ID": clientID,
             "PCO_PAT": token,
             "AVCONTROL_LIVE_TOKEN": LiveFeed.token,
@@ -88,6 +92,7 @@ public enum ServerConfigurationBuilder {
         if !mics.isEmpty { env["AVCONTROL_MICS"] = mics }
 
         // Optional Companion overrides. Blank = keep server.py's own default.
+        if room == .kids { env["COMPANION_HOST"] = room.companionHost }
         if let host = try address(SettingsKey.companionHost, name: "Companion", defaults) { env["COMPANION_HOST"] = host }
         // Set only when REAPER is on another Mac that also runs AVControl.
         if let host = try address(SettingsKey.reaperHost, name: "Reaper Mac", defaults) { env["REAPER_HOST"] = host }
@@ -109,7 +114,7 @@ public enum ServerConfigurationBuilder {
                                          dataDirectory: dataDirectory,
                                          port: AppPaths.serverPort,
                                          environment: env,
-                                         secrets: [clientID, token, LiveFeed.token])
+                                         secrets: [clientID, token, LiveFeed.token].filter { !$0.isEmpty })
     }
 
     /// A host name or IP address from settings; nil when left blank.

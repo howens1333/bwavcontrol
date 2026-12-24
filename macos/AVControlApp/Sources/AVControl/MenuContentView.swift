@@ -7,6 +7,7 @@ struct MenuContentView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openWindow) private var openWindow
     @AppStorage(SettingsKey.autoStartServer) private var autoStart = true
+    @AppStorage(SettingsKey.room) private var room = Room.auditorium
     @AppStorage(SettingsKey.keepAwake) private var keepAwake = true
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var loginMessage: String?
@@ -39,6 +40,12 @@ struct MenuContentView: View {
             Group {
                 menuButton("View Logs…", "text.alignleft") { show("logs") }
                 menuButton("Configuration…", "gearshape") { show("configuration") }
+                if room == .kids {
+                    menuButton("Room Settings…", "slider.horizontal.3") {
+                        if let url = URL(string: "http://localhost:\(AppPaths.serverPort)/setup") { NSWorkspace.shared.open(url) }
+                    }
+                    .disabled(server.state != .running)
+                }
                 menuButton("Check for Updates…", "arrow.triangle.2.circlepath") { model.updates.checkNow() }
                     .disabled(!model.updates.canCheck)
             }
@@ -104,11 +111,14 @@ struct MenuContentView: View {
                     Text("—").foregroundStyle(.secondary)
                 }
             }
-            row("Program") {
-                Text(model.devices.program.title)
-                    .foregroundStyle(model.devices.program == .live ? .primary : .secondary)
+            row("Room") { Text(room.title) }
+            if room == .auditorium {
+                row("Program") {
+                    Text(model.devices.program.title)
+                        .foregroundStyle(model.devices.program == .live ? .primary : .secondary)
+                }
             }
-            if model.devices.meter != .disconnected {
+            if room == .auditorium, model.devices.meter != .disconnected {
                 row("Meter") {
                     Text(model.devices.level ?? model.devices.meter.title).monospacedDigit()
                         .foregroundStyle(model.devices.meter == .live ? .primary : .secondary)

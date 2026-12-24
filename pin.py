@@ -68,13 +68,18 @@ def allow_companion(handler, path):
         return False
     if not PIN or not EVERY_TIME.match(unquote(path)):
         return True
-    with _lock:
-        expires = _passes.pop(handler.headers.get("X-AVControl-Pass", ""), 0)
-    if expires > time.monotonic():
+    if take_pass(handler):
         return True
     handler.close_connection = True
     handler.send_json(401, {"pinRequired": True, "message": "Enter the PIN."})
     return False
+
+
+def take_pass(handler):
+    """Uses up the single-use pass a correct PIN gave; False if there wasn't one."""
+    with _lock:
+        expires = _passes.pop(handler.headers.get("X-AVControl-Pass", ""), 0)
+    return expires > time.monotonic()
 
 
 def status(handler):

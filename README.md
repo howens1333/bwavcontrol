@@ -46,6 +46,26 @@ The menu shows status, version, uptime and the address to use from other
 devices (for example `http://192.168.0.100:8080`, with a copy button), plus
 Start / Stop / Restart, **Open Control**, and **View Logs…**.
 
+## Rooms: Auditorium and Kids Room
+
+One app runs both. Each room has its own Mac, and **Configuration › This server** says
+which room that Mac runs. Both get the same updates from `main`; branches are only for
+work that isn't finished. A Mac that was never asked is the Auditorium.
+
+The Kids Room (`room.py`, `kids*`) is one touchscreen with volume and mute for a few
+XR12 inputs, an Apple TV remote and the TV. Its server serves nothing from the Auditorium.
+
+1. Install Control Server on that Mac. In **Configuration…** choose **Kids Room**, set a **PIN**, then **Save & Restart Server**.
+2. Menu › **Room Settings…**: find the mixer, and name the inputs volunteers should see. **Try it without equipment** runs the whole thing on a pretend mixer.
+3. On the touchscreen open **Admin**, set the faders and EQ, and press **Save as normal**. **Back to normal**, and every night, returns to that.
+4. When Companion is set up on that Mac, enter where each button is (page/row/column) and press **Test**. Until then the TV side says it isn't set up.
+
+Volunteers need no PIN, and the server won't let them past each input's limits. The mixer
+is spoken to directly (`xair.py`, UDP 10024), because the sliders need its real levels; the TV
+and Apple TV go through Companion. Nothing is sent to the mixer on connecting or
+restarting. If this server stops by itself, the app starts it again. Settings are in
+`kids_room.json` in the data folder. Test it with `python3 macos/tests/test_kids_room.py`.
+
 ## Cameras (program picture and camera buttons)
 
 Shows the ATEM's USB video on every touchscreen at `/live.html`, about 15

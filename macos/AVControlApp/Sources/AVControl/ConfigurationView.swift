@@ -7,6 +7,7 @@ import AVControlCore
 @MainActor
 struct ConfigurationView: View {
     @EnvironmentObject private var model: AppModel
+    @AppStorage(SettingsKey.room) private var room = Room.auditorium
     @AppStorage(SettingsKey.companionHost) private var companionHost = ""
     @AppStorage(SettingsKey.companionPort) private var companionPort = ""
     @AppStorage(SettingsKey.reaperHost) private var reaperHost = ""
@@ -28,19 +29,34 @@ struct ConfigurationView: View {
 
     var body: some View {
         Form {
-            Section("Planning Center") {
-                TextField("Client ID (Application ID)", text: $clientID,
-                          prompt: Text(hasClientID ? "Saved — leave blank to keep" : "Required"))
-                SecureField("Personal Access Token (Secret)", text: $token,
-                            prompt: Text(hasToken ? "Saved — leave blank to keep" : "Required"))
-                Text("Saved in a private file only your Mac user account can read (not in the app or the repository). Never shown here or logged.")
+            Section("This server") {
+                Picker("Runs", selection: $room) {
+                    ForEach(Room.allCases) { Text($0.title).tag($0) }
+                }
+                Text(room == .kids
+                     ? "One touchscreen, the XR12, the TV and the Apple TV. Set those up in Room Settings, in the menu. Needs a PIN."
+                     : "The booth, the services and everything downstairs.")
                     .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if room == .auditorium {
+                Section("Planning Center") {
+                    TextField("Client ID (Application ID)", text: $clientID,
+                              prompt: Text(hasClientID ? "Saved — leave blank to keep" : "Required"))
+                    SecureField("Personal Access Token (Secret)", text: $token,
+                                prompt: Text(hasToken ? "Saved — leave blank to keep" : "Required"))
+                    Text("Saved in a private file only your Mac user account can read (not in the app or the repository). Never shown here or logged.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
 
             Section("Touchscreen PIN") {
                 SecureField("PIN (4 to 8 digits)", text: $pin,
                             prompt: Text(hasPIN ? "Saved — leave blank to keep" : "Off"))
-                Text("Asked once every 12 hours on each device before it can control equipment, and every time for whole-system power. Viewing pages never needs it.")
+                Text(room == .kids
+                     ? "Needed for Admin and Room Settings, which lock again after 5 minutes. Volunteers never need it."
+                     : "Asked once every 12 hours on each device before it can control equipment, and every time for whole-system power. Viewing pages never needs it.")
                     .font(.caption).foregroundStyle(.secondary)
                 if hasPIN {
                     Button("Remove PIN") {
@@ -52,59 +68,63 @@ struct ConfigurationView: View {
                 }
             }
 
-            Section("Welcome screen") {
-                Picker("Show after no touches for", selection: $welcomeMinutes) {
-                    Text("Off").tag(0)
-                    Text("15 minutes").tag(15)
-                    Text("30 minutes").tag(30)
-                    Text("1 hour").tag(60)
-                    Text("2 hours").tag(120)
+            if room == .auditorium {
+                Section("Welcome screen") {
+                    Picker("Show after no touches for", selection: $welcomeMinutes) {
+                        Text("Off").tag(0)
+                        Text("15 minutes").tag(15)
+                        Text("30 minutes").tag(30)
+                        Text("1 hour").tag(60)
+                        Text("2 hours").tag(120)
+                    }
+                    TextField("Message", text: $welcomeTitle, prompt: Text("Welcome to Crosspoint"))
+                    Text("Tapping the logo on any page shows it right away. It never appears by itself on Cameras.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                TextField("Message", text: $welcomeTitle, prompt: Text("Welcome to Crosspoint"))
-                Text("Tapping the logo on any page shows it right away. It never appears by itself on Cameras.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
 
-            Section("Mics") {
-                Text(mics.map(\.name).filter { !$0.isEmpty }.joined(separator: ", "))
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Edit Mics…") { editingMics = true }
-                Text("These are the buttons on Today's Plan. Removing one here keeps it on services where it's already assigned.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Section("Mics") {
+                    Text(mics.map(\.name).filter { !$0.isEmpty }.joined(separator: ", "))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Edit Mics…") { editingMics = true }
+                    Text("These are the buttons on Today's Plan. Removing one here keeps it on services where it's already assigned.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             Section("Companion") {
-                TextField("Address", text: $companionHost, prompt: Text(ServerDefaults.companionHost))
+                TextField("Address", text: $companionHost, prompt: Text(room.companionHost))
                 TextField("Port", text: $companionPort, prompt: Text(String(ServerDefaults.companionPort)))
                 Text("Leave blank to use the defaults shown in grey.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Reaper") {
-                TextField("Reaper Mac address", text: $reaperHost, prompt: Text("This Mac"))
-                Text("Usually blank: any Mac that shares its devices with Control is found by itself. Only for a Mac running its own Control Server, with the same PIN.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-
-            Section("Guides") {
-                LabeledContent("Folder", value: guidesFolder.isEmpty ? "None" : (guidesFolder as NSString).abbreviatingWithTildeInPath)
-                HStack {
-                    Button("Choose Folder…", action: chooseGuidesFolder)
-                    if !guidesFolder.isEmpty { Button("Stop Using It") { guidesFolder = "" } }
-                }
-                ForEach($moreFolders) { $folder in
-                    HStack {
-                        TextField("Tab name", text: $folder.name, prompt: Text((folder.path as NSString).lastPathComponent))
-                        Button("Remove") { moreFolders.removeAll { $0.path == folder.path } }
-                    }
-                    Text((folder.path as NSString).abbreviatingWithTildeInPath)
+            if room == .auditorium {
+                Section("Reaper") {
+                    TextField("Reaper Mac address", text: $reaperHost, prompt: Text("This Mac"))
+                    Text("Usually blank: any Mac that shares its devices with Control is found by itself. Only for a Mac running its own Control Server, with the same PIN.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Button("Add Another Folder…", action: addGuidesFolder)
-                Text("PDFs in these folders appear on the Guides page, with each subfolder as a section. Folders you add, such as Training, get their own tab. They can be OneDrive folders: in Finder, set them to Always Keep on This Device. Everyone on the network can read what's in them. Nothing in them is ever changed.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+
+                Section("Guides") {
+                    LabeledContent("Folder", value: guidesFolder.isEmpty ? "None" : (guidesFolder as NSString).abbreviatingWithTildeInPath)
+                    HStack {
+                        Button("Choose Folder…", action: chooseGuidesFolder)
+                        if !guidesFolder.isEmpty { Button("Stop Using It") { guidesFolder = "" } }
+                    }
+                    ForEach($moreFolders) { $folder in
+                        HStack {
+                            TextField("Tab name", text: $folder.name, prompt: Text((folder.path as NSString).lastPathComponent))
+                            Button("Remove") { moreFolders.removeAll { $0.path == folder.path } }
+                        }
+                        Text((folder.path as NSString).abbreviatingWithTildeInPath)
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button("Add Another Folder…", action: addGuidesFolder)
+                    Text("PDFs in these folders appear on the Guides page, with each subfolder as a section. Folders you add, such as Training, get their own tab. They can be OneDrive folders: in Finder, set them to Always Keep on This Device. Everyone on the network can read what's in them. Nothing in them is ever changed.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             Section("Data") {
@@ -129,6 +149,11 @@ struct ConfigurationView: View {
             }
         }
         .formStyle(.grouped)
+        .onChange(of: room) { _ in
+            model.roomChanged()
+            messageIsError = false
+            message = "Click Save & Restart Server to switch rooms."
+        }
         .onChange(of: moreFolders) { GuidesFolder.save($0) }
         .onChange(of: mics) { Mic.save($0) }
         .sheet(isPresented: $editingMics) { MicsEditor(mics: $mics) }

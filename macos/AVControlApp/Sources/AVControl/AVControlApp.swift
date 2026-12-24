@@ -51,8 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             signalSources.append(source)
         }
 
-        AppModel.shared.startDevices()
-        AppModel.shared.advertiser.start()
+        AppModel.shared.roomChanged()
 
         if UserDefaults.standard.bool(forKey: SettingsKey.autoStartServer) {
             Task { await AppModel.shared.server.start() }

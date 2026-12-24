@@ -32,6 +32,7 @@ public enum ServerState: Equatable {
 ///  * `.running` only after the port accepts connections *and* the listener is
 ///    our child process
 ///  * unexpected exits and unresponsive servers become `.failed`, never `.running`
+///  * in the Kids Room, a server that ran and then died is started again
 ///  * stop = SIGTERM, then SIGKILL after 5 s
 @MainActor
 public final class ServerProcessManager: ObservableObject {
@@ -249,6 +250,7 @@ public final class ServerProcessManager: ObservableObject {
 
     private func handleExit(pid: Int32, status: Int32, reason: Process.TerminationReason) {
         guard process?.processIdentifier == pid else { return }
+        let ranFine = startedAt.map { Date().timeIntervalSince($0) > 10 } ?? false
         healthTask?.cancel()
         healthTask = nil
         process = nil
@@ -267,6 +269,17 @@ public final class ServerProcessManager: ObservableObject {
         let base = pendingFailure ?? "The server \(how) unexpectedly."
         pendingFailure = nil
         state = .failed(base)
+
+        // Nobody is upstairs to press Start, so the Kids Room's server comes back
+        // by itself. One that dies right after starting stays stopped, to be seen.
+        if ranFine, Room.current() == .kids {
+            logStore.appendApp("Starting the server again in 3 seconds…")
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                guard let self = self, case .failed = self.state else { return }
+                await self.start()
+            }
+        }
 
         // Pipe output arrives slightly after the exit callback; add the
         // server's own last error line to the message once it has.

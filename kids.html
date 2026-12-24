@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kids Room</title>
+<link rel="icon" href="/assets/app-icon-192.png">
+<link rel="apple-touch-icon" href="/assets/app-icon-180.png">
+<link rel="stylesheet" href="/kids.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <img src="/assets/crosspoint-white-mark-only.png" alt="Crosspoint">
+    <h1 id="title">Kids Room</h1>
+    <div class="status" role="status"><i id="dot"></i><span id="status">Connecting</span></div>
+    <div class="clock"><span id="clockDate"></span><b id="clockTime"></b></div>
+    <button type="button" class="b done" id="done" hidden>Done</button>
+  </header>
+
+  <main id="room">
+    <div class="left">
+      <section class="card sound" id="sound">
+        <div class="head"><h2>Sound</h2><button type="button" class="b small" id="normal" hidden>Back to normal</button></div>
+        <div class="rows" id="rows"></div>
+      </section>
+      <section class="card problem" id="mixerDown" hidden><h2 id="mixerTitle"></h2><p id="mixerText"></p></section>
+    </div>
+    <section class="card tv">
+      <div id="remote" hidden>
+        <div class="head"><h2>Playlister</h2></div>
+        <div class="pad" role="group" aria-label="Apple TV remote">
+          <div><button type="button" class="b" data-key="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button></div>
+          <div><button type="button" class="b" data-key="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="b ok" data-key="ok">OK</button><button type="button" class="b" data-key="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+          <div><button type="button" class="b" data-key="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>
+        </div>
+        <div class="pair"><button type="button" class="b" data-key="back">Go back</button><button type="button" class="b" data-key="play">Play or pause</button></div>
+        <div class="pair low"><button type="button" class="b" id="reopen">Reopen Playlister</button><button type="button" class="b" id="tvPower"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.300 6.800a8 8 0 1 0 11.400 0"/></svg>TV on or off</button></div>
+      </div>
+      <div class="problem" id="tvDown" hidden><h2 id="tvTitle"></h2><p id="tvText"></p><button type="button" class="b go" id="retry">Try again</button><p class="stuck" id="tvStuck">Still stuck? Use the Apple TV's own remote to open Playlister.</p></div>
+    </section>
+  </main>
+
+  <main id="help" hidden>
+    <section class="card topics"><h2>What's wrong?</h2><div id="topics"></div></section>
+    <section class="card answer"><h2 id="topic"></h2><ol id="steps"></ol><p id="contact" hidden></p></section>
+  </main>
+
+  <main id="admin" hidden>
+    <section class="card strips" id="strips" aria-label="Channels"></section>
+    <section class="card detail">
+      <div class="tone"><h2 id="toneTitle"></h2><div id="bands"></div></div>
+      <div class="limits" id="limits"><h2>Volunteer limits</h2><div id="limitRows"></div><p id="limitsNone">Volunteers don't see this one. Turn it on in Room Settings.</p></div>
+      <div class="save"><p>Back to normal, and every night, returns to the sound you save here.</p><button type="button" class="b go" id="save">Save as normal</button><button type="button" class="b small" id="restart">Restart server</button></div>
+    </section>
+  </main>
+
+  <nav class="card" id="nav" aria-label="Pages">
+    <button type="button" class="b" data-go="room"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 9.500V20h12V9.500"/></svg>Room</button>
+    <button type="button" class="b" data-go="help"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .8-1 1.700M12 17v.1"/></svg>Help</button>
+    <button type="button" class="b" data-go="admin"><svg viewBox="0 0 24 24"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Admin</button>
+  </nav>
+</div>
+
+<div class="back" id="dialog" hidden><div class="card box" role="dialog" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><p id="dlgText"></p><div class="pair"><button type="button" class="b" id="dlgOne"></button><button type="button" class="b" id="dlgTwo"></button></div><button type="button" class="b small" id="dlgCancel">Cancel</button></div></div>
+
+<script src="/ui.js"></script>
+<script src="/pin.js"></script>
+<script src="/kids.js"></script>
+</body>
+</html>

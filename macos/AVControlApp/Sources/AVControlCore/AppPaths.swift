@@ -54,7 +54,24 @@ public enum ServerDefaults {
     public static let companionPort = 8000
 }
 
+/// Which room this Mac's server runs. One app, two rooms: everything the Kids
+/// Room does is in room.py, and the Auditorium never loads it.
+public enum Room: String, CaseIterable, Identifiable {
+    case auditorium, kids
+
+    public var id: String { rawValue }
+    public var title: String { self == .kids ? "Kids Room" : "Auditorium" }
+    /// The Kids Room's Companion is on its own Mac, never the Auditorium's.
+    public var companionHost: String { self == .kids ? "127.0.0.1" : ServerDefaults.companionHost }
+
+    /// Anything not set yet is the Auditorium, which is what every Mac ran before this.
+    public static func current(_ defaults: UserDefaults = .standard) -> Room {
+        Room(rawValue: defaults.string(forKey: SettingsKey.room) ?? "") ?? .auditorium
+    }
+}
+
 public enum SettingsKey {
+    public static let room = "room"
     public static let autoStartServer = "autoStartServer"
     public static let companionHost = "companionHost"
     public static let companionPort = "companionPort"

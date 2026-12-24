@@ -16,6 +16,7 @@ final class AppModel: ObservableObject {
     /// Devices plugged into this Mac.
     let devices = DeviceHost()
     let advertiser = ServerAdvertiser(port: AppPaths.serverPort)
+    private var devicesStarted = false
     private var cancellables = Set<AnyCancellable>()
 
     private init() {
@@ -33,8 +34,18 @@ final class AppModel: ObservableObject {
         updates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
     }
 
+    /// At launch, and when Configuration changes which room this Mac runs.
+    func roomChanged() {
+        let room = Room.current()
+        advertiser.start(name: room == .kids ? room.title : "")
+        // The Kids Room has no ATEM or sound meter, so its server has nowhere for them.
+        if room == .auditorium { startDevices() }
+    }
+
     /// The app's own devices reach its server like any other Mac's do.
-    func startDevices() {
+    private func startDevices() {
+        guard !devicesStarted else { return }
+        devicesStarted = true
         let name = Host.current().localizedName ?? "Control Server"
         devices.start(DeviceLink.Target(
             server: URL(string: "http://127.0.0.1:\(AppPaths.serverPort)/")!,

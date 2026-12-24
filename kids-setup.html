@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Room Settings</title>
+<link rel="icon" href="/assets/app-icon-192.png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#28292d;color:#f0f2f5;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,p{margin:0}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:12px 24px;background:#1f2023;border-bottom:1px solid #45474c}
+.bar h1{font-size:16px;margin-right:auto}
+.tabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:#323438}
+.tabs button{padding:7px 22px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.tabs .on{background:#55585e}
+.page{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:24px;align-items:start}
+section{margin-bottom:22px}section h2{margin:0 0 8px 14px;font-size:14px}
+.box{border:1px solid #45474c;border-radius:12px;background:#323438}
+.r{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 14px;border-bottom:1px solid #45474c}.r:last-child{border-bottom:0}
+.r>label,.r>span:first-of-type{flex:1;min-width:0}
+.n,.note{display:block;font-size:13px;color:#b4b7bd}.note{margin:8px 14px 0}
+input[type=text],input[type=time],input[type=number],select{height:34px;padding:0 10px;border:1px solid #6b6e75;border-radius:8px;background:#1b1c1f;color:#f0f2f5;font:inherit;color-scheme:dark}
+input[type=text]{width:190px}input.place{width:92px}input[type=number]{width:76px}
+input[type=checkbox]{width:18px;height:18px;accent-color:#0a64d8;margin:0}
+.b{height:32px;padding:0 13px;border:0;border-radius:8px;background:#55585e;color:#f5f6f8;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.b:hover{background:#62656c}.b:disabled{opacity:.5}.b.main{background:#0a64d8}
+.ok{color:#6fd3a7}.bad{color:#f2b860}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 10px;text-align:left;border-bottom:1px solid #45474c;font-weight:400}
+thead th{font-size:13px;font-weight:600;color:#b4b7bd}tbody tr:last-child>*{border-bottom:0}
+td input[type=text]{width:150px}.scroll{overflow-x:auto}
+.wide{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:12px 22px;border-radius:24px;background:#3a4a66;font-weight:600;opacity:0;visibility:hidden;transition:opacity .2s;z-index:20}
+.toast.show{opacity:1;visibility:visible}.toast.err{background:#85424a}.toast.ok{background:#1d5941}
+.locked{padding:80px 24px;text-align:center}.locked .b{margin-top:16px}
+:focus-visible{outline:3px solid #5aa9ff;outline-offset:1px}
+</style>
+</head>
+<body>
+<div class="bar"><h1>Kids Room Settings</h1>
+<div class="tabs" id="tabs" hidden><button type="button" data-tab="roomTab" class="on">Room</button><button type="button" data-tab="mixerTab">Mixer</button></div>
+<button type="button" class="b main" id="save" hidden>Save</button></div>
+<div class="locked" id="locked"><p id="lockedText">These settings need the PIN.</p><button type="button" class="b main" id="unlock">Enter PIN</button></div>
+
+<div class="page" id="roomTab" hidden>
+  <div>
+    <section><h2>Equipment</h2><div class="box">
+      <div class="r"><label for="mixer">Mixer address<span class="n" id="mixerState"></span></label><input type="text" id="mixer" placeholder="Not set" autocomplete="off" spellcheck="false"><button type="button" class="b" id="find">Find</button></div>
+      <div class="r" id="found" hidden></div>
+      <div class="r"><label for="demo">Try it without equipment<span class="n">Pretend gear. The touchscreen says Demo the whole time.</span></label><input type="checkbox" id="demo"></div>
+      <div class="r"><label for="appleTV">Apple TV address<span class="n" id="appleState"></span></label><input type="text" id="appleTV" placeholder="Optional" autocomplete="off" spellcheck="false"></div>
+      <div class="r"><span>Companion<span class="n" id="companionState"></span></span></div>
+    </div><p class="note">Ask your router to reserve the mixer's and Apple TV's addresses so they never change. Companion's address is in Control Server's Configuration.</p></section>
+    <section><h2>Every night</h2><div class="box">
+      <div class="r"><label for="soundAt">Put the sound back to normal<span class="n">Clear the time to turn it off</span></label><input type="time" id="soundAt"></div>
+      <div class="r"><label for="tvOffAt">Turn the TV off<span class="n">Needs a separate Off button in Companion, not a toggle</span></label><input type="time" id="tvOffAt"></div>
+    </div></section>
+    <section><h2>Help page</h2><div class="box"><div class="r"><label for="contact">Who to call</label><input type="text" id="contact" maxlength="80" placeholder="Name and number"></div></div></section>
+  </div>
+  <div><section><h2>Companion buttons</h2><div class="box" id="buttons"></div><p class="note">Where each button is in Companion, as page/row/column, such as 1/0/3. Leave one blank until you've made it. Save before testing.</p></section></div>
+</div>
+
+<div class="page" id="mixerTab" hidden>
+  <section class="wide"><h2>Inputs</h2><div class="box scroll"><table>
+    <thead><tr><th scope="col">Input</th><th scope="col">Name</th><th scope="col">On touchscreen</th><th scope="col">Quietest (dB)</th><th scope="col">Normal (dB)</th><th scope="col">Loudest (dB)</th><th scope="col">Back to normal sets it</th></tr></thead>
+    <tbody id="inputs"></tbody></table></div>
+    <p class="note">Volunteers only see the inputs you tick, and their slider runs from Quietest to Loudest. Normal is blank until you save one. Set EQ and faders on the touchscreen under Admin, then press Save as normal there or below.</p></section>
+  <section class="wide"><button type="button" class="b" id="capture">Save the mixer as it is now as normal</button></section>
+</div>
+<script src="/ui.js"></script>
+<script src="/pin.js"></script>
+<script src="/kids-setup.js"></script>
+</body>
+</html>

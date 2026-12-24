@@ -8,13 +8,18 @@ public enum ServerService {
 }
 
 public final class ServerAdvertiser {
-    private let service: NetService
+    private let port: Int
+    private var service: NetService?
 
-    public init(port: Int) {
-        service = NetService(domain: "", type: ServerService.type, name: "", port: Int32(port))
+    public init(port: Int) { self.port = port }
+
+    /// Announces the server as `name`; "" uses this Mac's own name.
+    public func start(name: String) {
+        service?.stop()
+        let new = NetService(domain: "", type: ServerService.type, name: name, port: Int32(port))
+        new.publish()
+        service = new
     }
-
-    public func start() { service.publish() }
 }
 
 /// A server address as a person would type it.
