@@ -106,6 +106,12 @@ Never put guides or SharePoint links
 in this repository: it is public. PDF text is read with [PDF.js](https://mozilla.github.io/pdf.js/)
 (Apache-2.0) in `vendor/`.
 
+## Full screen on an iPad
+
+Open the server's address in Safari, tap Share, **Add to Home Screen**, and leave
+**Open as Web App** on. Opened from that icon there is no address bar or tabs. It still
+needs the server's network. It counts as its own browser, so it asks for the PIN once.
+
 ## Devices on any Mac
 
 The sound meter, the ATEM's USB and REAPER don't have to be on the server's Mac.

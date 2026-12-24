@@ -84,6 +84,34 @@
       var row = element("li", "song-item");
       add(row, element("span", "song-number", String(i + 1)));
       add(row, element("span", "song-name", usable[i].name));
+      if (usable[i].bpm) add(row, element("span", "h-more song-bpm", usable[i].bpm + " BPM"));
+      add(list, row);
+    }
+  }
+  // Only seen when the card is expanded.
+  function renderTeam(people) {
+    var list = byId("team-list"), i, row, shown = 0;
+    clear(list);
+    people = people || [];
+    for (i = 0; i < people.length; i++) {
+      if (String(people[i].status || "").charAt(0).toLowerCase() === "d") continue;
+      row = element("li", "");
+      add(row, element("strong", "", people[i].name));
+      add(row, element("span", "", people[i].role || ""));
+      add(list, row);
+      shown++;
+    }
+    if (!shown) add(list, element("li", "list-message", "No one has been scheduled yet."));
+  }
+  function renderTimes(times) {
+    var list = byId("service-times"), i, row, at;
+    clear(list);
+    for (i = 0; i < times.length; i++) {
+      at = new Date(times[i].startsAt);
+      if (isNaN(at.getTime())) continue;
+      row = element("li", at.getTime() < new Date().getTime() ? "past" : "");
+      add(row, element("strong", "", at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })));
+      add(row, element("span", "", times[i].name || ""));
       add(list, row);
     }
   }
@@ -144,6 +172,8 @@
       } else {
         byId("today-date").textContent = data.date ? formatDate(data.date) : (data.planTitle || "Upcoming service");
         renderSongs(data.songs || []);
+        renderTeam(data.team);
+        renderTimes(data.times || []);
         renderLeader(data.team, /producer/i, "producer-name");
         renderLeader(data.team, /worship\s*leader/i, "worship-leader-name");
         var future = [];

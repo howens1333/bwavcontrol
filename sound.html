@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#181a1e">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/assets/app-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Control">
 <title>Sound Level</title>
 <link rel="stylesheet" href="theme.css?v=20261223-5">
 <link rel="stylesheet" href="components.css?v=20261223-5">
@@ -47,7 +52,7 @@
     <div class="right">
     <section class="hl-card past" id="oneCard" hidden>
       <div class="list-head"><div><p class="hl-label" id="oneKind"></p><h2 class="hl-title" id="oneTitle"></h2></div>
-        <a class="hl-btn small" id="csv">Export CSV</a></div>
+        <a class="hl-btn small" id="csv" download>Export CSV</a></div>
       <div class="stats" id="stats"></div>
       <div class="chart" id="chart"></div>
       <p class="quiet" id="chartNote"></p>

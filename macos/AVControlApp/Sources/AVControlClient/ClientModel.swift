@@ -141,14 +141,18 @@ extension ClientModel: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
-        decisionHandler(response.canShowMIMEType ? .allow : .download)
+        // A file the server means to be saved is saved, even one a page could show
+        // (a CSV): shown here, it would fill the window with no way back.
+        let headers = response.response as? HTTPURLResponse
+        let attached = headers?.value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") ?? false
+        decisionHandler(attached || !response.canShowMIMEType ? .download : .allow)
     }
 
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
 }
 
-// MARK: - Saving files (sermon MP3s, ProPresenter bundles)
+// MARK: - Saving files (sermon MP3s, ProPresenter bundles, sound level CSVs)
 
 extension ClientModel: WKDownloadDelegate {
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {

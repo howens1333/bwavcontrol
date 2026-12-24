@@ -8,7 +8,8 @@
   function byId(id) { return document.getElementById(id); }
   var screenEl = byId("liveScreen"), reason = byId("liveReason");
   var front = byId("liveA"), back = byId("liveB");
-  var pause = Number(screenEl.getAttribute("data-every")) || 0;   // Home asks less often
+  // Home asks less often, except while its picture is expanded.
+  function pause() { return / h-open\b/.test(screenEl.className) ? 0 : Number(screenEl.getAttribute("data-every")) || 0; }
   var watching = document.body.className.indexOf("live-page") >= 0;
   var request = 0, timer = null, live = false;
 
@@ -57,7 +58,8 @@
       front = target;
       setLive(true);
       clearTimeout(timer);
-      if (pause) timer = setTimeout(next, pause); else next();
+      var wait = pause();
+      if (wait) timer = setTimeout(next, wait); else next();
     };
     target.onerror = failed;
     timer = setTimeout(failed, FRAME_TIMEOUT);
@@ -74,7 +76,7 @@
     document.body.className = document.body.className.replace(new RegExp("\\s*" + name), "") + (on ? " " + name : "");
   }
   // Cameras: tap the picture to fill the screen, and hide or show the buttons
-  // under it. This browser remembers which. On Home the picture is a link.
+  // under it. This browser remembers which. On Home it expands (home-expand.js).
   function controls() {
     var button = byId("camToggle"), away = false;
     function show() {

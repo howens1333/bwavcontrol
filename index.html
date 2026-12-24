@@ -4,13 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#181a1e">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/assets/app-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Control">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Home</title>
 <link rel="stylesheet" href="theme.css?v=20261223-5">
 <link rel="stylesheet" href="components.css?v=20261223-5">
 <link rel="stylesheet" href="home-look.css?v=20261223-6">
-<link rel="stylesheet" href="home.css?v=20261223-6">
+<link rel="stylesheet" href="home.css?v=20261223-7">
 <link rel="stylesheet" href="desktop.css?v=20261223-5">
 <script src="desktop.js?v=20261223-6"></script>
 </head>
@@ -26,36 +30,42 @@
   </header>
   <main class="h-main">
     <div class="h-row h-top">
-      <section class="hl-card h-left h-next" aria-label="Next service countdown">
-        <div class="h-title" id="next-label">Next service</div>
+      <section class="hl-card h-left h-next" data-expand="countdown" data-tap-closes="1" aria-label="Next service countdown">
+        <div class="h-head"><div class="h-title" id="next-label">Next service</div></div>
         <div class="h-count" id="countdown-time">--:--:--</div>
         <div class="countdown-progress" role="progressbar" aria-label="Time elapsed toward next service" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="countdown-progress-fill"></div></div>
+        <ul class="h-more h-times" id="service-times"></ul>
       </section>
-      <a class="h-right live-screen" id="liveScreen" href="live.html" data-every="500" aria-label="Program picture. Opens Cameras.">
+      <div class="h-right live-screen" id="liveScreen" data-expand="picture" data-tap-closes="1" data-every="500" aria-label="Program picture">
         <img id="liveA" alt=""><img id="liveB" alt="">
         <span class="live-message"><strong>No program signal</strong><span id="liveReason">Connecting…</span></span>
-      </a>
+        <a class="h-more hl-btn h-cameras" href="live.html">Open Cameras</a>
+      </div>
     </div>
     <div class="h-row h-bottom">
-      <section class="hl-card h-left" aria-labelledby="today-heading">
+      <section class="hl-card h-left h-today" data-expand="plan" aria-labelledby="today-heading">
         <div class="h-head">
           <div><h2 class="h-title big" id="today-heading">Today at a glance</h2><p id="today-date">Loading the next plan…</p></div>
           <span id="song-count"></span>
           <button class="hl-btn today-refresh" id="today-refresh" type="button" aria-label="Refresh Planning Center data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
         </div>
-        <ol class="song-list" id="song-list"><li class="list-message">Loading songs…</li></ol>
+        <div class="h-lists">
+          <ol class="song-list" id="song-list"><li class="list-message">Loading songs…</li></ol>
+          <ul class="h-more h-team" id="team-list" aria-label="Team"></ul>
+        </div>
         <div class="h-leaders">
           <div><span>Producer</span><strong id="producer-name">—</strong></div>
           <div><span>Worship leader</span><strong id="worship-leader-name">—</strong></div>
         </div>
       </section>
       <div class="h-right h-stack">
-        <section class="hl-card h-sound" aria-label="Sound level">
+        <section class="hl-card h-sound" data-expand="sound level" data-tap-closes="1" aria-label="Sound level">
           <div class="h-level"><div class="h-title">Sound level</div><div class="h-db"><b id="soundLevel">--.-</b><span id="soundUnit"></span></div></div>
           <svg id="soundLine" viewBox="0 0 180 60" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg>
           <div class="h-nometer" id="soundNote" hidden></div>
+          <div class="h-more h-range" id="soundRange"></div>
         </section>
-        <section class="hl-card h-news" aria-labelledby="announcements-heading">
+        <section class="hl-card h-news" data-expand="announcements" aria-labelledby="announcements-heading">
           <div class="h-head"><h2 class="h-title" id="announcements-heading">Announcements</h2><button class="hl-btn" id="announcement-manage" type="button">Manage</button></div>
           <div class="announcements-list" id="announcements-list"><div class="announcements-empty">No new announcements</div></div>
         </section>
@@ -100,9 +110,10 @@
   <a href="live.html" data-nav="live">Cameras</a>
   <a href="companion.html" data-nav="companion">Companion</a>
 </nav>
-<script src="home-legacy.js?v=20261223-5"></script>
-<script src="home-tiles.js?v=20261223-5"></script>
-<script src="live.js?v=20261223-5"></script>
+<script src="home-legacy.js?v=20261223-7"></script>
+<script src="home-tiles.js?v=20261223-7"></script>
+<script src="live.js?v=20261223-7"></script>
+<script src="home-expand.js?v=20261223-7"></script>
 <script>document.querySelector('.bottom-nav [data-nav="home"]').setAttribute("aria-current","page");</script>
 <script src="welcome.js?v=20261222-1"></script>
 </body>
