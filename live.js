@@ -11,6 +11,8 @@
   // Home asks less often, except while its picture is expanded.
   function pause() { return / h-open\b/.test(screenEl.className) ? 0 : Number(screenEl.getAttribute("data-every")) || 0; }
   var watching = document.body.className.indexOf("live-page") >= 0;
+  // Lets the server send the newest picture this screen has not had yet.
+  var viewer = String(Math.random()).slice(2);
   var request = 0, timer = null, live = false;
 
   function hidden() { return document.hidden === true; }
@@ -63,7 +65,7 @@
     };
     target.onerror = failed;
     timer = setTimeout(failed, FRAME_TIMEOUT);
-    target.src = "/api/live/frame?t=" + new Date().getTime() + "-" + mine;
+    target.src = "/api/live/frame?v=" + viewer + "&t=" + new Date().getTime() + "-" + mine;
   }
 
   function clock() {

@@ -460,6 +460,18 @@ def main():
         check("live: a waiting panel gets the next frame intact",
               bool(got) and got[0][0] == 200 and got[0][2] == jpeg)
         check("live: status is live", live_reason() == "live")
+        check("live: status tells how fast pictures arrive", "framesPerSecond" in json.loads(http("/api/live/status")[2]))
+        t = threading.Thread(target=lambda: got.append(http("/api/live/frame?v=b")))
+        t.start()
+        time.sleep(0.3)
+        c.sendall(msg(b"F", jpeg))
+        t.join(5)
+        newer = b"\xff\xd8" + b"y" * 50000 + b"\xff\xd9"
+        c.sendall(msg(b"F", newer))
+        time.sleep(0.2)
+        asked = time.time()
+        late = http("/api/live/frame?v=b")
+        check("live: a screen that asks late gets the newest frame at once", late[2] == newer and time.time() - asked < 0.2)
         time.sleep(2.3)
         check("live: a frozen feed is not reported as live", live_reason() == "no-video")
         check("live: a stale frame is never served", http("/api/live/frame")[0] == 503)
