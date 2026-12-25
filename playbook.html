@@ -1524,6 +1524,9 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 #papers .block h4.section-heading{margin:0!important}
 #papers .block :is(.troublehead,.decision-question){margin:0 0 5px!important}
 #papers .block .decision-question{margin-bottom:10px!important}
+/* Expected result keeps its own colour: dark green on its green box. */
+#papers .block.type-expected .expected-result h4:not(.section-heading,.table-continuation,:is(.rich-output,.live-edit) h4){color:#1b5e40!important}
+#papers .block.type-expected .expected-icon{background:#1b5e40!important;color:#fff!important}
 /* Body text is one size too. */
 #papers .block :is(.newsletter-intro,.newsletter-summary){font-size:16px!important;line-height:1.5!important;color:#111!important}
 #papers .block .newsletter-edition{font-size:13px!important;color:#65757e!important}
