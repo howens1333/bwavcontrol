@@ -247,7 +247,7 @@ def main():
 
         st, h, b = http("/")
         check("GET / returns 200", st == 200, st)
-        for page in ("/index.html", "/home.css", "/home-tiles.js", "/home-expand.js", "/playbook.html", "/playbook-control.js", "/manifest.json", "/assets/app-icon-180.png", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/control.js", "/theme.css", "/ui.js",
+        for page in ("/index.html", "/home.css", "/home-tiles.js", "/home-expand.js", "/playbook.html", "/playbook-control.js", "/playbook-control.css", "/manifest.json", "/assets/app-icon-180.png", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/control.js", "/theme.css", "/ui.js",
                      "/desktop.js", "/desktop.css", "/sermon.html", "/sermon.js", "/sermon.css", "/sermon-audio.js", "/sermon-worker.js", "/lame.js",
                      "/slides.html", "/slides.js", "/slides-python.js", "/slides.css",
                      "/sound.html", "/sound.js", "/devices.html", "/devices.js", "/sound-display.html", "/guides.html", "/guides.js", "/guides.css", "/vendor/pdf.min.mjs", "/vendor/pdf.worker.min.mjs"):

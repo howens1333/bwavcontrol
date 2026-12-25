@@ -45,6 +45,19 @@
     saved.set(guide.id, body);
   }
 
+  // Control's sidebar, on computers. desktop.js fills in the rest of it.
+  const nav = document.createElement("nav");
+  nav.className = "bottom-nav";
+  nav.setAttribute("aria-label", "Main navigation");
+  for (const [href, name, label] of [["index.html", "home", "Home"], ["services.html", "control", "Power"], ["plan.html", "plan", "Today's Plan"], ["live.html", "live", "Cameras"], ["companion.html", "companion", "Companion"]]) {
+    const link = document.createElement("a");
+    link.href = href; link.dataset.nav = name; link.textContent = label;
+    nav.append(link);
+  }
+  document.body.classList.add("hl");
+  document.body.dataset.page = "playbook";
+  document.body.append(nav);
+
   window.PlaybookHost = {
     home: "index.html",
     open: async () => {},
