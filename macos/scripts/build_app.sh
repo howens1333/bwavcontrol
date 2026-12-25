@@ -79,7 +79,7 @@ rsync -a \
   --exclude '.git' --exclude '.github' --exclude '.gitignore' --exclude '.DS_Store' \
   --exclude 'macos' --exclude 'README*' --exclude 'VERSION' \
   --exclude '__pycache__' --exclude '*.pyc' \
-  --exclude 'announcements.json' --exclude 'plan_annotations.json' --exclude '/guides' \
+  --exclude 'announcements.json' --exclude 'plan_annotations.json' --exclude '/guides' --exclude '/playbook' \
   --exclude '.announcements-*' --exclude '.plan-annotations-*' \
   --exclude '.env' --exclude '*.env' --exclude '*.pem' --exclude '*.key' \
   "$ROOT/" "$APP/Contents/Resources/server/"

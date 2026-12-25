@@ -106,6 +106,13 @@ Never put guides or SharePoint links
 in this repository: it is public. PDF text is read with [PDF.js](https://mozilla.github.io/pdf.js/)
 (Apache-2.0) in `vendor/`.
 
+## Playbook
+
+**Playbook** (`/playbook.html`) is the guide editor from the [playbookeditor](https://github.com/howens1333/playbookeditor)
+repository. Here it keeps guides in `playbook/` in the data folder, so every computer sees the same
+ones, and its sound reports come straight from Control's recordings. `playbook.html` is a copy: change
+the editor there, then run `macos/scripts/update_playbook.py`.
+
 ## Full screen on an iPad
 
 Open the server's address in Safari, tap Share, **Add to Home Screen**, and leave

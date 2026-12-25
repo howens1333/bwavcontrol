@@ -247,7 +247,7 @@ def main():
 
         st, h, b = http("/")
         check("GET / returns 200", st == 200, st)
-        for page in ("/index.html", "/home.css", "/home-tiles.js", "/home-expand.js", "/manifest.json", "/assets/app-icon-180.png", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/control.js", "/theme.css", "/ui.js",
+        for page in ("/index.html", "/home.css", "/home-tiles.js", "/home-expand.js", "/playbook.html", "/playbook-control.js", "/manifest.json", "/assets/app-icon-180.png", "/companion.html", "/plan.html", "/services.html", "/live.html", "/live.js", "/pin.js", "/home-look.css", "/welcome.js", "/control.js", "/theme.css", "/ui.js",
                      "/desktop.js", "/desktop.css", "/sermon.html", "/sermon.js", "/sermon.css", "/sermon-audio.js", "/sermon-worker.js", "/lame.js",
                      "/slides.html", "/slides.js", "/slides-python.js", "/slides.css",
                      "/sound.html", "/sound.js", "/devices.html", "/devices.js", "/sound-display.html", "/guides.html", "/guides.js", "/guides.css", "/vendor/pdf.min.mjs", "/vendor/pdf.worker.min.mjs"):
@@ -588,6 +588,18 @@ def main():
         st, h, _ = try_pin("2468")
         cookie = h.get("Set-Cookie", "")
         check("pin: right PIN unlocks", st == 200 and "HttpOnly" in cookie)
+        # Playbook guides: PIN to change, two people can't overwrite each other, deleting keeps a copy.
+        book, one = "/api/playbook/smoke-test-guide", lambda title: json.dumps({"id": "smoke-test-guide", "title": title, "blocks": []}).encode()
+        key = {"Cookie": cookie.split(";")[0]}
+        check("playbook: saving needs the PIN", http(book, "PUT", one("A"))[0] == 401 and http(book, "DELETE")[0] == 401)
+        st, made = http(book, "PUT", one("A"), key)[::2]
+        rev = json.loads(made).get("rev", "")
+        check("playbook: saves and lists a guide", st == 200 and [g["title"] for g in json.loads(http("/api/playbook")[2])["guides"]] == ["A"]
+              and http(book)[2] == one("A") and http("/playbook/smoke-test-guide.json")[0] == 404)
+        check("playbook: an older version can't overwrite a newer one", http(book, "PUT", one("B"), {**key, "X-Playbook-Rev": rev})[0] == 200
+              and http(book, "PUT", one("C"), {**key, "X-Playbook-Rev": rev})[0] == 409 and json.loads(http(book)[2])["title"] == "B")
+        check("playbook: bad guides are refused", http(book, "PUT", b"[]", key)[0] == 400 and http("/api/playbook/../server.py", "PUT", one("A"), key)[0] != 200)
+        check("playbook: deletes", http(book, "DELETE", None, key)[0] == 200 and http(book)[0] == 404)
         locked = lambda headers: http("/api/guides", "PUT", b"{}", headers)[0] == 401
         ours = cookie.split(";")[0]
         odd = ['j={"x":1}; ', "p=a b; ", "alone; ", "a@b=1; ", "avcontrol_unlock=1.old; "]

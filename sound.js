@@ -101,6 +101,8 @@
     $("oneKind").textContent = time(r.start) + (r.end ? " to " + time(r.end) : ", recording now");
     $("stats").replaceChildren(...[["Average, " + unit, r.leq], ["Loudest", r.max], ["Quietest", r.min], ["Median", r.median]].map(([name, value]) => make("div", {}, make("small", { textContent: name }), level(value))));
     $("csv").href = "/api/spl/csv?id=" + id;
+    $("report").href = "playbook.html?recording=" + id;
+    $("report").hidden = !r.end || !r.points.length;     // only a finished recording
     $("chartNote").textContent = r.points.length ? "Blue is the average and grey is the loudest reading at each moment. The average is Leq, which counts loud moments for more." : "The meter gave no readings during this recording.";
     $("oneCard").hidden = false;
     for (const line of $("rows").querySelectorAll(".row")) line.setAttribute("aria-pressed", String(line.dataset.id === String(id)));

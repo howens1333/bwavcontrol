@@ -47,13 +47,18 @@ def _load(name, empty):
 
 
 def _write(name, chunks):
-    os.makedirs(FOLDER, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=".guide-", dir=FOLDER)
+    write_file(FOLDER, name, chunks)
+
+
+def write_file(folder, name, chunks):
+    """All of it or none of it, even if the power goes out halfway."""
+    os.makedirs(folder, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".guide-", dir=folder)
     try:
         with os.fdopen(fd, "wb") as handle:
             for chunk in chunks:
                 handle.write(chunk)
-        os.replace(temporary, _path(name))
+        os.replace(temporary, os.path.join(folder, name))
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)

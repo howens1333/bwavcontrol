@@ -25,6 +25,7 @@ import guides
 import live_feed
 import pin
 import plan_annotations
+import playbook
 import reaper
 import spl
 
@@ -776,7 +777,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
 
-        if guides.get(self, path):
+        if guides.get(self, path) or playbook.get(self, path):
             return
 
         if path.rstrip("/") == "/api/announcements":
@@ -857,7 +858,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(405)
 
     def do_PUT(self):
-        if guides.put(self, urlparse(self.path).path):
+        if guides.put(self, urlparse(self.path).path) or playbook.put(self, urlparse(self.path).path):
             return
         if urlparse(self.path).path == "/api/spl/import":
             spl.import_old(self, trusted=devices.who(self) is not None)
@@ -876,6 +877,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(405)
 
     def do_DELETE(self):
+        if playbook.delete(self, urlparse(self.path).path):
+            return
         if not self._proxy_companion_if_needed():
             self.send_error(405)
 
