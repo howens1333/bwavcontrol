@@ -67,7 +67,7 @@ final class DeviceSharing: ObservableObject {
 
     // MARK: - Being let in
 
-    private var identifier: String {
+    var identifier: String {
         if let saved = UserDefaults.standard.string(forKey: "deviceID") { return saved }
         let new = UUID().uuidString
         UserDefaults.standard.set(new, forKey: "deviceID")

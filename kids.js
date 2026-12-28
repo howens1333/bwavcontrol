@@ -234,6 +234,35 @@
     topic(Math.min(chosen, topics.length - 1));
   }
 
+  /* ---- Calling downstairs (kids_calls.py) ---- */
+  function drawCall() {
+    var call = state.call, phone = state.contact ? " Call " + state.contact + "." : "";
+    var words = { sending: "Calling downstairs…", sent: "Sent. Waiting for someone downstairs.", late: "Nobody has answered yet." + phone,
+      lost: "Can’t reach downstairs right now." + phone, seen: call.by ? "Someone’s on it: " + call.by : "Someone’s on it" }[call.state];
+    show(byId("calling"), !!words && view !== "admin");
+    setClass(byId("calling"), call.state === "seen" ? "card calling seen" : "card calling");
+    if (words) text(byId("callingText"), words);
+    text(byId("callingStop"), call.state === "seen" ? "OK" : "Never mind");
+    show(byId("call"), call.can !== "off" && (!words || call.state === "seen"));
+    byId("call").disabled = call.can !== "ready";
+    text(byId("call"), call.can === "ready" ? "Call for help" : "Can’t call downstairs now");
+    if (call.can !== "ready") show(byId("callBox"), false);
+  }
+  function called(status, reply) {
+    if (status !== 200) { said(status, reply); return; }
+    state = reply; draw();
+  }
+  tap(byId("call"), function () { show(byId("callBox"), true); });
+  tap(byId("callCancel"), function () { show(byId("callBox"), false); });
+  tap(byId("callBox"), function (e) { if (e.target === byId("callBox")) show(byId("callBox"), false); });
+  tap(byId("callingStop"), function () { send("POST", "/api/room/stopcall", {}, called); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-call]"), function (button) {
+    tap(button, function () {
+      show(byId("callBox"), false);
+      send("POST", "/api/room/call", { reason: button.getAttribute("data-call") }, called);
+    });
+  });
+
   /* ---- Admin ---- */
   function toPercent(db) { return Math.max(0, Math.min(100, (db + 60) / 70 * 100)); }
   function signed(n) { n = Math.round(n * 10) / 10; return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n) + " dB"; }
@@ -393,6 +422,7 @@
     byId("contact").innerHTML = "Still not working? Call ";
     byId("contact").appendChild(make("b", "", state.contact));
     drawHelp();
+    drawCall();
     drawRoom();
   }
   function poll() {

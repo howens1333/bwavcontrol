@@ -90,11 +90,17 @@ if [ "${LAUNCH_CHECK:-0}" = "1" ]; then
   SOUND="$(curl -s http://127.0.0.1:8080/api/spl || true)"
   echo "devices: $(curl -s http://127.0.0.1:8080/api/devices || true)"
   echo "sound: $SOUND"
+  SCREENS="$(curl -s http://127.0.0.1:8080/api/calls/screens || true)"
+  echo "screens: $SCREENS"
   kill "$SERVER" 2>/dev/null || true
   defaults delete "$BUNDLE_ID" 2>/dev/null || true
   case "$SOUND" in
     *'"status": "live"'*'"simulated": true'*) ;;
     *) cat "$LOG" "$DATA/server.log"; fail "the pretend meter's reading never reached the server" ;;
+  esac
+  case "$SCREENS" in
+    *'"id": "app-'*) ;;
+    *) cat "$LOG"; fail "Control never asked the server for Kids Room calls" ;;
   esac
   if ! kill -0 "$PID" 2>/dev/null; then cat "$LOG"; fail "Control exited during launch"; fi
   kill -TERM "$PID"; wait "$PID" 2>/dev/null || true

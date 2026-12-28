@@ -86,4 +86,12 @@
   apply();
   window.addEventListener("resize", apply, false);
   document.addEventListener("DOMContentLoaded", build, false);
+
+  // Calls for help from the Kids Room can appear on any page.
+  function calls() {
+    var script = document.createElement("script");
+    script.src = "/calls.js?v=1";
+    document.body.appendChild(script);
+  }
+  if (document.body) calls(); else document.addEventListener("DOMContentLoaded", calls, false);
 }());

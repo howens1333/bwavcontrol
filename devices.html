@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="components.css?v=20261223-5">
 <link rel="stylesheet" href="home-look.css?v=20261223-6">
 <link rel="stylesheet" href="desktop.css?v=20261223-5">
-<link rel="stylesheet" href="devices.css?v=1">
-<script src="desktop.js?v=20261224-1"></script>
+<link rel="stylesheet" href="devices.css?v=2">
+<script src="desktop.js?v=20261228-1"></script>
 </head>
 <body class="devices-page hl" data-page="devices">
 <div class="app">
@@ -35,6 +35,14 @@
       <div class="rows" id="rows"></div>
       <p class="quiet">Plug a sound meter or the ATEM into any Mac with Control. On that Mac, choose <b>Devices on This Mac…</b> in the Control menu and turn on sharing.</p>
     </section>
+    <section class="hl-card" id="calls">
+      <div class="list-head calls-head"><div><p class="hl-label">Kids Room</p><h2 class="hl-title">Calls for help</h2></div>
+        <button type="button" class="hl-btn small" id="callsTest" disabled>Send a test call</button></div>
+      <p class="note" id="callsNote" role="status"></p>
+      <div class="screen"><label for="callsAddress">Kids Room address<small id="callsLink"></small></label><input type="text" id="callsAddress" placeholder="192.168.1.50" autocomplete="off" spellcheck="false" maxlength="100"></div>
+      <div id="screens"></div>
+      <p class="quiet">Screens appear here after they’ve opened Control. Give each touchscreen a reserved address in the router, so it stays the same screen here. Macs using the Control app also get a notification while Control is open.</p>
+    </section>
   </main>
 </div>
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -48,5 +56,6 @@
 <script>AV.initHeader();</script>
 <script src="pin.js?v=20261222-30"></script>
 <script src="devices.js?v=1"></script>
+<script src="devices-calls.js?v=1"></script>
 </body>
 </html>

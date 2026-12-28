@@ -6,6 +6,7 @@ import SwiftUI
 struct DevicesView: View {
     @EnvironmentObject private var model: ClientModel
     @ObservedObject var sharing: DeviceSharing
+    @ObservedObject var calls: KidsCalls
     @State private var pin = ""
     @State private var atLogin = LaunchAtLogin.isEnabled
     @State private var loginProblem: String?
@@ -34,6 +35,14 @@ struct DevicesView: View {
                     LabeledContent("REAPER", value: sharing.host.reaper == .open ? "Open" : sharing.host.reaper == .closed ? "Installed, not open" : "Not installed")
                 }
             }
+            Section("Kids Room") {
+                LabeledContent("Calls for help", value: !calls.isOn ? "Off" : calls.permission == .blocked ? "Notifications are blocked" : "On")
+                if !calls.isOn {
+                    Text("Switch this Mac on in Control, on the Devices page.").font(.caption).foregroundStyle(.secondary)
+                } else if calls.permission == .blocked {
+                    Text("Allow Control in System Settings › Notifications.").font(.caption).foregroundStyle(.orange)
+                }
+            }
             Section {
                 Toggle("Open Control at login", isOn: Binding(get: { atLogin }, set: setLogin))
                 if let loginProblem { Text(loginProblem).font(.caption).foregroundStyle(.orange) }
@@ -41,7 +50,11 @@ struct DevicesView: View {
         }
         .formStyle(.grouped)
         .frame(width: 460)
-        .onAppear { sharing.seen(); atLogin = LaunchAtLogin.isEnabled }
+        .onAppear {
+            sharing.seen()
+            atLogin = LaunchAtLogin.isEnabled
+            Task { await calls.checkPermission() }
+        }
     }
 
     @ViewBuilder private var access: some View {

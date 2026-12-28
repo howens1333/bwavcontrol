@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, urlparse
 import announcements
 import devices
 import guides
+import kids_calls
 import live_feed
 import pin
 import plan_annotations
@@ -633,7 +634,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         # Pages ask for these many times a second; don't fill the log with them.
-        if getattr(self, "path", "").startswith(("/api/live/", "/api/spl?", "/api/devices?", "/api/room")):
+        if getattr(self, "path", "").startswith(("/api/live/", "/api/spl?", "/api/devices?", "/api/room", "/api/calls")):
             return
         super().log_message(fmt, *args)
 
@@ -805,7 +806,7 @@ class Handler(SimpleHTTPRequestHandler):
             live_feed.get_status(self)
             return
 
-        if devices.get(self, path) or spl.get(self, path):
+        if devices.get(self, path) or spl.get(self, path) or kids_calls.get(self, path):
             return
 
         if path == "/display":  # the address CM170 Meter used, for ProPresenter
@@ -847,6 +848,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         if devices.post(self, urlparse(self.path).path) or spl.post(self, urlparse(self.path).path):
+            return
+        if kids_calls.post(self, urlparse(self.path).path):
             return
         if urlparse(self.path).path == "/api/pin":
             pin.enter(self)
@@ -928,5 +931,6 @@ if __name__ == "__main__":
     print(f"Companion proxy: http://{HOST}:{PORT}{COMPANION_PREFIX}/ -> http://{COMPANION_HOST}:{COMPANION_PORT}/")
 
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
+    kids_calls.begin()
     spl.start()                 # only once the port is ours, so two servers never record
     httpd.serve_forever()

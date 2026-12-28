@@ -21,7 +21,8 @@ final class ClientModel: NSObject, ObservableObject {
     @Published private(set) var saved: URL?          // the file just downloaded, for the note at the bottom
     let browser = ServerBrowser()
     let updates = UpdateManager()
-    let sharing = DeviceSharing()
+    let sharing: DeviceSharing
+    let calls: KidsCalls
     let web: WKWebView
 
     private static let key = "serverURL"
@@ -30,7 +31,10 @@ final class ClientModel: NSObject, ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     private override init() {
+        sharing = DeviceSharing()
+        calls = KidsCalls(identifier: sharing.identifier)
         let settings = WKWebViewConfiguration()
+        settings.userContentController.addUserScript(WKUserScript(source: calls.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         settings.mediaTypesRequiringUserActionForPlayback = []
         settings.applicationNameForUserAgent = "AVControlApp/" + AppInfo.version
         web = WKWebView(frame: .zero, configuration: settings)
@@ -40,6 +44,7 @@ final class ClientModel: NSObject, ObservableObject {
         web.uiDelegate = self
         browser.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         updates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        calls.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         sharing.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         // First launch: if there is exactly one server, open it without asking.
         browser.$servers
@@ -53,6 +58,7 @@ final class ClientModel: NSObject, ObservableObject {
 
     func start() {
         browser.start()
+        calls.start()
         if let text = UserDefaults.standard.string(forKey: Self.key), let url = URL(string: text) { connect(to: url) }
     }
 
@@ -61,6 +67,7 @@ final class ClientModel: NSObject, ObservableObject {
         UserDefaults.standard.set(url.absoluteString, forKey: Self.key)
         phase = .connecting
         sharing.serverChanged(to: url)
+        calls.serverChanged(to: url)
         load()
     }
 

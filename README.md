@@ -61,6 +61,12 @@ XR12 inputs, an Apple TV remote and the TV. Its server serves nothing from the A
 4. **Help page** in Room Settings changes the problems and steps volunteers see, and who to call.
 5. When Companion is set up on that Mac, enter where each button is (page/row/column) and press **Test**. Until then the TV side says it isn't set up.
 
+**Calls for help** (`kids_calls.py`): the Help page's button reaches chosen screens in the Auditorium.
+The Auditorium's server connects to the Kids Room's, never the other way, so only the Kids router
+needs an opening: forward port 8080 to the Kids Mac, for the Auditorium router's address only.
+Then in the Auditorium open **Devices**, enter the Kids router's address, and switch on the
+screens that should get calls. All are off at first. Test with `python3 macos/tests/test_kids_calls.py`.
+
 Volunteers need no PIN, and the server won't let them past each input's limits. The mixer
 is spoken to directly (`xair.py`, UDP 10024), because the sliders need its real levels; the TV
 and Apple TV go through Companion. Nothing is sent to the mixer on connecting or

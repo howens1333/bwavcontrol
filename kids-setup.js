@@ -46,6 +46,8 @@
   function status(s) {
     word(byId("mixerState"), s.mixer, s.demo ? "Demo" : "Working: " + s.model);
     word(byId("appleState"), s.appleTV);
+    byId("callsState").textContent = { off: "Off. Set it up downstairs, on Control’s Devices page", lost: "Downstairs isn’t answering, or none of its screens are open", ready: "Ready" }[s.calls];
+    byId("callsState").className = "n " + ({ lost: "bad", ready: "ok" }[s.calls] || "");
     word(byId("companionState"), s.companion);
     byId("companionState").textContent = s.companionAddress + ". " + (s.companion === "unset" ? "Checked once a button is set" : byId("companionState").textContent);
   }

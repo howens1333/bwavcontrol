@@ -21,6 +21,7 @@ import threading
 import time
 from datetime import datetime
 
+import kids_calls
 import pin
 import xair
 
@@ -466,7 +467,7 @@ def _view():
             return None if d is None else round(max(0.0, min(100.0, (d - item["lo"]) / span * 100)), 1)
         inputs.append({"id": key, "name": item["name"], "level": level(db), "normal": level(item["normal"]), "muted": _muted(key)})
     demo = _demo()
-    return {"title": TITLE, "demo": demo, "contact": s["contact"], "help": s["help"],
+    return {"title": TITLE, "demo": demo, "contact": s["contact"], "help": s["help"], "call": kids_calls.view(),
             "mixer": "unset" if not s["mixer"] else "ok" if mixer.online else "down",
             "inputs": inputs, "normal": _saved(),
             "remote": {k: demo or bool(s["buttons"][k]) for k in KEYS},
@@ -490,7 +491,7 @@ def _admin_view(until):
 def _setup_view():
     return {"settings": _settings,
             "help": {"original": HELP, "topics": HELP_TOPICS, "steps": HELP_STEPS, "title": HELP_TITLE, "step": HELP_STEP},
-            "status": {"mixer": "unset" if not _settings["mixer"] else "ok" if mixer.online else "down",
+            "status": {"calls": kids_calls.view()["can"], "mixer": "unset" if not _settings["mixer"] else "ok" if mixer.online else "down",
                        "model": mixer.model, "demo": _demo(),
                        "companion": {None: "unset", True: "ok", False: "down"}[_reach["companion"]],
                        "appleTV": {None: "unset", True: "ok", False: "down"}[_reach["appleTV"]],
@@ -540,6 +541,16 @@ def _answer(handler, result, message="Sent."):
 
 
 def _volunteer(handler, action, body):
+    if action == "call":
+        if kids_calls.start(body.get("reason")):
+            handler.send_json(200, _view())
+        else:
+            handler.send_json(503, {"message": "Nobody downstairs can see a call right now."})
+        return
+    if action == "stopcall":
+        kids_calls.stop()
+        handler.send_json(200, _view())
+        return
     if action in ("key", "tv", "playlister", "retry"):
         if action == "key" and body.get("key") in KEYS:
             _answer(handler, press(body["key"]))
@@ -677,10 +688,12 @@ def handle(handler, method, path, send_file):
         return
     try:
         body = _body(handler)
-        volunteer = re.match(r"^/api/room/(level|mute|normal|key|tv|playlister|retry)$", path)
+        volunteer = re.match(r"^/api/room/(level|mute|normal|key|tv|playlister|retry|call|stopcall)$", path)
         admin = re.match(r"^/api/room/admin/([a-z]+)$", path)
         if method == "POST" and volunteer:
             _volunteer(handler, volunteer.group(1), body)
+        elif method == "POST" and path == "/api/room/calls":        # the Auditorium's server
+            handler.send_json(200, kids_calls.answer_auditorium(body))
         elif method == "POST" and path == "/api/room/unlock":
             _unlock(handler)
         elif method == "POST" and admin:

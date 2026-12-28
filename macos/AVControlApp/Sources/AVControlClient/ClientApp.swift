@@ -35,7 +35,7 @@ struct ClientApp: App {
         }
 
         Window("Devices on This Mac", id: "devices") {
-            DevicesView(sharing: model.sharing).environmentObject(model)
+            DevicesView(sharing: model.sharing, calls: model.calls).environmentObject(model)
         }
         .windowResizability(.contentSize)
     }
@@ -50,7 +50,8 @@ private struct DevicesCommand: View {
 final class ClientDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) { ClientModel.shared.start() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        !ClientModel.shared.sharing.isOn        // the server is still using this Mac's devices
+        // Still needed: the server uses this Mac's devices, or it gets calls from the Kids Room.
+        !ClientModel.shared.sharing.isOn && !ClientModel.shared.calls.isOn
     }
 
     /// Clicking the Dock icon brings the closed window back.

@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Calls for help, with both rooms' real servers running and talking to each other.
+
+    python3 macos/tests/test_kids_calls.py          (ports 8080 and 18081 must be free)
+"""
+import http.client
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+KIDS = """import sys; sys.path.insert(0, %r)
+import server, room
+from http.server import ThreadingHTTPServer
+httpd = ThreadingHTTPServer(("127.0.0.1", 18081), server.KidsHandler)
+room.start(); httpd.serve_forever()""" % ROOT
+failed = total = 0
+
+
+def check(name, ok, detail=""):
+    global failed, total
+    total += 1
+    failed += not ok
+    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok else "  [%s]" % (detail,)))
+
+
+def call(port, method, path, body=None, source="127.0.0.1", **headers):
+    h = {"X-AVControl": "1", "Content-Type": "application/json"}
+    h.update({k.replace("_", "-"): v for k, v in headers.items()})
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10, source_address=(source, 0))
+    try:
+        connection.request(method, path, None if method == "GET" else json.dumps(body or {}), {k: v for k, v in h.items() if v})
+        reply = connection.getresponse()
+        raw = reply.read()
+        try:
+            return reply.status, json.loads(raw)
+        except ValueError:
+            return reply.status, raw
+    finally:
+        connection.close()
+
+
+def until(test, seconds=8):
+    end = time.time() + seconds
+    while time.time() < end:
+        if test():
+            return True
+        time.sleep(0.1)
+    return bool(test())
+
+
+def run(args, folder, **env):
+    env = dict(os.environ, AVCONTROL_DATA_DIR=folder, AVCONTROL_PIN="2468", PCO_CLIENT_ID="x", PCO_PAT="x", PYTHONDONTWRITEBYTECODE="1", **env)
+    return subprocess.Popen([sys.executable] + args, cwd=ROOT, env=env, stdout=open(os.path.join(folder, "log"), "a"), stderr=subprocess.STDOUT)
+
+
+def answers(port, path):
+    try:
+        return call(port, "GET", path)[0] == 200
+    except OSError:
+        return False
+
+
+def main():
+    hall, kids = tempfile.mkdtemp(), tempfile.mkdtemp()
+    with open(os.path.join(kids, "kids_room.json"), "w") as f:
+        f.write('{"mixer": "demo"}')
+    up = lambda: run(["-c", KIDS], kids, AVCONTROL_ROOM="kids")
+    down = lambda: run(["server.py"], hall)
+    room_server, hall_server = up(), down()
+    booth, stage, mac = "127.0.0.2", "127.0.0.3", "11111111-2222-3333-4444-555555555555"
+    room = lambda: call(18081, "GET", "/api/room")[1]["call"]
+    screen = lambda source: call(8080, "GET", "/api/calls", source=source)[1]
+    app = lambda: call(8080, "GET", "/api/calls?app=%s&name=Booth%%20Mac" % mac)[1]
+    ask = lambda reason="sound": call(18081, "POST", "/api/room/call", {"reason": reason})
+    listing = lambda: call(8080, "GET", "/api/calls/screens")[1]
+    row = lambda key: next((s for s in listing()["screens"] if s["id"] == key), None)
+    try:
+        check("both servers start", until(lambda: answers(18081, "/api/room") and answers(8080, "/api/calls/screens"), 15))
+        check("nothing about calls until it is set up", room() == {"can": "off", "state": ""} and ask()[0] == 503)
+
+        # ---- choosing screens
+        check("a new screen gets nothing", screen(booth) == {"on": False, "every": 30, "call": None, "told": None}, screen(booth))
+        screen(stage), app()
+        check("screens are listed, all off", {s["id"] for s in listing()["screens"]} == {"at-" + booth, "at-" + stage, "app-" + mac} and not any(s["on"] for s in listing()["screens"]), listing())
+        check("the Mac app goes by its own name", row("app-" + mac)["label"] == "Booth Mac")
+        call(8080, "GET", "/api/calls?hidden=1", source="127.0.0.9")
+        check("a tab nobody can see isn't listed", row("at-127.0.0.9") is None)
+        setup = {"address": "127.0.0.1:18081", "screens": {"at-" + booth: {"name": "Booth left", "on": True}, "app-" + mac: {"name": "", "on": True}}}
+        check("choosing screens needs the PIN", call(8080, "POST", "/api/calls/screens", setup)[0] == 401 and call(8080, "POST", "/api/calls/test", {})[0] == 401)
+        unlock = call(8080, "POST", "/api/pin", {"pin": "2468"})[1]["unlock"]
+        save = lambda s: call(8080, "POST", "/api/calls/screens", s, X_AVControl_Unlock=unlock)
+        for bad in ("a b", "http://:80", "1.2.3.4:99999", "x/y", "-a"):
+            check("a bad address is refused: " + bad, save(dict(setup, address=bad))[0] == 400)
+        check("odd screens are refused", [save(dict(setup, screens=s))[0] for s in ({"../x": {}}, {"at-1.2.3.4": 5}, [1])] == [400] * 3)
+        check("another website can't change it", call(8080, "POST", "/api/calls/screens", setup, X_AVControl="", X_AVControl_Unlock=unlock)[0] == 403)
+        check("it saves", save(dict(setup, address="http://127.0.0.1:18081/"))[1]["address"] == "127.0.0.1:18081")
+        check("the rooms connect", until(lambda: listing()["link"] == "ok" and room()["can"] == "ready"), (listing(), room()))
+
+        # ---- a call
+        check("an unknown reason is refused", ask("pizza")[0] == 400 and ask("test")[0] == 400)
+        check("the Kids Room can call", ask()[1]["call"]["state"] == "sending")
+        check("it reaches the chosen screens", until(lambda: (screen(booth)["call"] or {}).get("reason") == "Sound") and app()["call"]["reason"] == "Sound")
+        check("the Kids Room sees it was sent", room()["state"] == "sent")
+        check("a screen that is off shows nothing", screen(stage)["call"] is None and screen(stage)["on"] is False)
+        first = screen(booth)["call"]["id"]
+        ask("tv")
+        check("changing the reason is still one call", until(lambda: screen(booth)["call"]["reason"] == "TV") and screen(booth)["call"]["id"] == first)
+        check("a screen that is off can't answer", call(8080, "POST", "/api/calls/answer", {"id": first}, source=stage)[0] == 403)
+        check("another website can't answer", call(8080, "POST", "/api/calls/answer", {"id": first}, source=booth, X_AVControl="")[0] == 403)
+        check("answering needs no PIN", call(8080, "POST", "/api/calls/answer", {"id": first}, source=booth)[0] == 200)
+        check("it clears on every screen at once", screen(booth)["call"] is None and app()["call"] is None)
+        check("the others hear who has it", app()["told"]["by"] == "Booth left" and not app()["told"]["you"] and screen(booth)["told"]["you"])
+        check("the Kids Room sees who answered", until(lambda: room()["state"] == "seen") and room()["by"] == "Booth left")
+        time.sleep(4.5)
+        check("and it doesn't come back", screen(booth)["call"] is None and room()["state"] == "seen")
+        check("answering twice does nothing", call(8080, "POST", "/api/calls/answer", {"id": first, "app": mac})[0] == 200 and room()["by"] == "Booth left")
+        ask("person")
+        check("they can call again", until(lambda: (app()["call"] or {}).get("reason") == "Someone please come up"))
+        call(18081, "POST", "/api/room/stopcall")
+        check("Never mind clears it downstairs", until(lambda: app()["call"] is None) and room()["state"] == "")
+
+        # ---- things going wrong
+        ask()
+        until(lambda: app()["call"])
+        hall_server.kill(); hall_server.wait()
+        check("the Kids Room is told when downstairs goes away", until(lambda: room() == dict(room(), can="lost", state="lost"), 15), room())
+        hall_server = down()
+        until(lambda: answers(8080, "/api/calls/screens"), 15)
+        check("the chosen screens survive a restart", row("at-" + booth)["on"] and row("at-" + booth)["name"] == "Booth left" and row("at-" + stage) is None)
+        time.sleep(3)
+        check("no open screen means nobody is listening", room()["can"] == "lost", room())
+        check("a waiting call comes through after a restart", until(lambda: (screen(booth)["call"] or {}).get("reason") == "Sound") and until(lambda: room()["state"] == "sent"))
+        waiting = screen(booth)["call"]["id"]
+        room_server.kill(); room_server.wait()
+        check("a lost connection is shown", until(lambda: listing()["link"] == "down"))
+        check("a call already on screen stays there", screen(booth)["call"]["id"] == waiting)
+        call(8080, "POST", "/api/calls/answer", {"id": waiting}, source=booth)
+        room_server = up()
+        check("the rooms find each other again", until(lambda: listing()["link"] == "ok", 15) and until(lambda: room()["can"] == "ready"))
+        ask("tv")
+        check("and calls work", until(lambda: (screen(booth)["call"] or {}).get("reason") == "TV"))
+        call(18081, "POST", "/api/room/stopcall"); until(lambda: screen(booth)["call"] is None)
+
+        # ---- test calls
+        unlock = call(8080, "POST", "/api/pin", {"pin": "2468"})[1]["unlock"]
+        check("a test call shows on the chosen screens only", call(8080, "POST", "/api/calls/test", {}, X_AVControl_Unlock=unlock)[0] == 200 and screen(booth)["call"]["test"] and screen(stage)["call"] is None)
+        time.sleep(2.5)
+        check("the Kids Room never sees a test", room()["state"] == "" and screen(booth)["call"]["test"])
+        ask()
+        check("a real call replaces a test", until(lambda: not screen(booth)["call"]["test"]))
+        check("a test can't replace a real call", call(8080, "POST", "/api/calls/test", {}, X_AVControl_Unlock=unlock)[0] == 400)
+        call(18081, "POST", "/api/room/stopcall")
+        save({"address": "127.0.0.1:8080", "screens": setup["screens"]})
+        check("the wrong address is noticed", until(lambda: listing()["link"] == "wrong"), listing()["link"])
+        save({"address": "127.0.0.1:18081", "screens": {}})
+        check("no screens chosen hides the button upstairs", until(lambda: room()["can"] == "off"))
+        check("odd requests are refused", [call(18081, "POST", "/api/room/calls", b)[0] for b in ({}, {"on": "1", "awake": 1}, {"on": True, "awake": 1})] == [400] * 3)
+        check("the Kids Room serves none of the Auditorium's side", call(18081, "GET", "/api/calls/screens")[0] == 404 and call(18081, "GET", "/api/calls")[0] == 404)
+
+        code = re.sub(r"/\*.*?\*/", "", open(os.path.join(ROOT, "calls.js"), encoding="utf-8").read(), flags=re.S)
+        found = re.search(r"=>|\?\.[A-Za-z(\[]|\?\?|^\s*(?:const|let|async|class)\s|`|[;{]gap:|var\(--|inset:", code, re.M)
+        check("calls.js runs on the older touchscreen browser", not found, found and found.group())
+        check("no errors in either log", not re.search("Traceback|calls error", open(os.path.join(hall, "log")).read() + open(os.path.join(kids, "log")).read()))
+    finally:
+        for p in (room_server, hall_server):
+            if p.poll() is None:
+                p.kill()
+    print("\n%d/%d checks passed" % (total - failed, total))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,5 +1,6 @@
 /* Devices page (PC only, so newer CSS is fine here). */
-.devices-page main { flex:1; min-height:0; display:flex; margin-top:12px; }
+.devices-page main { flex:1; min-height:0; display:flex; flex-direction:column; gap:14px; margin-top:12px; overflow-y:auto; }
+.devices-page main > section { flex:none; height:auto; }
 .devices-page .hl-card { padding:26px 28px; } .devices-page p { margin:0; }
 .list-head { flex:none; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,.075); }
 .note { color:#f4b942; font-size:15px; line-height:1.45; } .note:not(:empty) { padding:14px 0 4px; }
@@ -8,5 +9,11 @@
 .mac h3 { margin:0; font-size:22px; line-height:1.25; font-weight:650; letter-spacing:-.02em; } .mac h3 small { display:block; margin-top:4px; color:#a5acb7; font-size:14px; font-weight:400; letter-spacing:0; }
 .mac.offline h3 { color:#8b929d; }
 .mac dl { display:grid; grid-template-columns:130px 1fr; gap:10px 16px; margin:3px 0 0; font-size:16px; line-height:1.4; } .mac dt { color:#a5acb7; } .mac dd { margin:0; } .mac dd.none { color:#8b929d; } .mac dd.bad { color:#f4b942; }
+.calls-head { display:flex; align-items:center; justify-content:space-between; }
+.screen { display:grid; grid-template-columns:1fr 150px 90px; gap:24px; align-items:center; padding:16px 0; border-bottom:1px solid rgba(255,255,255,.055); font-size:16px; }
+.screen > label[for] { font-weight:600; } .screen > label[for] + input { grid-column:2 / 4; }
+.screen small { display:block; margin-top:5px; color:#a5acb7; font-size:14px; font-weight:400; } .screen small.bad { color:#f4b942; } .screen small.good { color:#6fd3a7; }
+.screen input[type=text] { width:100%; max-width:360px; height:42px; padding:0 13px; border:1px solid #4a515c; border-radius:10px; background:#181a1e; color:#f0f2f5; font:inherit; }
+.screen label:not([for]) { display:flex; align-items:center; gap:10px; cursor:pointer; } .screen input[type=checkbox] { width:22px; height:22px; margin:0; accent-color:#5a86d6; }
 .quiet { flex:none; padding-top:18px; color:#a5acb7; font-size:14px; line-height:1.45; } .quiet b { color:#c3c9d2; font-weight:600; }
 .devices-page :focus-visible { outline:2px solid #9bbfff; outline-offset:2px; }
