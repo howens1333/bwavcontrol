@@ -2,6 +2,8 @@
 """Calls for help, with both rooms' real servers running and talking to each other.
 
     python3 macos/tests/test_kids_calls.py          (ports 8080 and 18081 must be free)
+
+It plays several screens, so a Mac first needs: sudo ifconfig lo0 alias 127.0.0.2 (and .3, .9)
 """
 import http.client
 import json
