@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build "dist/Control Server.app"  (Apple Silicon, macOS 13+).
+# Build "dist/Control Server.app"  (Apple Silicon and Intel, macOS 13+).
 #
 #   macos/scripts/build_app.sh
 #
@@ -13,7 +13,8 @@
 #   BUILD_NUMBER    default: git commit count
 #   SKIP_TESTS=1    skip the server smoke test at the end
 #
-# Needs: macOS, Xcode or Command Line Tools (Swift 5.9+), curl, rsync, git.
+# Needs: macOS, Xcode (building for both processors needs more than the Command
+# Line Tools), curl, rsync, git.
 # Does NOT need Python, Homebrew or anything else installed on the Mac.
 set -euo pipefail
 
@@ -43,9 +44,10 @@ mkdir -p "$BUILD" "$DIST"
 echo "==> Python runtime"
 "$HERE/fetch_python.sh" "$BUILD"
 
-echo "==> Swift (release, arm64)"
-swift build -c release --arch arm64 --package-path "$MAC/AVControlApp" --product AVControl
-BIN="$(swift build -c release --arch arm64 --package-path "$MAC/AVControlApp" --show-bin-path)/AVControl"
+echo "==> Swift (release, arm64 and x86_64)"
+FLAGS=(-c release --arch arm64 --arch x86_64 --package-path "$MAC/AVControlApp" --scratch-path "$MAC/AVControlApp/.build-server")
+swift build "${FLAGS[@]}" --product AVControl
+BIN="$(swift build "${FLAGS[@]}" --show-bin-path)/AVControl"
 [ -x "$BIN" ] || { echo "Swift build produced no executable at $BIN" >&2; exit 1; }
 
 echo "==> Assembling bundle"
@@ -61,7 +63,7 @@ cp -R "$BUILD/python" "$APP/Contents/Resources/python"
 BINDIR="$(dirname "$BIN")"
 SPARKLE_SRC="$BINDIR/Sparkle.framework"
 if [ ! -d "$SPARKLE_SRC" ]; then
-  SPARKLE_SRC="$(find "$MAC/AVControlApp/.build" -type d -name Sparkle.framework -path '*macos*' -print -quit)"
+  SPARKLE_SRC="$(find "$MAC/AVControlApp/.build-server" -type d -name Sparkle.framework -path '*macos*' -print -quit)"
 fi
 [ -d "$SPARKLE_SRC" ] || { echo "Sparkle.framework not found after swift build" >&2; exit 1; }
 mkdir -p "$APP/Contents/Frameworks"

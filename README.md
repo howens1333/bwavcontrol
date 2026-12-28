@@ -10,9 +10,9 @@ grid, announcements, cameras, sermon tools) and the two Mac apps around it:
 
 ## Install Control Server
 
-Requires an Apple Silicon Mac (M1 or later) running macOS 13 Ventura or newer.
+Works on Apple Silicon and Intel, macOS 13 Ventura or newer.
 
-1. Download `ControlServer-<version>-arm64.dmg` from **Releases** (or the *Build Mac apps* workflow artifact).
+1. Download `ControlServer-<version>.dmg` from **Releases** (or the *Build Mac apps* workflow artifact).
 2. Open it and drag **Control Server** into **Applications**.
 3. Open it from Applications. It lives in the menu bar (no Dock icon).
 
@@ -203,7 +203,7 @@ Needs a Mac with Xcode or Command Line Tools (Swift 5.9+). Nothing else.
 
 ```bash
 macos/scripts/build_app.sh     # -> macos/dist/Control Server.app  (downloads + verifies a pinned Python)
-macos/scripts/make_dmg.sh      # -> macos/dist/AVControl-<version>-arm64.dmg
+macos/scripts/make_dmg.sh      # -> macos/dist/ControlServer-<version>.dmg
 ```
 
 `build_app.sh` also runs a smoke test of the packaged server using the bundled

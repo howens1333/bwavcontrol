@@ -12,8 +12,11 @@ fail() { echo "VERIFY FAILED: $*" >&2; exit 1; }
 [ -x "$APP/Contents/MacOS/AVControl" ] || fail "main executable missing"
 [ -x "$PY" ] || fail "bundled python missing"
 [ -f "$SERVER/server.py" ] || fail "server.py missing"
-KIND="$(file -b "$APP/Contents/MacOS/AVControl")"
-case "$KIND" in *arm64*) ;; *) fail "app executable is not arm64: $KIND" ;; esac
+# Everything compiled has to run on Apple Silicon and on Intel.
+while IFS= read -r -d '' f; do
+  case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
+  lipo "$f" -verify_arch arm64 x86_64 || fail "not built for both processors: $f ($(lipo -archs "$f"))"
+done < <(find "$APP" -type f \( -perm -u+x -o -name '*.so' -o -name '*.dylib' \) -print0)
 
 # 0. Auto-update wiring: framework embedded, runtime path set, feed + key present.
 [ -d "$APP/Contents/Frameworks/Sparkle.framework" ] || fail "Sparkle.framework missing from the bundle"
@@ -50,15 +53,36 @@ if [ "${SKIP_TESTS:-0}" != "1" ]; then
   python3_for_test="$PY"
   "$python3_for_test" -I "$HERE/../tests/server_smoke_test.py" --python "$PY" --server-dir "$SERVER"
 fi
+# 4b. The same test on Intel, through Rosetta.
+INTEL=0
+if [ "$(uname -m)" = "arm64" ]; then
+  if arch -x86_64 /usr/bin/true 2>/dev/null; then INTEL=1
+  elif [ "${LAUNCH_CHECK:-0}" = "1" ]; then fail "Rosetta is missing, so the Intel side can't be checked"
+  else echo "note: Rosetta isn't installed, so the Intel side wasn't run"; fi
+fi
+if [ "$INTEL" = "1" ] && [ "${SKIP_TESTS:-0}" != "1" ]; then
+  WRAP="$(mktemp -d)/python3"
+  printf '#!/bin/sh\nexec /usr/bin/arch -x86_64 "%s" "$@"\n' "$(cd "$(dirname "$PY")" && pwd)/python3" > "$WRAP"
+  chmod +x "$WRAP"
+  echo "intel python: $("$WRAP" -I -c "import platform, ssl; print(platform.machine(), ssl.OPENSSL_VERSION)")"
+  case "$("$WRAP" -I -c "import platform; print(platform.machine())")" in x86_64) ;; *) fail "that wasn't Intel" ;; esac
+  "$PY" -I "$HERE/../tests/server_smoke_test.py" --python "$WRAP" --server-dir "$SERVER"
+fi
+
 # 5. The app really launches (catches a missing framework / bad signature that
 #    would only crash on a user's Mac). CI sets LAUNCH_CHECK=1.
 if [ "${LAUNCH_CHECK:-0}" = "1" ]; then
-  LOG="$(mktemp)"
-  "$APP/Contents/MacOS/AVControl" >"$LOG" 2>&1 &
-  PID=$!
-  sleep 8
-  if ! kill -0 "$PID" 2>/dev/null; then cat "$LOG"; fail "AVControl exited during launch"; fi
-  kill -TERM "$PID"; wait "$PID" 2>/dev/null || true
-  echo "launch check: app stayed up for 8s"
+  launch() {
+    local log pid
+    log="$(mktemp)"
+    /usr/bin/arch "-$1" "$APP/Contents/MacOS/AVControl" >"$log" 2>&1 &
+    pid=$!
+    sleep 8
+    if ! kill -0 "$pid" 2>/dev/null; then cat "$log"; fail "AVControl exited during launch ($1)"; fi
+    kill -TERM "$pid"; wait "$pid" 2>/dev/null || true
+    echo "launch check: app stayed up for 8s ($1)"
+  }
+  launch "$(uname -m)"
+  if [ "$INTEL" = "1" ]; then sleep 2; launch x86_64; fi
 fi
 echo "verify_app: OK"

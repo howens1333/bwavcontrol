@@ -41,6 +41,9 @@ jobs:
       - name: Swift unit tests
         run: swift test --package-path macos/AVControlApp
 
+      - name: Rosetta, to run the Intel side too
+        run: arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
+
       - name: Build Control Server (verifies the bundle, runs the server test, launches the app)
         run: LAUNCH_CHECK=1 macos/scripts/build_app.sh
 
@@ -50,10 +53,10 @@ jobs:
       - name: Package (DMG for first installs, zip for auto-update)
         run: |
           V="$(tr -d '[:space:]' < VERSION)"
-          macos/scripts/make_dmg.sh "Control Server" "ControlServer-$V-arm64"
+          macos/scripts/make_dmg.sh "Control Server" "ControlServer-$V"
           macos/scripts/make_dmg.sh "Control" "Control-$V"
           cd macos/dist
-          ditto -c -k --sequesterRsrc --keepParent "Control Server.app" "ControlServer-$V-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "Control Server.app" "ControlServer-$V.zip"
           ditto -c -k --sequesterRsrc --keepParent "Control.app" "Control-$V.zip"
 
       # appcast.xml is Control Server's feed (its address is built into every copy
@@ -71,7 +74,7 @@ jobs:
               --version "$V" --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
               --notes-file macos/dist/notes.txt --public-key-file macos/Resources/sparkle_public_key.txt
           }
-          feed "Control Server" "ControlServer-$V-arm64.zip" appcast.xml
+          feed "Control Server" "ControlServer-$V.zip" appcast.xml
           feed "Control" "Control-$V.zip" appcast-control.xml
 
       - uses: actions/upload-artifact@v4
