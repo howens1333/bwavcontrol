@@ -210,27 +210,29 @@
   });
 
   /* ---- Help ---- */
-  var WALL = "Check that the speaker switch on the wall is on.";
-  var TOPICS = [
-    ["No sound from the mic", ["Check that the switch on the mic is on.", "On the Room page, make sure it says On, not Muted.", "Put fresh batteries in the mic.", WALL]],
-    ["Nothing on the TV", ["On the Room page, press TV on or off, then Turn on. Give it 30 seconds.", "Press Reopen Playlister.", "Press the power button on the TV’s own remote."]],
-    ["Video has no sound", ["On the Room page, make sure Playlister says On.", "Slide Playlister up a little.", WALL]],
-    ["Loud squeal", ["Mute the mic right away.", "Move the mic away from the speakers.", "Turn the mic down a little, then unmute it."]],
-    ["Something else", ["On the Room page, press Back to normal.", "Turn the TV off, then turn it on again.", "Press Reopen Playlister and give it a minute."]]
-  ];
+  // The words come from Room Settings. Redrawn only when they change.
+  var topics = [], topicsAre = "", chosen = 0;
   function topic(n) {
     var list = byId("steps"), buttons = byId("topics").children, i;
+    chosen = n;
     for (i = 0; i < buttons.length; i += 1) buttons[i].className = i === n ? "b on" : "b";
-    text(byId("topic"), TOPICS[n][0]);
+    text(byId("topic"), topics[n].title);
     list.innerHTML = "";
-    TOPICS[n][1].forEach(function (step, k) {
+    topics[n].steps.forEach(function (step, k) {
       var li = make("li");
       li.appendChild(make("b", "", String(k + 1))); li.appendChild(make("span", "", step));
       list.appendChild(li);
     });
   }
-  TOPICS.forEach(function (t, n) { var b = make("button", "b", t[0]); tap(b, function () { topic(n); }); byId("topics").appendChild(b); });
-  topic(0);
+  function drawHelp() {
+    var are = JSON.stringify(state.help);
+    if (are === topicsAre) return;
+    topicsAre = are;
+    topics = state.help;
+    byId("topics").innerHTML = "";
+    topics.forEach(function (t, n) { var b = make("button", "b", t.title); tap(b, function () { topic(n); }); byId("topics").appendChild(b); });
+    topic(Math.min(chosen, topics.length - 1));
+  }
 
   /* ---- Admin ---- */
   function toPercent(db) { return Math.max(0, Math.min(100, (db + 60) / 70 * 100)); }
@@ -390,6 +392,7 @@
     show(byId("contact"), !!state.contact);
     byId("contact").innerHTML = "Still not working? Call ";
     byId("contact").appendChild(make("b", "", state.contact));
+    drawHelp();
     drawRoom();
   }
   function poll() {

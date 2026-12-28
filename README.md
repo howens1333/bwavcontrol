@@ -58,7 +58,8 @@ XR12 inputs, an Apple TV remote and the TV. Its server serves nothing from the A
 1. Install Control Server on that Mac. In **Configuration…** choose **Kids Room**, set a **PIN**, then **Save & Restart Server**.
 2. Menu › **Room Settings…**: find the mixer, and name the inputs volunteers should see. **Try it without equipment** runs the whole thing on a pretend mixer.
 3. On the touchscreen open **Admin**, set the faders and EQ, and press **Save as normal**. **Back to normal**, and every night, returns to that.
-4. When Companion is set up on that Mac, enter where each button is (page/row/column) and press **Test**. Until then the TV side says it isn't set up.
+4. **Help page** in Room Settings changes the problems and steps volunteers see, and who to call.
+5. When Companion is set up on that Mac, enter where each button is (page/row/column) and press **Test**. Until then the TV side says it isn't set up.
 
 Volunteers need no PIN, and the server won't let them past each input's limits. The mixer
 is spoken to directly (`xair.py`, UDP 10024), because the sliders need its real levels; the TV

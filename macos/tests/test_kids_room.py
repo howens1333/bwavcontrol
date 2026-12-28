@@ -123,6 +123,14 @@ def main():
         upside = json.loads(json.dumps(setup))
         upside["inputs"]["1"]["lo"] = 5
         check("limits the wrong way round are explained", "Quietest" in save(upside)[1]["message"])
+        check("the Help page starts with the built-in problems", len(room()["help"]) == 5 and room()["help"][0]["title"] == "No sound from the mic")
+        for what, topics, words in (("too many steps", [{"title": "A", "steps": ["x"] * 6}], "1 to 5 steps"), ("no steps", [{"title": "A", "steps": [" "]}], "1 to 5 steps"),
+                                    ("no name", [{"title": "", "steps": ["x"]}], "needs a name"), ("too many problems", [{"title": "A", "steps": ["x"]}] * 7, "1 to 6 problems"),
+                                    ("a step that is too long", [{"title": "A", "steps": ["x" * 101]}], "too long"), ("an empty page", [], "1 to 6 problems")):
+            reply = save(dict(setup, help=topics))
+            check("Help page: %s is explained" % what, reply[0] == 400 and words in reply[1]["message"], reply)
+        check("Help page: something unreadable is refused", [save(dict(setup, help=h))[0] for h in ("x", ["x"], [{"title": "A", "steps": 5}])] == [400] * 3)
+        setup["help"] = [{"title": "  Projector <b>off</b> ", "steps": ["Press  power.", ""]}, {"title": "", "steps": [""]}]
         setup["mixer"] = "127.0.0.1"
         setup["contact"] = "Test Person"
         check("settings save", save(setup)[0] == 200)
@@ -219,6 +227,7 @@ def main():
         check("the server exits for the app to start again", proc.wait(timeout=5) == 75)
         proc = launch()
         until(lambda: room()["mixer"] == "ok")
+        check("an edited Help page survives a restart", room()["help"] == [{"title": "Projector <b>off</b>", "steps": ["Press power."]}], room()["help"])
         check("settings survive a restart", room()["contact"] == "Test Person" and room()["normal"] is True)
         check("old admin sessions don't", call("GET", "/api/room/admin", X_AVControl_Admin=admin)[0] == 401)
         proc.send_signal(signal.SIGTERM)

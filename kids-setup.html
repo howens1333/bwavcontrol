@@ -30,6 +30,9 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 10px;text-align:left
 thead th{font-size:13px;font-weight:600;color:#b4b7bd}tbody tr:last-child>*{border-bottom:0}
 td input[type=text]{width:150px}.scroll{overflow-x:auto}
 .wide{grid-column:1/-1}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px}
+.topic{padding:14px}.topic .top{display:flex;gap:8px;margin-bottom:10px}.topic .top input{flex:1;width:auto;min-width:0;font-weight:600}
+textarea{display:block;width:100%;height:150px;padding:9px 10px;border:1px solid #6b6e75;border-radius:8px;background:#1b1c1f;color:#f0f2f5;font:inherit;line-height:1.5;resize:vertical}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:12px 22px;border-radius:24px;background:#3a4a66;font-weight:600;opacity:0;visibility:hidden;transition:opacity .2s;z-index:20}
 .toast.show{opacity:1;visibility:visible}.toast.err{background:#85424a}.toast.ok{background:#1d5941}
 .locked{padding:80px 24px;text-align:center}.locked .b{margin-top:16px}
@@ -38,7 +41,7 @@ td input[type=text]{width:150px}.scroll{overflow-x:auto}
 </head>
 <body>
 <div class="bar"><h1>Kids Room Settings</h1>
-<div class="tabs" id="tabs" hidden><button type="button" data-tab="roomTab" class="on">Room</button><button type="button" data-tab="mixerTab">Mixer</button></div>
+<div class="tabs" id="tabs" hidden><button type="button" data-tab="roomTab" class="on">Room</button><button type="button" data-tab="mixerTab">Mixer</button><button type="button" data-tab="helpTab">Help page</button></div>
 <button type="button" class="b main" id="save" hidden>Save</button></div>
 <div class="locked" id="locked"><p id="lockedText">These settings need the PIN.</p><button type="button" class="b main" id="unlock">Enter PIN</button></div>
 
@@ -55,7 +58,6 @@ td input[type=text]{width:150px}.scroll{overflow-x:auto}
       <div class="r"><label for="soundAt">Put the sound back to normal<span class="n">Clear the time to turn it off</span></label><input type="time" id="soundAt"></div>
       <div class="r"><label for="tvOffAt">Turn the TV off<span class="n">Needs a separate Off button in Companion, not a toggle</span></label><input type="time" id="tvOffAt"></div>
     </div></section>
-    <section><h2>Help page</h2><div class="box"><div class="r"><label for="contact">Who to call</label><input type="text" id="contact" maxlength="80" placeholder="Name and number"></div></div></section>
   </div>
   <div><section><h2>Companion buttons</h2><div class="box" id="buttons"></div><p class="note">Where each button is in Companion, as page/row/column, such as 1/0/3. Leave one blank until you've made it. Save before testing.</p></section></div>
 </div>
@@ -66,6 +68,12 @@ td input[type=text]{width:150px}.scroll{overflow-x:auto}
     <tbody id="inputs"></tbody></table></div>
     <p class="note">Volunteers only see the inputs you tick, and their slider runs from Quietest to Loudest. Normal is blank until you save one. Set EQ and faders on the touchscreen under Admin, then press Save as normal there or below.</p></section>
   <section class="wide"><button type="button" class="b" id="capture">Save the mixer as it is now as normal</button></section>
+</div>
+<div class="page" id="helpTab" hidden>
+  <section class="wide"><div class="box"><div class="r"><label for="contact">Who to call<span class="n">Shown under every answer. Leave it blank to hide it.</span></label><input type="text" id="contact" maxlength="80" placeholder="Name and number"></div></div></section>
+  <section class="wide"><h2>What's wrong?</h2><div class="topics" id="topics"></div>
+    <p class="note" id="helpNote"></p></section>
+  <section class="wide"><button type="button" class="b" id="addTopic">Add a problem</button> <button type="button" class="b" id="originalHelp">Put the original wording back</button></section>
 </div>
 <script src="/ui.js"></script>
 <script src="/pin.js"></script>

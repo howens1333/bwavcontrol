@@ -55,6 +55,22 @@ ASSET = re.compile(r"^/assets/[\w-]+\.(?:png|webp)$")
 
 # ---- settings ----------------------------------------------------------------
 
+# The Help page until someone edits it in Room Settings. The limits are what
+# still fits the touchscreen without scrolling.
+HELP_TOPICS, HELP_STEPS, HELP_TITLE, HELP_STEP = 6, 5, 30, 100
+_WALL = "Check that the speaker switch on the wall is on."
+HELP = [
+    {"title": "No sound from the mic", "steps": ["Check that the switch on the mic is on.", "On the Room page, make sure it says On, not Muted.",
+                                                 "Put fresh batteries in the mic.", _WALL]},
+    {"title": "Nothing on the TV", "steps": ["On the Room page, press TV on or off, then Turn on. Give it 30 seconds.", "Press Reopen Playlister.",
+                                             "Press the power button on the TV’s own remote."]},
+    {"title": "Video has no sound", "steps": ["On the Room page, make sure Playlister says On.", "Slide Playlister up a little.", _WALL]},
+    {"title": "Loud squeal", "steps": ["Mute the mic right away.", "Move the mic away from the speakers.", "Turn the mic down a little, then unmute it."]},
+    {"title": "Something else", "steps": ["On the Room page, press Back to normal.", "Turn the TV off, then turn it on again.",
+                                          "Press Reopen Playlister and give it a minute."]},
+]
+
+
 def _default_input(name="", show=False, lo=-30, hi=0):
     # normal/muted/eq/lowCut stay None until someone saves a normal: nothing made up is ever sent.
     return {"name": name, "show": show, "lo": lo, "hi": hi, "normal": None, "muted": None, "eq": None, "lowCut": None}
@@ -65,7 +81,7 @@ def _defaults():
     inputs["1"] = _default_input("Microphone", True)
     inputs["5-6"] = _default_input("Playlister", True)
     inputs[MAIN] = _default_input("Speakers")
-    return {"mixer": "", "appleTV": "", "contact": "", "tvOffAt": "21:00", "soundAt": "03:00",
+    return {"mixer": "", "appleTV": "", "contact": "", "tvOffAt": "21:00", "soundAt": "03:00", "help": HELP,
             "inputs": inputs, "buttons": {b: "" for b in BUTTONS}}
 
 
@@ -81,6 +97,33 @@ def _text(value, limit):
     return " ".join(value.split())[:limit]
 
 
+def _whole(value, limit, what):
+    """Like _text, but says so instead of cutting an instruction short."""
+    text = _text(value, 1000)
+    if len(text) > limit:
+        raise ValueError("Help page: shorten “%s…” to %d letters. %s is too long to fit." % (text[:24], limit, what))
+    return text
+
+
+def _clean_help(topics):
+    if not isinstance(topics, list):
+        raise ValueError("The Help page isn't readable.")
+    out = []
+    for topic in topics:
+        title = _whole(topic.get("title", ""), HELP_TITLE, "The problem")
+        steps = [s for s in (_whole(step, HELP_STEP, "The step") for step in topic.get("steps", [])) if s]
+        if not title and not steps:
+            continue
+        if not title:
+            raise ValueError("Help page: every problem needs a name.")
+        if not 1 <= len(steps) <= HELP_STEPS:
+            raise ValueError("Help page: “%s” needs 1 to %d steps." % (title, HELP_STEPS))
+        out.append({"title": title, "steps": steps})
+    if not 1 <= len(out) <= HELP_TOPICS:
+        raise ValueError("The Help page needs 1 to %d problems." % HELP_TOPICS)
+    return out
+
+
 def _clean(data):
     """Checked settings; raises ValueError with something a person can act on."""
     out = _defaults()
@@ -91,6 +134,7 @@ def _clean(data):
         if not HOST.match(out[key]):
             raise ValueError("The %s address isn't valid." % label)
     out["contact"] = _text(data.get("contact", ""), 80)
+    out["help"] = _clean_help(data.get("help", HELP))
     for key in ("tvOffAt", "soundAt"):
         out[key] = _text(data.get(key, out[key]), 5)
         if out[key] and not CLOCK.match(out[key]):
@@ -422,7 +466,7 @@ def _view():
             return None if d is None else round(max(0.0, min(100.0, (d - item["lo"]) / span * 100)), 1)
         inputs.append({"id": key, "name": item["name"], "level": level(db), "normal": level(item["normal"]), "muted": _muted(key)})
     demo = _demo()
-    return {"title": TITLE, "demo": demo, "contact": s["contact"],
+    return {"title": TITLE, "demo": demo, "contact": s["contact"], "help": s["help"],
             "mixer": "unset" if not s["mixer"] else "ok" if mixer.online else "down",
             "inputs": inputs, "normal": _saved(),
             "remote": {k: demo or bool(s["buttons"][k]) for k in KEYS},
@@ -445,6 +489,7 @@ def _admin_view(until):
 
 def _setup_view():
     return {"settings": _settings,
+            "help": {"original": HELP, "topics": HELP_TOPICS, "steps": HELP_STEPS, "title": HELP_TITLE, "step": HELP_STEP},
             "status": {"mixer": "unset" if not _settings["mixer"] else "ok" if mixer.online else "down",
                        "model": mixer.model, "demo": _demo(),
                        "companion": {None: "unset", True: "ok", False: "down"}[_reach["companion"]],

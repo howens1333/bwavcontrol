@@ -1,7 +1,7 @@
 /* Kids Room settings, opened from Control Server's menu on the Mac. */
 (function () {
   "use strict";
-  var toast = window.AV.toast, token = "", settings = null, dirty = false;
+  var toast = window.AV.toast, token = "", settings = null, help = null, dirty = false;
   var BUTTONS = [["tvOn", "TV on"], ["tvOff", "TV off"], ["wake", "Wake the Apple TV"], ["playlister", "Open Playlister"], ["up", "Up"], ["down", "Down"],
     ["left", "Left"], ["right", "Right"], ["ok", "OK"], ["back", "Go back"], ["play", "Play or pause"]];
   var TEXTS = ["mixer", "appleTV", "contact", "soundAt", "tvOffAt"];
@@ -52,6 +52,8 @@
   function demoChanged() { byId("mixer").disabled = byId("find").disabled = byId("demo").checked; }
   function fill(reply) {
     settings = reply.settings;
+    help = reply.help;
+    drawTopics();
     TEXTS.forEach(function (id) { byId(id).value = settings[id]; });
     byId("demo").checked = settings.mixer === "demo";
     if (byId("demo").checked) byId("mixer").value = "";
@@ -60,6 +62,31 @@
     drawInputs();
     status(reply.status);
     dirty = false;
+  }
+  function drawTopics() {
+    var box = byId("topics"), list = settings.help;
+    function button(words, label, off, run) {
+      var b = make("button", "b", words);
+      b.setAttribute("aria-label", label); b.title = label; b.disabled = off;
+      b.onclick = function () { run(); dirty = true; drawTopics(); };
+      return b;
+    }
+    box.innerHTML = "";
+    list.forEach(function (topic, n) {
+      var card = make("div", "box topic"), top = make("div", "top"), title = make("input"), steps = make("textarea"), name = topic.title || "this problem";
+      title.type = "text"; title.maxLength = help.title; title.value = topic.title; title.placeholder = "What’s wrong";
+      title.setAttribute("aria-label", "Problem " + (n + 1));
+      title.oninput = function () { topic.title = title.value; };
+      steps.value = topic.steps.join("\n"); steps.placeholder = "One step per line";
+      steps.setAttribute("aria-label", "Steps for " + name + ", one per line");
+      steps.oninput = function () { topic.steps = steps.value.split("\n"); };
+      top.appendChild(title);
+      top.appendChild(button("↑", "Move " + name + " up", n === 0, function () { list.splice(n - 1, 0, list.splice(n, 1)[0]); }));
+      top.appendChild(button("Remove", "Remove " + name, list.length === 1, function () { list.splice(n, 1); }));
+      card.appendChild(top); card.appendChild(steps); box.appendChild(card);
+    });
+    byId("addTopic").disabled = list.length >= help.topics;
+    byId("helpNote").textContent = "One step per line. Up to " + help.topics + " problems with " + help.steps + " steps each, so it fits the touchscreen. The touchscreen changes when you press Save.";
   }
   function field(type, value, label, set) {
     var node = make("input");
@@ -126,6 +153,18 @@
         box.appendChild(use);
       });
     });
+  };
+  byId("addTopic").onclick = function () {
+    settings.help.push({ title: "", steps: [] });
+    dirty = true;
+    drawTopics();
+    byId("topics").lastChild.querySelector("input").focus();
+  };
+  byId("originalHelp").onclick = function () {
+    if (!window.confirm("Replace everything here with the original wording? Nothing changes on the touchscreen until you press Save.")) return;
+    settings.help = JSON.parse(JSON.stringify(help.original));
+    dirty = true;
+    drawTopics();
   };
   byId("capture").onclick = function () {
     function go() {
