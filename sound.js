@@ -129,7 +129,14 @@
 
   // ---------- wiring ----------
 
-  $("record").onclick = () => change("/api/spl/" + (state && state.recorder && state.recorder.active ? "stop" : "start"));
+  // Stopping takes a second tap within 4 seconds, in place of the PIN.
+  let stopping = 0;
+  $("record").onclick = () => {
+    const active = state && state.recorder && state.recorder.active;
+    if (active && Date.now() - stopping > 4000) { stopping = Date.now(); say("Tap Stop again to end this recording.", true); setTimeout(() => { if ($("note").textContent.startsWith("Tap Stop again")) say(""); }, 4000); return; }
+    stopping = 0;
+    change("/api/spl/" + (active ? "stop" : "start"));
+  };
   $("editPlan").onclick = () => {
     const s = state.recorder.schedule;
     $("planOn").checked = s.enabled; $("planDay").value = s.weekday; $("planFrom").value = field(s.startMinutes); $("planTo").value = field(s.endMinutes);

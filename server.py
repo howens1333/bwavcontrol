@@ -831,7 +831,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
 
         # Never hand out source files over the network.
-        if path.endswith(".py"):
+        if path.endswith(".py") or path in room.ONLY_KIDS:
             self.send_error(404)
             return
 
@@ -852,8 +852,7 @@ class Handler(SimpleHTTPRequestHandler):
             pin.enter(self)
             return
         if urlparse(self.path).path == "/api/reaper/restart":
-            if pin.allow(self):
-                reaper.restart(self)
+            reaper.restart(self)        # the button asks for a second tap
             return
         if not self._proxy_companion_if_needed():
             self.send_error(405)

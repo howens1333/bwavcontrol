@@ -48,6 +48,8 @@ HOST = re.compile(r"^[A-Za-z0-9.-]{0,100}$")
 
 PAGES = {"/": "/kids.html", "/index.html": "/kids.html", "/setup": "/kids-setup.html"}
 FILES = {"/kids.html", "/kids.css", "/kids.js", "/kids-setup.html", "/kids-setup.js", "/pin.js", "/ui.js"}
+# What the Auditorium's server must not hand out as plain files.
+ONLY_KIDS = {f for f in FILES if f.startswith("/kids")}
 ASSET = re.compile(r"^/assets/[\w-]+\.(?:png|webp)$")
 
 

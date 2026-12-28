@@ -447,8 +447,6 @@ def post(handler, path):
         handler.close_connection = True
         handler.send_json(403, {"message": "Not allowed."})
         return True
-    if not pin.allow(handler):
-        return True
     if not _recorder:
         handler.send_json(503, {"message": "Recordings are unavailable on the server."})
         return True

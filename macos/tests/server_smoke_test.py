@@ -71,6 +71,8 @@ class MockCompanion(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    do_POST = do_GET
+
 
 class MockWebSocket(socketserver.BaseRequestHandler):
     def handle(self):
@@ -568,6 +570,9 @@ def main():
         proc = launch(args.python, server_py, env)
         check("restart immediately rebinds 8080 (no TIME_WAIT failure)", wait_port(proc))
 
+        check("the Kids Room is not part of this server", [http(p)[0] for p in
+              ("/kids.html", "/kids.js", "/kids.css", "/kids-setup.html", "/kids-setup.js", "/setup", "/api/room", "/api/room/setup")] == [404] * 8
+              and http("/api/room/normal", "POST", b"{}", {"X-AVControl": "1"})[0] == 405 and b"kids" not in http("/")[2].lower())
         check("welcome screen uses the settings", json.loads(http("/api/welcome")[2]) == {"minutes": 30, "title": "Hello"})
 
         # 8b. With a PIN set (this server was restarted with one).
@@ -578,12 +583,16 @@ def main():
         whole_off = "/companion/api/location/1/0/8/press"
         seen.clear()
         check("pin: viewing stays open", http("/live.html")[0] == 200 and http("/api/announcements")[0] == 200)
-        check("pin: control is refused without it",
-              http(press, "POST", b"")[0] == 401 and http("/companion/")[0] == 401
-              and http("/api/reaper/restart", "POST", b"", {"X-AVControl": "1"})[0] == 401)
+        codes = [http(p, "POST", b"")[0] for p in (whole_off, "/companion/api/location/1/0/7/press", "/companion/api/location/01/0/%38/press",
+                 "/companion/api/location/1/0/8/down", "/companion/api/location/1/0/4/down", "/companion/press/bank/1/8", "/companion/api/location/1/0/4/press/../../8/press")]
+        check("pin: whole-system power and the rest of Companion are refused without it", codes == [401] * 7 and http("/companion/")[0] == 401, codes)
+        check("pin: another website can't press buttons", http(press, "POST", b"", {"Origin": "http://elsewhere.example"})[0] == 401)
         check("pin: a made-up unlock cookie is refused",
               http("/companion/", headers={"Cookie": "avcontrol_unlock=9999999999.abc"})[0] == 401)
-        check("pin: nothing reached Companion while locked", not seen)
+        check("pin: nothing reached Companion while locked", not seen, seen)
+        check("pin: ordinary buttons don't need it", http(press, "POST", b"")[0] != 401 and len(seen) == 1
+              and http(press, "POST", b"", {"Origin": "http://127.0.0.1:8080"})[0] != 401, seen)
+        check("pin: recording doesn't need it", all(http("/api/spl/" + p, "POST", b"", {"X-AVControl": "1"})[0] == 200 for p in ("start", "stop")))
         check("pin: wrong PIN refused", try_pin("0000")[0] == 403)
         st, h, _ = try_pin("2468")
         cookie = h.get("Set-Cookie", "")
@@ -613,8 +622,8 @@ def main():
                  (whole_off, "/companion/api/location/1/0/7/press", "/companion/api/location/01/0/%38/press")]
         check("pin: whole-system power needs the PIN again on an unlocked device", codes == [401] * 3, codes)
         once = json.loads(try_pin("2468")[2])["pass"]
-        check("letting in a Mac and recording need the PIN", all(http(p, "POST", b'{"id":"booth-imac-0001"}', {"X-AVControl": "1"})[0] == 401
-              for p in ("/api/devices/pair", "/api/devices/forget", "/api/spl/start", "/api/spl/stop", "/api/spl/schedule"))
+        check("letting in a Mac and importing recordings need the PIN", all(http(p, "POST", b'{"id":"booth-imac-0001"}', {"X-AVControl": "1"})[0] == 401
+              for p in ("/api/devices/pair", "/api/devices/forget"))
               and http("/api/spl/import", "PUT", b"x")[0] == 401)
         check("changing guides needs the PIN", http("/api/guides", "PUT", b'{"guides": []}')[0] == 401)
         withpass = dict(unlocked, **{"X-AVControl-Pass": once})

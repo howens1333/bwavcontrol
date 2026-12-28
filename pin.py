@@ -1,12 +1,14 @@
-"""Optional PIN for anything that controls equipment.
+"""Optional PIN for whole-system power, and for what could lose work or let someone in.
 
 The PIN comes from the environment only (the Mac app's Configuration window);
 never write it in this repository, which is public. With no PIN set, nothing
-is locked. Entering it unlocks that one device for UNLOCK_HOURS, or until the
-server restarts. Viewing pages never needs it.
+is locked. Viewing pages and pressing ordinary buttons (cameras, lights,
+screens, recording, Reaper) never needs it.
 
-Whole-system power is stricter: it needs the PIN every single time, even on an
-unlocked device. Each correct PIN gives one short-lived, single-use pass.
+Whole-system power needs the PIN every single time. Each correct PIN gives one
+short-lived, single-use pass. Changing guides, letting in a Mac and Companion's
+own admin pages need it once: entering it unlocks that one device for
+UNLOCK_HOURS, or until the server restarts.
 """
 import hashlib
 import hmac
@@ -16,7 +18,7 @@ import re
 import secrets
 import threading
 import time
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 PIN = os.environ.get("AVCONTROL_PIN", "").strip()
 UNLOCK_HOURS = 12
@@ -29,6 +31,7 @@ _COOKIE = re.compile(r"(?:^|;)\s*" + COOKIE + r"=([0-9]{1,12}\.[0-9a-f]{64})\s*(
 PASS_SECONDS = 30
 # Companion page/row/column of Whole System On and Off (see services.html).
 EVERY_TIME = re.compile(r"^/api/location/0*1/0*0/0*[78]/")
+PRESS = re.compile(r"/api/location/[0-9]{1,3}/[0-9]{1,3}/[0-9]{1,3}/press")
 
 _key = secrets.token_bytes(32)
 _lock = threading.Lock()
@@ -54,7 +57,7 @@ def unlocked(handler):
 
 
 def allow(handler):
-    """True if this device may control equipment; otherwise answers 401."""
+    """True if this device is unlocked; otherwise answers 401."""
     if unlocked(handler):
         return True
     handler.close_connection = True
@@ -62,11 +65,22 @@ def allow(handler):
     return False
 
 
+def _from_our_page(handler):
+    """Browsers say which site a press comes from; another website's isn't ours."""
+    origin = handler.headers.get("Origin")
+    return not origin or urlparse(origin).netloc.lower() == handler.headers.get("Host", "").lower()
+
+
 def allow_companion(handler, path):
-    """allow(), plus a fresh PIN if `path` presses whole-system power."""
+    """Ordinary button presses are open, whole-system power needs a fresh PIN,
+    and the rest of Companion (its admin pages can change anything) allow()."""
+    plain = unquote(path)
+    if (handler.command == "POST" and PRESS.fullmatch(plain) and not EVERY_TIME.match(plain)
+            and not handler.headers.get("Upgrade") and _from_our_page(handler)):
+        return True
     if not allow(handler):
         return False
-    if not PIN or not EVERY_TIME.match(unquote(path)):
+    if not PIN or not EVERY_TIME.match(plain):
         return True
     if take_pass(handler):
         return True

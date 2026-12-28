@@ -137,7 +137,7 @@ the editor there, then run `macos/scripts/update_playbook.py`.
 
 Open the server's address in Safari, tap Share, **Add to Home Screen**, and leave
 **Open as Web App** on. Opened from that icon there is no address bar or tabs. It still
-needs the server's network. It counts as its own browser, so it asks for the PIN once.
+needs the server's network. It counts as its own browser, so where the PIN is needed it asks once more.
 
 ## Devices on any Mac
 
@@ -155,7 +155,7 @@ for the protocol and `DeviceHost.swift` for the Mac side.
 | What | Where |
 |---|---|
 | Planning Center Client ID + token | `~/Library/Application Support/AVControl/credentials.json`, readable only by your Mac user, excluded from backups (set in *Configuration…*). Never in the repo, the app, or the logs. |
-| Touchscreen PIN | Optional, set in *Configuration…*. Needed on each device, once every 12 hours, before it can control equipment; asked every time for whole-system power. Never write it in the repo. |
+| Touchscreen PIN | Optional, set in *Configuration…*. Asked every time for whole-system power, and once every 12 hours on each device to change guides, let in a Mac or open Companion's own pages. Cameras, lights, screens, recording and Reaper never ask. Never write it in the repo. |
 | Mics on Today's Plan | *Configuration… › Edit Mics…*: names, packs and their order. Kept on that Mac, never in the repo. |
 | Welcome screen | Off, or after 15 minutes to 2 hours without a touch, with your own message. Tapping the logo shows it any time. |
 | Reaper Mac address | Usually blank: a Mac that shares its devices is found by itself. Only for a Mac that runs its own Control Server, with the same PIN. |

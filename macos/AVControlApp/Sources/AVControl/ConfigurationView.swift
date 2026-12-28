@@ -7,7 +7,7 @@ import AVControlCore
 @MainActor
 struct ConfigurationView: View {
     @EnvironmentObject private var model: AppModel
-    @AppStorage(SettingsKey.room) private var room = Room.auditorium
+    @State private var room = Room.current()        // takes effect only on Save
     @AppStorage(SettingsKey.companionHost) private var companionHost = ""
     @AppStorage(SettingsKey.companionPort) private var companionPort = ""
     @AppStorage(SettingsKey.reaperHost) private var reaperHost = ""
@@ -56,7 +56,7 @@ struct ConfigurationView: View {
                             prompt: Text(hasPIN ? "Saved — leave blank to keep" : "Off"))
                 Text(room == .kids
                      ? "Needed for Admin and Room Settings, which lock again after 5 minutes. Volunteers never need it."
-                     : "Asked once every 12 hours on each device before it can control equipment, and every time for whole-system power. Viewing pages never needs it.")
+                     : "Asked every time for whole-system power, and once every 12 hours on each device to change guides or let in a Mac. Nothing else needs it.")
                     .font(.caption).foregroundStyle(.secondary)
                 if hasPIN {
                     Button("Remove PIN") {
@@ -150,9 +150,8 @@ struct ConfigurationView: View {
         }
         .formStyle(.grouped)
         .onChange(of: room) { _ in
-            model.roomChanged()
             messageIsError = false
-            message = "Click Save & Restart Server to switch rooms."
+            message = room == Room.current() ? nil : "Click Save & Restart Server to make this Mac run the \(room.title)."
         }
         .onChange(of: moreFolders) { GuidesFolder.save($0) }
         .onChange(of: mics) { Mic.save($0) }
@@ -189,6 +188,10 @@ struct ConfigurationView: View {
                 messageIsError = true
                 message = "The PIN must be 4 to 8 digits."
                 return
+            }
+            if room != Room.current() {
+                UserDefaults.standard.set(room.rawValue, forKey: SettingsKey.room)
+                model.roomChanged()
             }
             if !newPIN.isEmpty { try CredentialStore.save(newPIN, for: .controlPIN) }
             if !id.isEmpty { try CredentialStore.save(id, for: .clientID) }
