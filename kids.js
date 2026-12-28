@@ -240,6 +240,7 @@
     var words = { sending: "Calling downstairs…", sent: "Sent. Waiting for someone downstairs.", late: "Nobody has answered yet." + phone,
       lost: "Can’t reach downstairs right now." + phone, seen: call.by ? "Someone’s on it: " + call.by : "Someone’s on it" }[call.state];
     show(byId("calling"), !!words && view !== "admin");
+    show(byId("top"), !words || view === "admin");
     setClass(byId("calling"), call.state === "seen" ? "card calling seen" : "card calling");
     if (words) text(byId("callingText"), words);
     text(byId("callingStop"), call.state === "seen" ? "OK" : "Never mind");
