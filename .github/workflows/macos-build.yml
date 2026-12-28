@@ -6,6 +6,10 @@ name: Build Mac apps
 # appcast.xml that make every installed Control Server and Control offer the update.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Which Mac to build on (macos-15-intel or macos-14 if macos-15 has a long queue)
+        default: macos-15
   push:
     tags: ["v*"]
 
@@ -14,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15   # Apple Silicon
+    runs-on: ${{ inputs.runner || 'macos-15' }}   # macos-15 is Apple Silicon
     timeout-minutes: 40
     env:
       SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
@@ -42,7 +46,7 @@ jobs:
         run: swift test --package-path macos/AVControlApp
 
       - name: Rosetta, to run the Intel side too
-        run: arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
+        run: test "$(uname -m)" = x86_64 || arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
 
       - name: Build Control Server (verifies the bundle, runs the server test, launches the app)
         run: LAUNCH_CHECK=1 macos/scripts/build_app.sh
