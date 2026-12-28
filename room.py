@@ -5,6 +5,7 @@ server.py serves this room's pages and nothing from the Auditorium.
 
 The mixer is spoken to directly (xair.py) so the sliders show its real levels.
 The TV and Apple TV go through Companion buttons, chosen in Room Settings.
+The lights are presets of an ETC Paradigm, turned on directly (paradigm.py).
 
 Volunteers' controls need no PIN and can't pass the limits set for each input,
 which are enforced here. Admin and settings need the PIN, and lock again after
@@ -22,6 +23,7 @@ import time
 from datetime import datetime
 
 import kids_calls
+import paradigm
 import pin
 import xair
 
@@ -41,6 +43,7 @@ _DATA_FILE = os.path.join(os.environ.get("AVCONTROL_DATA_DIR") or os.path.dirnam
 # Input id -> mixer channels. 5 to 12 are used as stereo pairs.
 CHANNELS = {"1": (1,), "2": (2,), "3": (3,), "4": (4,), "5-6": (5, 6), "7-8": (7, 8), "9-10": (9, 10), "11-12": (11, 12)}
 MAIN = "main"
+MAX_LIGHTS = 4                      # what fits in a row on the touchscreen
 KEYS = ("up", "down", "left", "right", "ok", "back", "play")
 BUTTONS = ("tvOn", "tvOff", "wake", "playlister") + KEYS
 PLACE = re.compile(r"^[1-9]\d?/\d{1,2}/\d{1,2}$")
@@ -83,7 +86,7 @@ def _defaults():
     inputs["5-6"] = _default_input("Playlister", True)
     inputs[MAIN] = _default_input("Speakers")
     return {"mixer": "", "appleTV": "", "contact": "", "tvOffAt": "21:00", "soundAt": "03:00", "help": HELP,
-            "inputs": inputs, "buttons": {b: "" for b in BUTTONS}}
+            "inputs": inputs, "buttons": {b: "" for b in BUTTONS}, "lights": {"address": "", "presets": []}}
 
 
 def _number(value, low, high):
@@ -125,6 +128,24 @@ def _clean_help(topics):
     return out
 
 
+def _clean_lights(given):
+    if not isinstance(given, dict) or not isinstance(given.get("presets", []), list):
+        raise ValueError("The Lights settings aren't readable.")
+    address, presets = _text(given.get("address", ""), 100), []
+    if not HOST.match(address):
+        raise ValueError("The lights address isn't valid.")
+    for item in given.get("presets", [])[:100]:
+        number, name, show = item.get("id"), _text(item.get("name", ""), 16), item.get("show") is True
+        if type(number) is not int or not 0 <= number <= 9999 or number in [p["id"] for p in presets]:
+            raise ValueError("The Lights settings aren't readable.")
+        if show and not name:
+            raise ValueError("Lights: give every preset on the touchscreen a name.")
+        presets.append({"id": number, "name": name, "show": show, "ask": item.get("ask") is True})
+    if sum(p["show"] for p in presets) > MAX_LIGHTS:
+        raise ValueError("Lights: only %d presets fit on the touchscreen." % MAX_LIGHTS)
+    return {"address": address, "presets": presets}
+
+
 def _clean(data):
     """Checked settings; raises ValueError with something a person can act on."""
     out = _defaults()
@@ -136,6 +157,7 @@ def _clean(data):
             raise ValueError("The %s address isn't valid." % label)
     out["contact"] = _text(data.get("contact", ""), 80)
     out["help"] = _clean_help(data.get("help", HELP))
+    out["lights"] = _clean_lights(data.get("lights", {}))
     for key in ("tvOffAt", "soundAt"):
         out[key] = _text(data.get(key, out[key]), 5)
         if out[key] and not CLOCK.match(out[key]):
@@ -329,6 +351,30 @@ def save_normal():
     return True
 
 
+# ---- lights ------------------------------------------------------------------------
+
+lights = None                       # set by start()
+_fake_lights = None
+
+
+def _connect_lights():
+    global _fake_lights
+    if _demo():
+        import paradigm_sim
+        _fake_lights = _fake_lights or paradigm_sim.FakeParadigm()
+        lights.connect("127.0.0.1", _fake_lights.port)
+    else:
+        lights.connect(_settings["lights"]["address"])
+
+
+def _light_buttons():
+    """The presets volunteers see: the ones chosen, or the first few until someone chooses."""
+    chosen = _settings["lights"]["presets"]
+    if chosen:
+        return [p for p in chosen if p["show"]]
+    return [{"id": p["id"], "name": p["name"], "ask": False} for p in lights.presets[:MAX_LIGHTS]]
+
+
 # ---- TV and Apple TV, through Companion ------------------------------------------
 
 _reach = {"companion": None, "appleTV": None}       # None = not set up or not checked yet
@@ -444,10 +490,12 @@ def _nights():
 
 
 def start():
-    global mixer
+    global mixer, lights
     _load()
     mixer = xair.Mixer(_watched())
     _connect()
+    lights = paradigm.Lights()
+    _connect_lights()
     for job in (_checks, _nights):
         threading.Thread(target=job, daemon=True).start()
 
@@ -470,6 +518,9 @@ def _view():
     return {"title": TITLE, "demo": demo, "contact": s["contact"], "help": s["help"], "call": kids_calls.view(),
             "mixer": "unset" if not s["mixer"] else "ok" if mixer.online else "down",
             "inputs": inputs, "normal": _saved(),
+            "lights": None if not lights.host else {
+                "state": {None: "reading", True: "ok", False: "down"}[lights.online],
+                "presets": [{"id": p["id"], "name": p["name"], "ask": p["ask"], "on": lights.is_on(p["id"])} for p in _light_buttons()]},
             "remote": {k: demo or bool(s["buttons"][k]) for k in KEYS},
             "tv": demo or bool(s["buttons"]["tvOn"] and s["buttons"]["tvOff"]),
             "playlister": demo or bool(s["buttons"]["playlister"]),
@@ -491,7 +542,9 @@ def _admin_view(until):
 def _setup_view():
     return {"settings": _settings,
             "help": {"original": HELP, "topics": HELP_TOPICS, "steps": HELP_STEPS, "title": HELP_TITLE, "step": HELP_STEP},
-            "status": {"calls": kids_calls.view()["can"], "mixer": "unset" if not _settings["mixer"] else "ok" if mixer.online else "down",
+            "lights": {"found": lights.presets, "most": MAX_LIGHTS},
+            "status": {"lights": "unset" if not lights.host else {None: "unset", True: "ok", False: "down"}[lights.online],
+                       "calls": kids_calls.view()["can"], "mixer": "unset" if not _settings["mixer"] else "ok" if mixer.online else "down",
                        "model": mixer.model, "demo": _demo(),
                        "companion": {None: "unset", True: "ok", False: "down"}[_reach["companion"]],
                        "appleTV": {None: "unset", True: "ok", False: "down"}[_reach["appleTV"]],
@@ -550,6 +603,17 @@ def _volunteer(handler, action, body):
     if action == "stopcall":
         kids_calls.stop()
         handler.send_json(200, _view())
+        return
+    if action == "lights":
+        chosen = next((p for p in _light_buttons() if p["id"] == body.get("id")), None)
+        if not chosen or type(body["id"]) is not int:
+            raise ValueError("That isn't a control in this room.")
+        result = lights.activate(chosen["id"])
+        if result == "ok":
+            handler.send_json(200, _view())
+        else:
+            handler.send_json(502, {"message": "The lights didn't change. Use the wall panel." if result == "refused"
+                                    else "The lights aren't answering. Use the wall panel."})
         return
     if action in ("key", "tv", "playlister", "retry"):
         if action == "key" and body.get("key") in KEYS:
@@ -637,9 +701,12 @@ def _save_settings(handler, body):
     settings = _clean(body)
     with _lock:
         moved = settings["mixer"] != _settings["mixer"]
+        relit = moved or settings["lights"]["address"] != _settings["lights"]["address"]
         _store(settings)
         if moved:
             _connect()
+        if relit:
+            _connect_lights()
         _reach.update(companion=None, appleTV=None)
         _misses.update(companion=0, appleTV=0)
     threading.Thread(target=_check, daemon=True).start()
@@ -688,7 +755,7 @@ def handle(handler, method, path, send_file):
         return
     try:
         body = _body(handler)
-        volunteer = re.match(r"^/api/room/(level|mute|normal|key|tv|playlister|retry|call|stopcall)$", path)
+        volunteer = re.match(r"^/api/room/(level|mute|normal|key|tv|playlister|retry|call|stopcall|lights)$", path)
         admin = re.match(r"^/api/room/admin/([a-z]+)$", path)
         if method == "POST" and volunteer:
             _volunteer(handler, volunteer.group(1), body)

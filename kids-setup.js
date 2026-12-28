@@ -1,7 +1,7 @@
 /* Kids Room settings, opened from Control Server's menu on the Mac. */
 (function () {
   "use strict";
-  var toast = window.AV.toast, token = "", settings = null, help = null, dirty = false;
+  var toast = window.AV.toast, token = "", settings = null, help = null, found = "", dirty = false;
   var BUTTONS = [["tvOn", "TV on"], ["tvOff", "TV off"], ["wake", "Wake the Apple TV"], ["playlister", "Open Playlister"], ["up", "Up"], ["down", "Down"],
     ["left", "Left"], ["right", "Right"], ["ok", "OK"], ["back", "Go back"], ["play", "Play or pause"]];
   var TEXTS = ["mixer", "appleTV", "contact", "soundAt", "tvOffAt"];
@@ -46,6 +46,7 @@
   function status(s) {
     word(byId("mixerState"), s.mixer, s.demo ? "Demo" : "Working: " + s.model);
     word(byId("appleState"), s.appleTV);
+    word(byId("lightsState"), s.lights, s.demo ? "Demo" : "Working");
     byId("callsState").textContent = { off: "Off. Set it up downstairs, on Control’s Devices page", lost: "Downstairs isn’t answering, or none of its screens are open", ready: "Ready" }[s.calls];
     byId("callsState").className = "n " + ({ lost: "bad", ready: "ok" }[s.calls] || "");
     word(byId("companionState"), s.companion);
@@ -56,6 +57,8 @@
     settings = reply.settings;
     help = reply.help;
     drawTopics();
+    byId("lightsAddress").value = settings.lights.address;
+    drawPresets(reply.lights);
     TEXTS.forEach(function (id) { byId(id).value = settings[id]; });
     byId("demo").checked = settings.mixer === "demo";
     if (byId("demo").checked) byId("mixer").value = "";
@@ -90,6 +93,31 @@
     byId("addTopic").disabled = list.length >= help.topics;
     byId("helpNote").textContent = "One step per line. Up to " + help.topics + " problems with " + help.steps + " steps each, so it fits the touchscreen. The touchscreen changes when you press Save.";
   }
+  // Lists what is saved plus anything new on the controller.
+  function drawPresets(lights) {
+    var body = byId("presets"), list = settings.lights.presets, names = {}, shown = 0;
+    found = JSON.stringify(lights.found);
+    list.forEach(function (p) { if (p.show) shown += 1; });
+    lights.found.forEach(function (p) {
+      names[p.id] = p.name;
+      if (list.some(function (q) { return q.id === p.id; })) return;
+      list.push({ id: p.id, name: p.name.slice(0, 16), show: shown < lights.most, ask: false });
+      shown += 1;
+    });
+    body.innerHTML = "";
+    list.forEach(function (p) {
+      var row = make("tr"), title = names[p.id] || "Preset id " + p.id, head = make("th", "", title);
+      head.scope = "row"; row.appendChild(head);
+      [field("text", p.name, "Name for " + title, function (v) { p.name = v; }),
+        field("checkbox", p.show, "Show " + title + " on the touchscreen", function (v) { p.show = v; }),
+        field("checkbox", p.ask, "Ask before " + title, function (v) { p.ask = v; })].forEach(function (node) {
+        var td = make("td"); if (node.type === "text") node.maxLength = 16; td.appendChild(node); row.appendChild(td);
+      });
+      body.appendChild(row);
+    });
+    byId("presetsNote").textContent = list.length ? "Up to " + lights.most + " fit on the touchscreen. The wall panels keep working as they do now."
+      : "Enter the address and press Save. The presets appear here once the controller answers.";
+  }
   function field(type, value, label, set) {
     var node = make("input");
     node.type = type;
@@ -122,6 +150,7 @@
   function save(done) {
     TEXTS.forEach(function (id) { settings[id] = byId(id).value.trim(); });
     if (byId("demo").checked) settings.mixer = "demo";
+    settings.lights.address = byId("lightsAddress").value.trim();
     BUTTONS.forEach(function (b) { settings.buttons[b[0]] = byId("b-" + b[0]).value.trim(); });
     send("PUT", "/api/room/setup", settings, function (code, reply) {
       if (code === 200) fill(reply);
@@ -192,7 +221,11 @@
       byId("locked").hidden = true;
       byId("tabs").hidden = byId("save").hidden = byId("roomTab").hidden = false;
       setInterval(function () {
-        send("GET", "/api/room/setup", null, function (c, r) { if (c === 200) status(r.status); });
+        send("GET", "/api/room/setup", null, function (c, r) {
+          if (c !== 200) return;
+          status(r.status);
+          if (JSON.stringify(r.lights.found) !== found) drawPresets(r.lights);
+        });
       }, 5000);
     });
   }

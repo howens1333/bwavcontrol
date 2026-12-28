@@ -27,11 +27,12 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 main{flex:1;min-height:0;display:flex}
 .head{height:50px;flex:none;display:flex;align-items:center;justify-content:space-between}
 .head h2,.detail h2,.topics h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
-#room .left{flex:3 1 0;min-width:0;display:flex;margin-right:14px}
-#room .left>section{flex:1;min-width:0}
+#room .left{flex:3 1 0;min-width:0;display:flex;flex-direction:column;margin-right:14px}
+#room .left>section{flex:1 1 auto;min-height:0}
+#room .left>.lights{flex:none}
 .sound{padding:20px 28px 8px;display:flex;flex-direction:column}
 .rows{flex:1;min-height:0;display:flex;flex-direction:column}
-.row{flex:1;min-height:92px;display:flex;align-items:center;border-top:1px solid #2e3239}
+.row{flex:1;min-height:84px;display:flex;align-items:center;border-top:1px solid #2e3239}
 .row:first-child{border-top:0}
 .who{width:158px;flex:none}
 .who b{display:block;font-size:21px;font-weight:600;letter-spacing:-.01em}
@@ -83,6 +84,12 @@ main{flex:1;min-height:0;display:flex}
 #steps{flex:1;margin-top:12px;list-style:none;display:flex;flex-direction:column}
 #steps li{flex:1;display:flex;align-items:center;border-bottom:1px solid #2e3239;font-size:22px;line-height:1.4;font-weight:500}
 #steps b{width:50px;flex:none;font-size:34px;font-weight:600;color:#9bbfff}
+.lights{flex:none;margin-top:14px;padding:20px 28px 24px}
+.lights h2{font-size:24px;letter-spacing:-.02em}
+.lights p{margin-top:12px;font-size:18px;color:#f2b860}
+#lightRow{display:flex;margin-top:16px}
+#lightRow .b{flex:1;min-width:0;height:72px}#lightRow .b+.b{margin-left:10px}
+#lightRow .on{background:#3a4a66;border:2px solid #9bbfff}
 .last{flex:none;display:flex;align-items:center;padding-top:20px}
 #call{height:60px;padding:0 28px;margin-right:22px;flex:none;background:#3a4a66;border-color:#55698c}
 /* Takes the header's place, so nothing below it moves. */

@@ -61,6 +61,11 @@ XR12 inputs, an Apple TV remote and the TV. Its server serves nothing from the A
 4. **Help page** in Room Settings changes the problems and steps volunteers see, and who to call.
 5. When Companion is set up on that Mac, enter where each button is (page/row/column) and press **Test**. Until then the TV side says it isn't set up.
 
+**Lights** (`paradigm.py`): turns on presets of an ETC Paradigm processor with the same requests its own
+web page makes, so it needs no ETC software. Cable the Mac to the processor's network port, set that Ethernet
+connection to Manually (10.101.90.50, mask 255.255.0.0, no router), then enter the processor's address in
+**Room Settings › Lights**. The app never records presets or runs macros.
+
 **Calls for help** (`kids_calls.py`): the Help page's button reaches chosen screens in the Auditorium.
 The Auditorium's server connects to the Kids Room's, never the other way, so only the Kids router
 needs an opening: forward port 8080 to the Kids Mac, for the Auditorium router's address only.

@@ -41,7 +41,7 @@ textarea{display:block;width:100%;height:150px;padding:9px 10px;border:1px solid
 </head>
 <body>
 <div class="bar"><h1>Kids Room Settings</h1>
-<div class="tabs" id="tabs" hidden><button type="button" data-tab="roomTab" class="on">Room</button><button type="button" data-tab="mixerTab">Mixer</button><button type="button" data-tab="helpTab">Help page</button></div>
+<div class="tabs" id="tabs" hidden><button type="button" data-tab="roomTab" class="on">Room</button><button type="button" data-tab="mixerTab">Mixer</button><button type="button" data-tab="lightsTab">Lights</button><button type="button" data-tab="helpTab">Help page</button></div>
 <button type="button" class="b main" id="save" hidden>Save</button></div>
 <div class="locked" id="locked"><p id="lockedText">These settings need the PIN.</p><button type="button" class="b main" id="unlock">Enter PIN</button></div>
 
@@ -68,6 +68,14 @@ textarea{display:block;width:100%;height:150px;padding:9px 10px;border:1px solid
     <tbody id="inputs"></tbody></table></div>
     <p class="note">Volunteers only see the inputs you tick, and their slider runs from Quietest to Loudest. Normal is blank until you save one. Set EQ and faders on the touchscreen under Admin, then press Save as normal there or below.</p></section>
   <section class="wide"><button type="button" class="b" id="capture">Save the mixer as it is now as normal</button></section>
+</div>
+<div class="page" id="lightsTab" hidden>
+  <section class="wide"><div class="box"><div class="r"><label for="lightsAddress">Paradigm address<span class="n" id="lightsState"></span></label><input type="text" id="lightsAddress" placeholder="10.101.10.101" autocomplete="off" spellcheck="false"></div></div>
+    <p class="note">On the controller's own screen. This Mac needs a network cable to it, with Ethernet set to Manually: 10.101.90.50, subnet mask 255.255.0.0, no router.</p></section>
+  <section class="wide"><h2>Presets</h2><div class="box scroll"><table>
+    <thead><tr><th scope="col">On the controller</th><th scope="col">Name</th><th scope="col">On touchscreen</th><th scope="col">Ask “Are you sure?”</th></tr></thead>
+    <tbody id="presets"></tbody></table></div>
+    <p class="note" id="presetsNote"></p></section>
 </div>
 <div class="page" id="helpTab" hidden>
   <section class="wide"><div class="box"><div class="r"><label for="contact">Who to call<span class="n">Shown under every answer. Leave it blank to hide it.</span></label><input type="text" id="contact" maxlength="80" placeholder="Name and number"></div>

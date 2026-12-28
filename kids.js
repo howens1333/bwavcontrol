@@ -154,6 +154,8 @@
       if (input.normal !== null) item.mark.style.left = item.slider.place(input.normal);
     });
 
+    drawLights();
+
     var keys = document.querySelectorAll("[data-key]"), any = state.tv || state.playlister, i;
     for (i = 0; i < keys.length; i += 1) {
       keys[i].disabled = !state.remote[keys[i].getAttribute("data-key")];
@@ -187,6 +189,44 @@
       else toast("Connected again.", "ok");
     });
   });
+
+  /* ---- Lights ---- */
+  var lightsAre = "", lit = {};
+  function light(preset) {
+    function press() {
+      Object.keys(lit).forEach(function (id) { lit[id].disabled = true; });
+      send("POST", "/api/room/lights", { id: preset.id }, function (status, reply) {
+        Object.keys(lit).forEach(function (id) { lit[id].disabled = false; });
+        if (status !== 200) { said(status, reply); return; }
+        state = reply; draw();
+      });
+    }
+    return function () {
+      if (preset.ask) ask(preset.name + "?", "This changes the lights for the whole room.", null, { label: "Yes", kind: "stop", run: press });
+      else press();
+    };
+  }
+  function drawLights() {
+    var it = state.lights, are = it ? JSON.stringify(it.presets.map(function (p) { return [p.id, p.name, p.ask]; })) : "";
+    show(byId("lights"), !!it && (it.state === "down" || it.presets.length > 0));
+    if (!it) return;
+    show(byId("lightRow"), it.state !== "down");
+    show(byId("lightsDown"), it.state === "down");
+    if (are !== lightsAre) {
+      lightsAre = are;
+      lit = {};
+      byId("lightRow").innerHTML = "";
+      it.presets.forEach(function (p) {
+        lit[p.id] = make("button", "b", p.name);
+        tap(lit[p.id], light(p));
+        byId("lightRow").appendChild(lit[p.id]);
+      });
+    }
+    it.presets.forEach(function (p) {
+      setClass(lit[p.id], p.on ? "b on" : "b");
+      lit[p.id].setAttribute("aria-pressed", p.on ? "true" : "false");
+    });
+  }
 
   /* ---- Questions ---- */
   function ask(title, body, one, two) {
@@ -414,6 +454,7 @@
     else if (state.mixer === "unset") { words = "Not set up yet"; kind = "bad"; }
     else if (state.mixer !== "ok") { words = "Mixer needs attention"; kind = "bad"; }
     else if (state.companion === "down") { words = "TV controls need attention"; kind = "bad"; }
+    else if (state.lights && state.lights.state === "down") { words = "Lights need attention"; kind = "bad"; }
     else if (state.apple === "down") { words = "Apple TV needs attention"; kind = "bad"; }
     text(byId("status"), words);
     byId("status").parentNode.className = "status " + kind;

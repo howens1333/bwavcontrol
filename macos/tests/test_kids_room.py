@@ -21,6 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 import xair          # noqa: E402
 import xair_sim      # noqa: E402
+import paradigm      # noqa: E402
+import paradigm_sim  # noqa: E402
 
 failed = total = 0
 pressed = []
@@ -255,6 +257,50 @@ def main():
         check("nightly jobs run once, and retry if they fail", ran == ["sound", "sound", False], ran)
         r.nightly(datetime(2026, 12, 28, 9, 0))
         check("a missed job waits for the next night", ran == ["sound", "sound", False], ran)
+
+        # ---- lights, against a pretend Paradigm that answers as the real one was recorded doing ----
+        check("numbers as keys are readable", paradigm.read_json('{"presets":{0:"Altered",12:"Activated"},"walls":{}}') == {"presets": {"0": "Altered", "12": "Activated"}, "walls": {}})
+        fake = paradigm_sim.FakeParadigm()
+        lights = paradigm.Lights()
+        lights.connect("127.0.0.1", fake.port)
+        check("lights: it finds the presets", until(lambda: lights.online) and [p["name"] for p in lights.presets] == ["Preset 1", "Preset 2", "Preset 3", "Preset 4"])
+        check("lights: Altered counts as on", lights.is_on(0) and not lights.is_on(1))
+        check("lights: a preset turns on", lights.activate(1) == "ok" and fake.on == 1 and lights.is_on(1) and not lights.is_on(0))
+        fake.on = 2
+        check("lights: the wall panel shows up here", until(lambda: lights.is_on(2) and not lights.is_on(1)))
+        fake.ignore = True
+        check("lights: a preset that doesn't come on is reported", lights.activate(3) == "refused")
+        check("lights: only preset_activate is ever sent", fake.asked and all(re.fullmatch(r"/do/preset_activate\?id=\d&on=1", a) for a in fake.asked), fake.asked)
+        port = fake.port
+        fake.close()
+        check("lights: losing it is noticed", until(lambda: lights.online is False, 15) and lights.activate(0) == "down")
+        fake = paradigm_sim.FakeParadigm(port)
+        check("lights: it reconnects by itself", until(lambda: lights.online))
+        fake.close()
+
+        proc.send_signal(signal.SIGTERM)
+        proc.wait(timeout=5)
+        env["AVCONTROL_PIN"] = "2468"
+        proc = launch()
+        room = lambda: call("GET", "/api/room")[1]
+        check("lights: hidden until they are set up", room()["lights"] is None and call("POST", "/api/room/lights", {"id": 0})[0] == 400)
+        code = call("POST", "/api/pin", {"pin": "2468"})[1]["pass"]
+        token = call("POST", "/api/room/unlock", X_AVControl_Pass=code)[1]["token"]
+        put = lambda s: call("PUT", "/api/room/setup", s, X_AVControl_Admin=token)
+        setup = call("GET", "/api/room/setup", X_AVControl_Admin=token)[1]["settings"]
+        setup["mixer"] = "demo"
+        put(setup)
+        check("lights: the first presets show before anyone chooses", until(lambda: len((room()["lights"] or {}).get("presets", [])) == 4), room()["lights"])
+        one = {"id": 1, "name": "Dim", "show": True, "ask": True}
+        for what, presets in (("no name", [dict(one, name=" ")]), ("five shown", [dict(one, id=i) for i in range(5)]), ("the same one twice", [one, one]), ("an odd id", [dict(one, id="1")])):
+            check("lights: refused: " + what, put(dict(setup, lights={"address": "", "presets": presets}))[0] == 400)
+        check("lights: a bad address is refused", put(dict(setup, lights={"address": "a/b", "presets": []}))[0] == 400)
+        put(dict(setup, lights={"address": "", "presets": [one, {"id": 2, "name": "Off", "show": False, "ask": False}]}))
+        check("lights: only the chosen ones show", [p["name"] for p in room()["lights"]["presets"]] == ["Dim"], room()["lights"])
+        check("lights: a hidden preset can't be pressed", call("POST", "/api/room/lights", {"id": 2})[0] == 400 and call("POST", "/api/room/lights", {"id": True})[0] == 400)
+        until(lambda: room()["lights"]["state"] == "ok")
+        reply = call("POST", "/api/room/lights", {"id": 1})
+        check("lights: volunteers need no PIN", reply[0] == 200 and reply[1]["lights"]["presets"][0]["on"], reply)
 
         for page in ("kids", "kids-setup"):
             code = open(os.path.join(ROOT, page + ".js"), encoding="utf-8").read()
