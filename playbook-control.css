@@ -1,0 +1,115 @@
+/* Control's look around the Playbook editor (playbook.html). Only the parts around
+   the page: the pages stay white because that is how they print. Everything is for
+   the screen only, so printing and Export PDF can't be affected. */
+@media screen {
+  html, body { background:#181a1e !important; }
+  body { color:#f0f2f5; }
+  #papers { color:#24323b; color-scheme:light; }
+
+  /* The editor's own colour names, for everything that isn't a page. */
+  .topbar, .home, .formatbar, .studio-float-format, .pages-panel, .studio-properties, .canvasheading,
+  .playbook-link-overlay, .crop-dialog, .image-context-menu, .freeform-context-menu, .bottom-nav {
+    --blue:#9bbfff; --ink:#f0f2f5; --muted:#a5acb7; --border:rgba(255,255,255,.075); --background:#181a1e; --panel:#22252b;
+    color:#f0f2f5; color-scheme:dark;
+  }
+
+  /* ---------- sidebar (desktop.css has the rest) ---------- */
+  .bottom-nav { display:none; }
+  html.desk .bottom-nav { position:fixed; z-index:50; display:flex; }
+  .bottom-nav a { align-items:center; color:#f0f2f5; text-decoration:none; }
+  .bottom-nav a[aria-current="page"] { background:#30353e; }
+  .bottom-nav svg { flex:none; fill:none; stroke:#9bbfff; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
+  html.desk body { padding-left:224px; }
+  html.desk .to-control { display:none; }
+  html.desk .pages-panel { left:238px; }
+  html.desk .studio-properties { left:calc(50% + 112px) !important; }
+
+  /* ---------- top ---------- */
+  .topbar { border-bottom:1px solid rgba(255,255,255,.075) !important; background:#181a1e !important; }
+  html.desk .topbar { padding-left:28px; padding-right:28px; }
+  .topbar .brand-mark, .topbar .app-version { display:none; }
+  .topbar .brand { color:#f0f2f5; font-size:29px; font-weight:650; letter-spacing:-.035em; }
+  .topbar:has(.docname) .brand { display:none; }
+  .topbar:has(.brand):not(:has(.docname)) { border-bottom-color:transparent !important; }
+  .docname { border-color:transparent !important; background:transparent !important; color:#f0f2f5 !important; font-size:20px !important; font-weight:650 !important; letter-spacing:-.02em; }
+  .topbar .docname { flex:1 1 auto; width:auto !important; max-width:none !important; min-width:0; text-overflow:ellipsis; }
+  .topbar .docname ~ .spacer { flex:none; width:0; }
+  .docname:hover, .docname:focus { border-color:rgba(255,255,255,.12) !important; background:#22252b !important; }
+  .topbar .status { color:#a5acb7 !important; }
+  .btn, .iconbtn, .crop-preset-row button, .crop-footer button {
+    border:1px solid rgba(255,255,255,.075) !important; border-radius:10px !important; background:#2d323a !important; color:#f0f2f5 !important; font-weight:600;
+  }
+  .btn:hover, .iconbtn:hover, .crop-preset-row button:hover { background:#363c46 !important; }
+  .btn.primary, .crop-preset-row button.chosen, .crop-footer [data-save] { border-color:#9bbfff !important; background:#9bbfff !important; color:#16202f !important; }
+  .btn.primary:hover { background:#b3ceff !important; }
+  :is(.topbar, .home, .formatbar, .studio-properties, .pages-panel, .playbook-link-dialog) :is(button, a, input, select):focus-visible { outline:2px solid #9bbfff !important; outline-offset:1px; }
+
+  .formatbar { flex-wrap:wrap; border-bottom:1px solid rgba(255,255,255,.075) !important; background:#1d2024 !important; }
+  html.desk .formatbar { gap:1px; padding-left:22px; padding-right:22px; }
+  html.desk .formatbar > .format-action, html.desk .formatbar > .studio-menu > .format-action { padding-left:7px; padding-right:7px; font-size:13px; }
+  .format-action { color:#f0f2f5 !important; }
+  .format-action:hover:not(:disabled), .studio-menu-trigger[aria-expanded="true"], .studio-float-format .float-menu-trigger[aria-expanded="true"] { border-color:transparent !important; background:#2d323a !important; }
+  .margin-mode-group { border-color:rgba(255,255,255,.075) !important; background:rgba(0,0,0,.22) !important; }
+  .margin-mode-group .format-action { color:#a5acb7 !important; }
+  .margin-mode-group .format-action.active, #freeformToggle.active, #resizeSnapToggle.active, .format-action[data-topcmd][aria-pressed="true"] {
+    border-color:transparent !important; background:#363c46 !important; color:#f0f2f5 !important; box-shadow:none !important;
+  }
+  .canvasheading, .canvasheading * { color:#a5acb7 !important; }
+  .canvas-wrap, .studio-canvas, .layout { background:transparent !important; }
+
+  /* ---------- list of guides ---------- */
+  .home { max-width:none !important; margin:0 !important; padding:8px 28px 28px !important; }
+  .homeheader { margin-bottom:20px !important; }
+  .homeheader h1 { display:none; }
+  .homeheader p, .home .hint { color:#a5acb7 !important; }
+  .guidecard { border:1px solid rgba(255,255,255,.075) !important; border-radius:20px !important; background:#22252b !important; box-shadow:none !important; }
+  .guidecard:hover { border-color:rgba(255,255,255,.16) !important; background:#272b31 !important; }
+  .guidecard h2 { color:#f0f2f5 !important; font-weight:650; letter-spacing:-.02em; }
+  .guidecard p, .guidecard small, .home .empty { color:#a5acb7 !important; }
+  .guidecard .mini { background:transparent !important; color:#9bbfff !important; }
+  .guidecard .btn { background:transparent !important; color:#a5acb7 !important; }
+  .guidecard .btn:hover { background:#363c46 !important; color:#f0f2f5 !important; }
+
+  /* ---------- menus, panels and dialogs ---------- */
+  .studio-dropdown, .studio-float-format, .studio-float-format .float-tool-menu, .pages-panel, .studio-properties, .playbook-link-dialog, .crop-panel, .image-context-menu, .freeform-context-menu {
+    border:1px solid rgba(255,255,255,.1) !important; background:#22252b !important; color:#f0f2f5 !important; box-shadow:0 18px 50px rgba(0,0,0,.5) !important;
+  }
+  .studio-dropdown, .image-context-menu, .freeform-context-menu, .pages-panel { border-radius:14px !important; }
+  .studio-properties, .playbook-link-dialog, .crop-panel { border-radius:20px !important; }
+  .properties-scrim, .playbook-link-overlay, .crop-dialog { background:rgba(0,0,0,.6) !important; }
+  .studio-menu-item, .image-context-menu button, .freeform-context-menu button { border-radius:9px !important; color:#f0f2f5 !important; }
+  .studio-menu-item:hover, .studio-menu-item:focus-visible, .image-context-menu button:hover, .freeform-context-menu button:hover { background:#30353e !important; color:#f0f2f5 !important; }
+  .studio-menu-label, .freeform-menu-label, .freeform-menu-hint { color:#a5acb7 !important; }
+  .studio-menu-symbol, .insert-dropdown .studio-menu-symbol { color:#9bbfff !important; }
+  .module-group, .studio-float-format .float-menu-divider, .studio-float-format .float-tool-separator { border-color:rgba(255,255,255,.075) !important; }
+  .freeform-menu-divider { background:rgba(255,255,255,.075) !important; }
+
+  .properties-head { border-bottom:1px solid rgba(255,255,255,.075) !important; background:#22252b !important; }
+  /* Everything inside a panel, except the white box where page text is typed. */
+  :is(.studio-properties, .pages-panel, .playbook-link-dialog, .crop-panel) *:not(.rich-edit, .rich-edit *, .btn, svg *) { border-color:rgba(255,255,255,.1); color:#f0f2f5; }
+  :is(.studio-properties, .pages-panel, .playbook-link-dialog, .crop-panel) :is(label, p, small, .hint, .labeltiny, .crop-help):not(.rich-edit *) { color:#a5acb7 !important; }
+  .studio-properties :is(.issue-editor, .timeline-editor-entry, .rack-inspector-device, .tree-inspector-node, .checklist-editor-item, details, fieldset):not(.rich-edit *) { border-color:rgba(255,255,255,.1) !important; background:rgba(255,255,255,.025) !important; }
+  :is(.studio-properties, .pages-panel) button:not(.btn, .rich-edit *) { border-color:rgba(255,255,255,.1) !important; background:#2d323a !important; color:#f0f2f5 !important; }
+  :is(.studio-properties, .pages-panel) button:not(.btn, .rich-edit *):hover { background:#363c46 !important; }
+  :is(.studio-properties, .playbook-link-dialog, .crop-panel, .formatbar) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]), textarea, select):not(.rich-edit *) {
+    border:1px solid rgba(255,255,255,.12) !important; border-radius:9px !important; background:#181a1e !important; color:#f0f2f5 !important;
+  }
+  :is(.studio-properties, .playbook-link-dialog) :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color:#9bbfff !important; }
+  .rich-toolbar { border-color:rgba(255,255,255,.1) !important; background:#1d2024 !important; }
+  .rich-toolbar button[aria-pressed="true"] { background:#465064 !important; }
+  .studio-properties .rich-edit { --blue:#177da1; --ink:#24323b; border-color:rgba(255,255,255,.1); background:#fff; color:#24323b; color-scheme:light; }
+  .page-card { border-color:rgba(255,255,255,.1) !important; background:#2a2e35 !important; }
+  .page-card:is(.active, .selected, [aria-current]) { border-color:#9bbfff !important; }
+  .rack-preset-picker { border:1px solid rgba(255,255,255,.1) !important; background:rgba(255,255,255,.025) !important; }
+  .studio-properties input[type="color"] { height:42px !important; padding:4px !important; border:1px solid rgba(255,255,255,.12) !important; border-radius:9px !important; background:#181a1e !important; }
+  .crop-stage { background:#181a1e !important; }
+  .playbook-link-dialog .spl-pick label { border-bottom-color:rgba(255,255,255,.075) !important; }
+  .toast { border:1px solid rgba(255,255,255,.1) !important; background:#30353e !important; color:#f0f2f5 !important; }
+  .toast.success { border-color:#2f7a5c !important; background:#1d5941 !important; }
+  .toast * { color:inherit !important; }
+}
+@media screen and (max-width:1250px) { html.desk .topbar .btn { padding:8px 9px; font-size:13px; } }
+@media print {
+  .bottom-nav { display:none !important; }
+  html.desk body { padding-left:0 !important; }
+}

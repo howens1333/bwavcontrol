@@ -10,6 +10,7 @@
   "use strict";
   var TOOLS = [
     { href: "guides.html", nav: "guides", label: "Guides" },
+    { href: "playbook.html", nav: "playbook", label: "Playbook" },
     { href: "sound.html", nav: "sound", label: "Sound Level" },
     { href: "sermon.html", nav: "sermon", label: "Sermon Export" },
     { href: "slides.html", nav: "slides", label: "Sermon Slides" },
@@ -18,7 +19,7 @@
   var ICONS = {
     home: "M3 11 12 4l9 7M6 9.5V20h12V9.5", control: "M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0", plan: "M5 4h14v16H5zM9 9h6M9 13h6",
     live: "M3 7h12v10H3zM15 11l6-3v8l-6-3", companion: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-    guides: "M4 5h7l1 1 1-1h7v14h-7l-1 1-1-1H4zM12 6v13", sound: "M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4", sermon: "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7",
+    guides: "M4 5h7l1 1 1-1h7v14h-7l-1 1-1-1H4zM12 6v13", playbook: "M5 20l1-4L16 6l3 3L9 19zM14 8l3 3", sound: "M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4", sermon: "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7",
     slides: "M3 5h18v11H3zM12 16v4M8 20h8", devices: "M4 5h16v10H4zM2 19h20"
   };
   var html = document.documentElement, choice = "", picked = /[?&]layout=(pc|touch|auto)\b/.exec(window.location.search);
