@@ -20,13 +20,15 @@
     "screens:off": "1/0/5"
   };
 
-  // Whole-system power always needs a second step: the PIN if one is set
-  // (the server insists on it every time), otherwise this question.
+  // Every button here is power, so each needs the PIN every time if one is set
+  // (the server insists). With no PIN, whole-system power asks this question.
   var SYSTEM = {
     startup: { pin: "PIN to turn everything on", title: "Turn everything on?", body: "This powers up the whole system.", yes: "Turn on" },
     shutdown: { pin: "PIN to turn everything off", title: "Turn everything off?", body: "This shuts down the whole system.", yes: "Turn off" }
   };
   var sending = {}, confirming = "", confirmTimer, pinRequired = false;
+
+  function pinText(name) { return SYSTEM[name] ? SYSTEM[name].pin : "PIN for power buttons"; }
 
   function press(name, pass) {
     if (sending[name]) return;
@@ -38,7 +40,7 @@
       done = true;
       delete sending[name];
       if (status === 200) toast("Command sent", "ok");
-      else if (status === 401) window.AVPin.ask(function (next) { press(name, next); }, SYSTEM[name] && SYSTEM[name].pin, true);
+      else if (status === 401) window.AVPin.ask(function (next) { press(name, next); }, pinText(name), true);
       else if (status === 204) toast("That button isn't set up in Companion", "err");
       else toast("Couldn't reach Companion", "err");
     }
@@ -56,10 +58,6 @@
     byId("confirm").hidden = true;
   }
   function askSystem(name) {
-    if (pinRequired) {
-      window.AVPin.ask(function (pass) { press(name, pass); }, SYSTEM[name].pin);
-      return;
-    }
     confirming = name;
     byId("dlgTitle").textContent = SYSTEM[name].title;
     byId("dlgBody").textContent = SYSTEM[name].body;
@@ -79,7 +77,8 @@
     var position = button.getAttribute("data-position");
     var name = button.getAttribute("data-action") + (position ? ":" + position : "");
     button.addEventListener("click", function () {
-      if (SYSTEM[name]) askSystem(name);
+      if (pinRequired) window.AVPin.ask(function (pass) { press(name, pass); }, pinText(name));
+      else if (SYSTEM[name]) askSystem(name);
       else press(name);
     }, false);
   }

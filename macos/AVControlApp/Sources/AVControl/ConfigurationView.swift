@@ -56,7 +56,7 @@ struct ConfigurationView: View {
                             prompt: Text(hasPIN ? "Saved — leave blank to keep" : "Off"))
                 Text(room == .kids
                      ? "Needed for Admin and Room Settings, which lock again after 5 minutes. Volunteers never need it."
-                     : "Asked every time for whole-system power, and once every 12 hours on each device to change guides or let in a Mac. Nothing else needs it.")
+                     : "Asked every time for power buttons, and once every 12 hours on each device to change guides or let in a Mac. Nothing else needs it.")
                     .font(.caption).foregroundStyle(.secondary)
                 if hasPIN {
                     Button("Remove PIN") {

@@ -1,11 +1,11 @@
-"""Optional PIN for whole-system power, and for what could lose work or let someone in.
+"""Optional PIN for power buttons, and for what could lose work or let someone in.
 
 The PIN comes from the environment only (the Mac app's Configuration window);
 never write it in this repository, which is public. With no PIN set, nothing
-is locked. Viewing pages and pressing ordinary buttons (cameras, lights,
-screens, recording, Reaper) never needs it.
+is locked. Viewing pages and pressing ordinary buttons (cameras, slides,
+recording, Reaper) never needs it.
 
-Whole-system power needs the PIN every single time. Each correct PIN gives one
+Every power button needs the PIN every single time. Each correct PIN gives one
 short-lived, single-use pass. Changing guides, letting in a Mac and Companion's
 own admin pages need it once: entering it unlocks that one device for
 UNLOCK_HOURS, or until the server restarts.
@@ -29,8 +29,9 @@ COOKIE = "avcontrol_unlock"
 # Look only for ours: Python's own parser gives up on them all if one is odd.
 _COOKIE = re.compile(r"(?:^|;)\s*" + COOKIE + r"=([0-9]{1,12}\.[0-9a-f]{64})\s*(?=;|$)")
 PASS_SECONDS = 30
-# Companion page/row/column of Whole System On and Off (see services.html).
-EVERY_TIME = re.compile(r"^/api/location/0*1/0*0/0*[78]/")
+# Companion page 1, row 0 is all power: Main Rack, Lighting, Screens and Whole
+# System (see control.js). Any other power button has to be added here too.
+EVERY_TIME = re.compile(r"^/api/location/0*1/0*0/")
 PRESS = re.compile(r"/api/location/[0-9]{1,3}/[0-9]{1,3}/[0-9]{1,3}/press")
 
 _key = secrets.token_bytes(32)
@@ -72,7 +73,7 @@ def _from_our_page(handler):
 
 
 def allow_companion(handler, path):
-    """Ordinary button presses are open, whole-system power needs a fresh PIN,
+    """Ordinary button presses are open, power needs a fresh PIN,
     and the rest of Companion (its admin pages can change anything) allow()."""
     plain = unquote(path)
     if (handler.command == "POST" and PRESS.fullmatch(plain) and not EVERY_TIME.match(plain)

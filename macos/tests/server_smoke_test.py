@@ -579,13 +579,14 @@ def main():
         def try_pin(value):
             return http("/api/pin", "POST", json.dumps({"pin": value}).encode())
 
-        press = "/companion/api/location/1/0/4/press"
+        press = "/companion/api/location/1/2/4/press"      # a camera angle
+        power = ["/companion/api/location/1/0/%d/press" % n for n in (1, 2, 3, 4, 5, 7, 8)]
         whole_off = "/companion/api/location/1/0/8/press"
         seen.clear()
         check("pin: viewing stays open", http("/live.html")[0] == 200 and http("/api/announcements")[0] == 200)
-        codes = [http(p, "POST", b"")[0] for p in (whole_off, "/companion/api/location/1/0/7/press", "/companion/api/location/01/0/%38/press",
-                 "/companion/api/location/1/0/8/down", "/companion/api/location/1/0/4/down", "/companion/press/bank/1/8", "/companion/api/location/1/0/4/press/../../8/press")]
-        check("pin: whole-system power and the rest of Companion are refused without it", codes == [401] * 7 and http("/companion/")[0] == 401, codes)
+        codes = [http(p, "POST", b"")[0] for p in (*power, "/companion/api/location/01/0/%38/press",
+                 "/companion/api/location/1/0/8/down", "/companion/api/location/1/0/4/down", "/companion/press/bank/1/8", "/companion/api/location/1/2/4/press/../../../0/8/press")]
+        check("pin: every power button and the rest of Companion are refused without it", codes == [401] * 12 and http("/companion/")[0] == 401, codes)
         check("pin: another website can't press buttons", http(press, "POST", b"", {"Origin": "http://elsewhere.example"})[0] == 401)
         check("pin: a made-up unlock cookie is refused",
               http("/companion/", headers={"Cookie": "avcontrol_unlock=9999999999.abc"})[0] == 401)
@@ -619,8 +620,8 @@ def main():
               http("/companion/", headers={"Cookie": cookie.split(";")[0]})[0] == 200)
         unlocked = {"Cookie": cookie.split(";")[0]}
         codes = [http(p, "POST", b"", unlocked)[0] for p in
-                 (whole_off, "/companion/api/location/1/0/7/press", "/companion/api/location/01/0/%38/press")]
-        check("pin: whole-system power needs the PIN again on an unlocked device", codes == [401] * 3, codes)
+                 (*power, "/companion/api/location/01/0/%38/press")]
+        check("pin: every power button needs the PIN again on an unlocked device", codes == [401] * 8, codes)
         once = json.loads(try_pin("2468")[2])["pass"]
         check("letting in a Mac and importing recordings need the PIN", all(http(p, "POST", b'{"id":"booth-imac-0001"}', {"X-AVControl": "1"})[0] == 401
               for p in ("/api/devices/pair", "/api/devices/forget"))
