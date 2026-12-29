@@ -78,6 +78,23 @@ and Apple TV go through Companion. Nothing is sent to the mixer on connecting or
 restarting. If this server stops by itself, the app starts it again. Settings are in
 `kids_room.json` in the data folder. Test it with `python3 macos/tests/test_kids_room.py`.
 
+## Linux: both rooms on one computer
+
+`linux/` runs the same servers on Ubuntu or Debian, without the Mac app. The Auditorium is on port 8080
+and the Kids Room on 8081, each its own service with its own PIN, settings and data.
+
+```
+curl -fLO https://raw.githubusercontent.com/howens1333/bwavcontrol/main/linux/install.sh && sudo bash install.sh
+```
+
+- `avcontrol status` and `avcontrol logs`: what is running. `sudo avcontrol setup`: change rooms, PINs or logins.
+- `sudo avcontrol update`: the newest published version, only if it is signed like the Mac updates. If it doesn't start, the old one comes back.
+- `sudo avcontrol network`: gives a second network port 10.101.90.50 for the Kids Room's switch. Unplug the iMac from that switch first.
+- Moving a room from its Mac: run `linux/export-from-mac.command` there, then `sudo avcontrol import FILE` here.
+- The ATEM picture, sound meter and Reaper stay on Macs that have Control open.
+
+Tests: `linux/tests/`, run on real Ubuntu machines by `.github/workflows/linux.yml`.
+
 ## Cameras (program picture and camera buttons)
 
 Shows the ATEM's USB video on every touchscreen at `/live.html`, about 15

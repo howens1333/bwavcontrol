@@ -22,3 +22,13 @@ jobs:
       - run: ONLINE=1 python3 linux/tests/test_avcontrol.py -v
       - run: sudo apt-get update -q >/dev/null && sudo apt-get install -y -q avahi-daemon avahi-utils iputils-arping >/dev/null && sudo systemctl start avahi-daemon
       - run: bash linux/tests/on_a_real_machine.sh
+      - name: Start over, typing the answers like a person
+        run: |
+          sudo systemctl disable --now avcontrol@auditorium avcontrol@kids || true
+          sudo rm -rf /opt/avcontrol /etc/avcontrol /var/lib/avcontrol /usr/local/bin/avcontrol
+          sudo python3 linux/tests/type_answers.py "$GITHUB_REF_NAME"
+      - name: The file for the second network port is one netplan accepts
+        run: |
+          T="$(mktemp -d)"; mkdir -p "$T/etc/netplan"
+          python3 -I -c 'import sys; sys.path.insert(0, "linux"); import avcontrol; print(avcontrol.netplan("enp2s0", "10.101.90.50"))' > "$T/etc/netplan/90.yaml"
+          chmod 600 "$T/etc/netplan/90.yaml"; netplan generate --root-dir "$T"; grep -r "10.101.90.50/16" "$T/run"

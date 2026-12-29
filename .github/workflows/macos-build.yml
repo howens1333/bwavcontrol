@@ -42,6 +42,16 @@ jobs:
       - name: Server tests (next service, Reaper, sound level, Kids Room)
         run: python3 macos/tests/test_plan_selection.py && python3 macos/tests/test_reaper.py && python3 macos/tests/test_sound.py && python3 macos/tests/test_kids_room.py && for n in 2 3 9; do sudo ifconfig lo0 alias 127.0.0.$n; done && python3 macos/tests/test_kids_calls.py
 
+      - name: Export of a room for the Linux version
+        run: |
+          D="$HOME/Library/Application Support/AVControl"; mkdir -p "$D" "$HOME/Desktop"
+          echo '{"mixer": "demo"}' > "$D/kids_room.json"; echo secret > "$D/credentials.json"
+          defaults write app.bwavcontrol.AVControl room kids; defaults write app.bwavcontrol.AVControl welcomeTitle "Hi there"
+          bash linux/export-from-mac.command
+          tar -tzf "$HOME/Desktop/control-kids.tgz"; tar -xzOf "$HOME/Desktop/control-kids.tgz" settings.json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s=={"room":"kids","welcomeTitle":"Hi there"}, s'
+          tar -tzf "$HOME/Desktop/control-kids.tgz" | grep -q kids_room.json; ! tar -tzf "$HOME/Desktop/control-kids.tgz" | grep -q credential
+          rm -rf "$D" "$HOME/Desktop/control-kids.tgz"; defaults delete app.bwavcontrol.AVControl
+
       - name: Swift unit tests
         run: swift test --package-path macos/AVControlApp
 
