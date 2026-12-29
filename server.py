@@ -37,9 +37,9 @@ import spl
 # ============================================================
 
 HOST = "0.0.0.0"
-PORT = 8080
+PORT = int(os.environ.get("AVCONTROL_PORT") or 8080)      # the Linux version runs both rooms on one computer
 
-# Companion runs on the same Mac. Control proxies it under /companion/
+# Companion may run on this computer or another. Control proxies it under /companion/
 # so older touchscreen browsers only need a plain HTTP connection to this server.
 COMPANION_HOST = os.environ.get("COMPANION_HOST", "192.168.0.100")
 COMPANION_PORT = int(os.environ.get("COMPANION_PORT", "8000"))

@@ -1,0 +1,24 @@
+name: Linux
+
+on:
+  push:
+    branches: [main, linux]
+    paths: ['*.py', '*.html', '*.js', 'linux/**', 'VERSION', '.github/workflows/linux.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ONLINE=1 python3 linux/tests/test_avcontrol.py -v
+      - run: sudo apt-get update -q >/dev/null && sudo apt-get install -y -q avahi-daemon avahi-utils iputils-arping >/dev/null && sudo systemctl start avahi-daemon
+      - run: bash linux/tests/on_a_real_machine.sh
