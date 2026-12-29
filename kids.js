@@ -275,20 +275,47 @@
   }
 
   /* ---- Calling downstairs (kids_calls.py) ---- */
+  var fixShown = "", reasonsAre = "";
   function drawCall() {
     var call = state.call, phone = state.contact ? " Call " + state.contact + "." : "";
     var words = { sending: "Calling downstairs…", sent: "Sent. Waiting for someone downstairs.", late: "Nobody has answered yet." + phone,
-      lost: "Can’t reach downstairs right now." + phone, seen: call.by ? "Someone’s on it: " + call.by : "Someone’s on it" }[call.state];
+      lost: "Can’t reach downstairs right now." + phone, seen: "Someone will be up soon" + (call.by ? ": " + call.by : ""), fix: "Try this: " + call.fix }[call.state];
+    var fix = call.state === "fix", seen = call.state === "seen";
+    window.AVWelcome.hold(!!words);
+    // A new answer opens once. After that it stays in the bar at the top.
+    if (fix && fixShown !== call.id) {
+      fixShown = call.id;
+      text(byId("fixText"), call.fix);
+      text(byId("fixBy"), call.by ? "From downstairs: " + call.by : "From downstairs");
+      show(byId("fixBox"), true);
+    }
+    if (!fix) show(byId("fixBox"), false);
     show(byId("calling"), !!words && view !== "admin");
     show(byId("top"), !words || view === "admin");
-    setClass(byId("calling"), call.state === "seen" ? "card calling seen" : "card calling");
+    setClass(byId("calling"), seen ? "card calling seen" : fix ? "card calling fix" : "card calling");
     if (words) text(byId("callingText"), words);
-    text(byId("callingStop"), call.state === "seen" ? "OK" : "Never mind");
-    show(byId("call"), call.can !== "off" && (!words || call.state === "seen"));
+    text(byId("callingStop"), seen || fix ? "Resolved" : "Never mind");
+    show(byId("callingStill"), fix);
+    show(byId("call"), call.can !== "off" && (!words || seen));
     byId("call").disabled = call.can !== "ready";
     text(byId("call"), call.can === "ready" ? "Call for help" : "Can’t call downstairs now");
     if (call.can !== "ready") show(byId("callBox"), false);
   }
+  function drawReasons() {
+    var list = state.call.issues, are = JSON.stringify(list), box = byId("reasons");
+    if (are === reasonsAre) return;
+    reasonsAre = are;
+    box.innerHTML = "";
+    list.forEach(function (issue) {
+      var button = make("button", issue.id === "person" ? "b come" : "b", issue.name);
+      tap(button, function () {
+        show(byId("callBox"), false);
+        send("POST", "/api/room/call", { reason: issue.id }, called);
+      });
+      box.appendChild(button);
+    });
+  }
+  function reply(action) { return function () { show(byId("fixBox"), false); send("POST", "/api/room/" + action, { id: state.call.id }, called); }; }
   function called(status, reply) {
     if (status !== 200) { said(status, reply); return; }
     state = reply; draw();
@@ -296,13 +323,11 @@
   tap(byId("call"), function () { show(byId("callBox"), true); });
   tap(byId("callCancel"), function () { show(byId("callBox"), false); });
   tap(byId("callBox"), function (e) { if (e.target === byId("callBox")) show(byId("callBox"), false); });
-  tap(byId("callingStop"), function () { send("POST", "/api/room/stopcall", {}, called); });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-call]"), function (button) {
-    tap(button, function () {
-      show(byId("callBox"), false);
-      send("POST", "/api/room/call", { reason: button.getAttribute("data-call") }, called);
-    });
-  });
+  tap(byId("callingStop"), function () { reply(state.call.state === "seen" || state.call.state === "fix" ? "solved" : "stopcall")(); });
+  tap(byId("callingStill"), reply("still"));
+  tap(byId("fixStill"), reply("still"));
+  tap(byId("fixSolved"), reply("solved"));
+  tap(byId("fixLater"), function () { show(byId("fixBox"), false); });
 
   /* ---- Admin ---- */
   function toPercent(db) { return Math.max(0, Math.min(100, (db + 60) / 70 * 100)); }
@@ -465,6 +490,8 @@
     byId("contact").appendChild(make("b", "", state.contact));
     drawHelp();
     drawCall();
+    drawReasons();
+    window.AVWelcome.after(view === "admin" ? 0 : state.logoAfter);
     drawRoom();
   }
   function poll() {
@@ -475,6 +502,7 @@
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function (b) { tap(b, function () { go(b.getAttribute("data-go")); }); });
   window.AV.initHeader();
+  window.AVWelcome.onwake(function () { go("room"); });
   go("room");
   poll();
   setInterval(function () { poll(); pollAdmin(); }, 1000);

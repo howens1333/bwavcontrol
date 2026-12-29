@@ -46,12 +46,13 @@ MAIN = "main"
 MAX_LIGHTS = 4                      # what fits in a row on the touchscreen
 KEYS = ("up", "down", "left", "right", "ok", "back", "play")
 BUTTONS = ("tvOn", "tvOff", "wake", "playlister") + KEYS
+LOGO_MINUTES = (0, 2, 5, 10, 20, 30, 60)       # 0 = only when the logo is tapped
 PLACE = re.compile(r"^[1-9]\d?/\d{1,2}/\d{1,2}$")
 CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 HOST = re.compile(r"^[A-Za-z0-9.-]{0,100}$")
 
 PAGES = {"/": "/kids.html", "/index.html": "/kids.html", "/setup": "/kids-setup.html"}
-FILES = {"/kids.html", "/kids.css", "/kids.js", "/kids-setup.html", "/kids-setup.js", "/pin.js", "/ui.js"}
+FILES = {"/kids.html", "/kids.css", "/kids.js", "/kids-setup.html", "/kids-setup.js", "/pin.js", "/ui.js", "/welcome.js"}
 # What the Auditorium's server must not hand out as plain files.
 ONLY_KIDS = {f for f in FILES if f.startswith("/kids")}
 ASSET = re.compile(r"^/assets/[\w-]+\.(?:png|webp)$")
@@ -85,7 +86,7 @@ def _defaults():
     inputs["1"] = _default_input("Microphone", True)
     inputs["5-6"] = _default_input("Playlister", True)
     inputs[MAIN] = _default_input("Speakers")
-    return {"mixer": "", "appleTV": "", "contact": "", "tvOffAt": "21:00", "soundAt": "03:00", "help": HELP,
+    return {"mixer": "", "appleTV": "", "contact": "", "tvOffAt": "21:00", "soundAt": "03:00", "logoAfter": 5, "help": HELP,
             "inputs": inputs, "buttons": {b: "" for b in BUTTONS}, "lights": {"address": "", "presets": []}}
 
 
@@ -156,6 +157,9 @@ def _clean(data):
         if not HOST.match(out[key]):
             raise ValueError("The %s address isn't valid." % label)
     out["contact"] = _text(data.get("contact", ""), 80)
+    out["logoAfter"] = data.get("logoAfter", out["logoAfter"])
+    if type(out["logoAfter"]) is not int or out["logoAfter"] not in LOGO_MINUTES:
+        raise ValueError("Choose when the logo shows from the list.")
     out["help"] = _clean_help(data.get("help", HELP))
     out["lights"] = _clean_lights(data.get("lights", {}))
     for key in ("tvOffAt", "soundAt"):
@@ -515,7 +519,9 @@ def _view():
             return None if d is None else round(max(0.0, min(100.0, (d - item["lo"]) / span * 100)), 1)
         inputs.append({"id": key, "name": item["name"], "level": level(db), "normal": level(item["normal"]), "muted": _muted(key)})
     demo = _demo()
-    return {"title": TITLE, "demo": demo, "contact": s["contact"], "help": s["help"], "call": kids_calls.view(),
+    return {"title": TITLE, "demo": demo, "contact": s["contact"], "help": s["help"], "logoAfter": s["logoAfter"],
+            "call": dict(kids_calls.view(), issues=[{"id": k, "name": v} for k, v in kids_calls.ISSUES.items()
+                                                    if k != "mixer" or (s["mixer"] and not mixer.online)]),
             "mixer": "unset" if not s["mixer"] else "ok" if mixer.online else "down",
             "inputs": inputs, "normal": _saved(),
             "lights": None if not lights.host else {
@@ -600,8 +606,11 @@ def _volunteer(handler, action, body):
         else:
             handler.send_json(503, {"message": "Nobody downstairs can see a call right now."})
         return
-    if action == "stopcall":
-        kids_calls.stop()
+    if action in ("stopcall", "solved", "still"):
+        if action == "stopcall":
+            kids_calls.stop()
+        else:
+            (kids_calls.solved if action == "solved" else kids_calls.still)(body.get("id"))
         handler.send_json(200, _view())
         return
     if action == "lights":
@@ -728,6 +737,9 @@ def handle(handler, method, path, send_file):
     if method == "GET":
         if path == "/api/room":
             handler.send_json(200, _view())
+        elif path == "/api/welcome":
+            title = os.environ.get("AVCONTROL_WELCOME_TITLE", "").strip()[:60] or "Welcome to Crosspoint"
+            handler.send_json(200, {"minutes": _settings["logoAfter"], "title": title})
         elif path == "/api/room/admin":
             if _admin_ok(handler, False):
                 handler.send_json(200, _admin_view(handler.admin_until))
@@ -755,7 +767,7 @@ def handle(handler, method, path, send_file):
         return
     try:
         body = _body(handler)
-        volunteer = re.match(r"^/api/room/(level|mute|normal|key|tv|playlister|retry|call|stopcall|lights)$", path)
+        volunteer = re.match(r"^/api/room/(level|mute|normal|key|tv|playlister|retry|call|stopcall|solved|still|lights)$", path)
         admin = re.match(r"^/api/room/admin/([a-z]+)$", path)
         if method == "POST" and volunteer:
             _volunteer(handler, volunteer.group(1), body)

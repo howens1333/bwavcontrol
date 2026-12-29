@@ -131,6 +131,8 @@ def main():
                                     ("a step that is too long", [{"title": "A", "steps": ["x" * 101]}], "too long"), ("an empty page", [], "1 to 6 problems")):
             reply = save(dict(setup, help=topics))
             check("Help page: %s is explained" % what, reply[0] == 400 and words in reply[1]["message"], reply)
+        check("the logo's time comes from Room Settings", save(dict(setup, logoAfter=20))[0] == 200 and room()["logoAfter"] == 20 and call("GET", "/api/welcome")[1]["minutes"] == 20)
+        check("an odd time is refused", [save(dict(setup, logoAfter=n))[0] for n in (3, "5", True, -1)] == [400] * 4)
         check("Help page: something unreadable is refused", [save(dict(setup, help=h))[0] for h in ("x", ["x"], [{"title": "A", "steps": 5}])] == [400] * 3)
         setup["help"] = [{"title": "  Projector <b>off</b> ", "steps": ["Press  power.", ""]}, {"title": "", "steps": [""]}]
         setup["mixer"] = "127.0.0.1"

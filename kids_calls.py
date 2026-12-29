@@ -8,6 +8,9 @@ Two servers, one on each side, and only the Auditorium's ever connects:
                  /api/room/calls), and shows it only on the screens switched on
                  for calls on the Devices page. No screen is on by default.
 
+Someone downstairs either says they're coming, or sends something to try. Then the
+Kids Room answers Resolved, or Still need help, which calls again as a new call.
+
 So the Kids Room's router needs one opening (port 8080), and the Auditorium's
 needs none. A screen is known by its network address, or in the Control app by
 an identifier of its own, which keeps working when the address changes.
@@ -24,7 +27,27 @@ from urllib.parse import parse_qs, urlparse
 
 import pin
 
-REASONS = {"sound": "Sound", "tv": "TV", "person": "Someone please come up", "test": "This is only a test"}
+# What the Kids Room can choose, in order. The mixer is offered only while it isn't answering.
+ISSUES = {"nosound": "No sound at all", "mic": "No sound from the microphone", "playlister": "No sound from Playlister",
+          "blank": "TV is green or blank", "tvapp": "TV isn’t on Playlister", "backtv": "Back TV isn’t on",
+          "lights": "Lights aren’t responding", "mixer": "Mixer isn’t responding", "person": "Someone please come up"}
+# "sound" and "tv" come from a Kids Room on 1.13 or older.
+REASONS = dict(ISSUES, sound="Sound", tv="TV", test="This is only a test")
+# What an Auditorium on 1.13 or older understands instead.
+OLDER = {"nosound": "sound", "mic": "sound", "playlister": "sound", "mixer": "sound", "blank": "tv", "tvapp": "tv", "backtv": "tv", "lights": "person"}
+# Offered downstairs, so most answers need no typing.
+IDEAS = {
+    "nosound": ["Check that the speaker switch on the wall is on.", "Press Back to normal on the Room page."],
+    "mic": ["Check that the switch on the microphone is on.", "Put fresh batteries in the microphone.", "On the Room page, make sure the microphone says On, not Muted."],
+    "playlister": ["On the Room page, make sure Playlister says On, not Muted.", "Slide Playlister up a little.", "Press Reopen Playlister."],
+    "blank": ["Press TV on or off, then Turn on. Give it 30 seconds.", "Press Reopen Playlister.", "Turn the TV off and on with its own remote."],
+    "tvapp": ["Press Reopen Playlister and give it a minute.", "Use the Apple TV’s own remote to open Playlister."],
+    "backtv": ["Press the power button on the back TV’s own remote.", "Check that the back TV is plugged in."],
+    "lights": ["Use the lights panel on the wall."],
+    "mixer": ["Check that the equipment rack has power."],
+}
+FIX_LENGTH = 140
+SOLVED_SECONDS = 20             # how long the Auditorium is told that it's resolved
 POLL_SECONDS = 2
 LOST_SECONDS = 10               # this long without a word: the other room can't be reached
 LATE_SECONDS = 60               # unanswered this long: say so, and show who to phone
@@ -39,12 +62,13 @@ _lock = threading.RLock()
 
 # ==== Kids Room ===============================================================
 
-_call = {}                      # id, reason, at, got, by, seen
+_call = {}                      # id, reason, at, got, by, seen, fix (what to try), tried (earlier ones)
+_solved = {}                    # the last call they said is resolved: id, reason, at
 _down = {"at": None, "on": 0, "awake": 0}   # the last word from the Auditorium
 
 
 def _tidy(now):
-    if _call and (now - _call["at"] > END_SECONDS or (_call["seen"] and now - _call["seen"] > SEEN_SECONDS)):
+    if _call and (now - (_call["seen"] or _call["at"]) > END_SECONDS or (_call["seen"] and not _call["fix"] and now - _call["seen"] > SEEN_SECONDS)):
         _call.clear()
 
 
@@ -57,14 +81,19 @@ def view():
         can = "off" if _down["at"] is None or not _down["on"] else "lost" if lost or not _down["awake"] else "ready"
         if not _call:
             return {"can": can, "state": ""}
-        state = ("seen" if _call["seen"] else "lost" if can != "ready" and now - _call["at"] > 5
+        state = ("fix" if _call["fix"] else "seen" if _call["seen"] else "lost" if can != "ready" and now - _call["at"] > 5
                  else "late" if now - _call["at"] > LATE_SECONDS else "sent" if _call["got"] else "sending")
-        return {"can": can, "state": state, "reason": REASONS[_call["reason"]], "by": _call["by"]}
+        return {"can": can, "state": state, "id": _call["id"], "reason": REASONS[_call["reason"]], "by": _call["by"], "fix": _call["fix"]}
+
+
+def _begin(reason, tried=()):
+    _call.clear()
+    _call.update(id=secrets.token_hex(6), reason=reason, at=time.monotonic(), got=False, by="", seen=None, fix="", tried=list(tried)[-3:])
 
 
 def start(reason):
     """Starts a call; False if nobody downstairs could see it."""
-    if reason not in REASONS or reason == "test":
+    if reason not in ISSUES:
         raise ValueError("Choose what you need help with.")
     with _lock:
         if view()["can"] != "ready":
@@ -72,8 +101,7 @@ def start(reason):
         if _call and not _call["seen"]:
             _call["reason"] = reason            # changed their mind; still the same call
         else:
-            _call.clear()
-            _call.update(id=secrets.token_hex(6), reason=reason, at=time.monotonic(), got=False, by="", seen=None)
+            _begin(reason)
     print("Kids Room: call for help:", REASONS[reason])
     return True
 
@@ -81,6 +109,22 @@ def start(reason):
 def stop():
     with _lock:
         _call.clear()
+
+
+def solved(call_id):
+    """Resolved: the call ends, and downstairs is told."""
+    with _lock:
+        if _call and _call["seen"] and call_id == _call["id"]:
+            _solved.update(id=_call["id"], reason=_call["reason"], at=time.monotonic())
+            _call.clear()
+
+
+def still(call_id):
+    """What they were told to try didn't help: calls again."""
+    with _lock:
+        if _call and _call["fix"] and call_id == _call["id"]:
+            _begin(_call["reason"], _call["tried"] + [_call["fix"]])
+            print("Kids Room: still needs help:", REASONS[_call["reason"]])
 
 
 def answer_auditorium(body):
@@ -93,11 +137,16 @@ def answer_auditorium(body):
         _down.update(at=now, on=on, awake=awake)
         _tidy(now)
         if isinstance(seen, dict) and _call and seen.get("id") == _call["id"] and not _call["seen"]:
-            _call.update(seen=now, by=_name(seen.get("by", "")))
-        if not _call or _call["seen"]:
-            return {"kids": True, "call": None}
-        _call["got"] = _call["got"] or awake > 0
-        return {"kids": True, "call": {"id": _call["id"], "reason": _call["reason"], "seconds": int(now - _call["at"])}}
+            _call.update(seen=now, by=_name(seen.get("by", "")), fix=_line(seen.get("fix", ""), FIX_LENGTH))
+        reply = {"kids": True, "fixes": True, "call": None}
+        if _solved and now - _solved["at"] < SOLVED_SECONDS:
+            reply["solved"] = {"id": _solved["id"], "words": REASONS[_solved["reason"]]}
+        if _call and not _call["seen"]:
+            _call["got"] = _call["got"] or awake > 0
+            reason = _call["reason"]
+            reply["call"] = {"id": _call["id"], "reason": reason if body.get("fixes") is True else OLDER.get(reason, reason),
+                             "words": REASONS[reason], "tried": _call["tried"], "seconds": int(now - _call["at"])}
+        return reply
 
 
 # ==== Auditorium ==============================================================
@@ -110,14 +159,19 @@ _ID = re.compile(r"^(?:server|app-[A-Za-z0-9-]{8,64}|at-[0-9A-Fa-f.:]{2,45})$")
 _config = {"address": "", "screens": {}}    # screens: id -> {"name", "on"}
 _here = {}                      # screen id -> {"at", "kind", "address", "name"}
 _link = {"state": "unset"}      # unset, trying, ok, down, wrong
-_now = {}                       # the call being shown: id, reason, at
-_told = {}                      # who answered the last one: id, by, at
+_now = {}                       # the call being shown: id, reason, at, words, tried, fixes (can be sent one)
+_told = {}                      # what happened to the last one: id, kind (soon, fix, solved), by, key, text, at
+_ended = {"id": ""}             # the last call the Kids Room said is resolved
 _owed = {}                      # an answer the Kids Room hasn't been told yet
 _wake = threading.Event()
 
 
+def _line(text, limit):
+    return re.sub(r"[\s\x00-\x1f\x7f]+", " ", str(text)).strip()[:limit]
+
+
 def _name(text):
-    return re.sub(r"[\x00-\x1f\x7f]+", " ", str(text)).strip()[:30]
+    return _line(text, 30)
 
 
 def _clean(data):
@@ -199,7 +253,7 @@ def _round():
                 _now.clear()
         return
     try:
-        reply = _ask(address, dict({"on": on, "awake": awake}, **({"seen": owed} if owed else {})))
+        reply = _ask(address, dict({"on": on, "awake": awake, "fixes": True}, **({"seen": owed} if owed else {})))
         state = "ok" if reply else "wrong"
     except (OSError, http.client.HTTPException, ValueError):
         reply, state = None, "down"
@@ -214,15 +268,22 @@ def _round():
         if owed and _owed == owed:
             _owed.clear()
         call = reply.get("call")
-        valid = isinstance(call, dict) and isinstance(call.get("id"), str) and call.get("reason") in REASONS
+        valid = isinstance(call, dict) and isinstance(call.get("id"), str) and (call.get("reason") in REASONS or call.get("words"))
+        solved = reply.get("solved")
+        if isinstance(solved, dict) and isinstance(solved.get("id"), str) and solved["id"] != _ended["id"]:
+            _ended["id"] = solved["id"]
+            _told.clear()
+            _told.update(id="solved-" + solved["id"][:40], kind="solved", by="", key="", text=_line(solved.get("words", ""), 60), at=time.monotonic())
         # Answered here a moment ago, while this question was on its way.
         if valid and call["id"] != _told.get("id"):
             seconds = call.get("seconds") if type(call.get("seconds")) is int else 0
+            words = _line(call.get("words") or REASONS.get(call.get("reason"), ""), 60)
+            tried = call.get("tried") if isinstance(call.get("tried"), list) else []
             if call["id"] != _now.get("id"):
-                print("Kids Room needs help:", REASONS[call["reason"]])
+                print("Kids Room needs help:", words)
                 _now.clear()
                 _now.update(id=call["id"], at=time.monotonic() - seconds)
-            _now["reason"] = call["reason"]
+            _now.update(reason=call.get("reason"), words=words, tried=[_line(t, FIX_LENGTH) for t in tried[:3]], fixes=reply.get("fixes") is True)
         elif not valid and _now.get("reason") != "test":
             _now.clear()
 
@@ -275,10 +336,10 @@ def _screen(handler):
         on = bool((_config["screens"].get(key) or {}).get("on"))
         reply = {"on": on, "every": 3 if on else 10 if _config["address"] else 30, "call": None, "told": None}
         if on and _now:
-            reply["call"] = {"id": _now["id"], "reason": REASONS[_now["reason"]], "test": _now["reason"] == "test",
-                             "seconds": int(now - _now["at"])}
+            reply["call"] = {"id": _now["id"], "reason": _now["words"], "test": _now["reason"] == "test", "seconds": int(now - _now["at"]),
+                             "tried": _now["tried"], "fixes": _now["fixes"], "ideas": [i for i in IDEAS.get(_now["reason"], []) if i not in _now["tried"]]}
         elif on and _told and now - _told["at"] < TOLD_SECONDS:
-            reply["told"] = {"id": _told["id"], "by": _told["by"], "you": _told["key"] == key}
+            reply["told"] = {"id": _told["id"], "kind": _told["kind"], "by": _told["by"], "text": _told["text"], "you": _told["key"] == key}
     handler.send_json(200, reply)
 
 
@@ -309,6 +370,9 @@ def _body(handler):
 
 def _answer(handler, body):
     key = _who(handler, str(body.get("app", "")))[0]
+    fix = _line(body.get("fix", ""), FIX_LENGTH)
+    if "fix" in body and not fix:
+        raise ValueError("Type something for them to try.")
     with _lock:
         if not (_config["screens"].get(key) or {}).get("on"):
             handler.send_json(403, {"message": "This screen isn't set up for Kids Room calls."})
@@ -316,12 +380,13 @@ def _answer(handler, body):
         if _now and body.get("id") == _now["id"]:       # otherwise someone else was quicker
             by, test = _label(key), _now["reason"] == "test"
             _told.clear()
-            _told.update(id=_now["id"], by=by, key=key, at=time.monotonic())
+            fix = fix if _now["fixes"] else ""          # an older Kids Room couldn't show it
+            _told.update(id=_now["id"], kind="fix" if fix else "soon", by=by, key=key, text=fix, at=time.monotonic())
             if not test:
                 _owed.clear()
-                _owed.update(id=_now["id"], by=by)
+                _owed.update(id=_now["id"], by=by, fix=fix)
             _now.clear()
-            print("Kids Room call answered on", by)
+            print("Kids Room call answered on", by + (": " + fix if fix else ""))
     _wake.set()
     handler.send_json(200, {})
 
@@ -333,7 +398,7 @@ def _test(handler, body):
         if _now and _now["reason"] != "test":
             raise ValueError("The Kids Room is calling right now.")
         _now.clear()
-        _now.update(id=secrets.token_hex(6), reason="test", at=time.monotonic())
+        _now.update(id=secrets.token_hex(6), reason="test", at=time.monotonic(), words=REASONS["test"], tried=[], fixes=False)
     handler.send_json(200, _listing())
 
 

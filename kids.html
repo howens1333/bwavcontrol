@@ -8,17 +8,17 @@
 <link rel="apple-touch-icon" href="/assets/app-icon-180.png">
 <link rel="stylesheet" href="/kids.css">
 </head>
-<body>
+<body class="home-page">
 <div class="app">
   <header class="top" id="top">
-    <img src="/assets/crosspoint-white-mark-only.png" alt="Crosspoint">
+    <img class="home-mark" src="/assets/crosspoint-white-mark-only.png" alt="Crosspoint">
     <h1 id="title">Kids Room</h1>
     <div class="status" role="status"><i id="dot"></i><span id="status">Connecting</span></div>
     <div class="clock"><span id="clockDate"></span><b id="clockTime"></b></div>
     <button type="button" class="b done" id="done" hidden>Done</button>
   </header>
 
-  <section class="card calling" id="calling" role="status" hidden><p id="callingText"></p><button type="button" class="b small" id="callingStop"></button></section>
+  <section class="card calling" id="calling" role="status" hidden><p id="callingText"></p><button type="button" class="b small" id="callingStill" hidden>Still need help</button><button type="button" class="b small" id="callingStop"></button></section>
 
   <main id="room">
     <div class="left">
@@ -67,11 +67,15 @@
 
 <div class="back" id="dialog" hidden><div class="card box" role="dialog" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><p id="dlgText"></p><div class="pair"><button type="button" class="b" id="dlgOne"></button><button type="button" class="b" id="dlgTwo"></button></div><button type="button" class="b small" id="dlgCancel">Cancel</button></div></div>
 
-<div class="back" id="callBox" hidden><div class="card box" role="dialog" aria-labelledby="callTitle"><h2 id="callTitle">What do you need help with?</h2><p>Someone downstairs gets a message right away.</p>
-  <div class="reasons"><button type="button" class="b" data-call="sound">Sound</button><button type="button" class="b" data-call="tv">TV</button><button type="button" class="b" data-call="person">Someone please come up</button></div><button type="button" class="b small" id="callCancel">Cancel</button></div></div>
+<div class="back" id="callBox" hidden><div class="card box wide" role="dialog" aria-labelledby="callTitle"><h2 id="callTitle">What’s wrong?</h2><p>Someone downstairs gets a message right away.</p>
+  <div class="reasons" id="reasons"></div><button type="button" class="b small" id="callCancel">Cancel</button></div></div>
+
+<div class="back" id="fixBox" hidden><div class="card box wide" role="alertdialog" aria-labelledby="fixTitle"><h2 id="fixTitle">Try this</h2><p class="fix" id="fixText"></p><p id="fixBy"></p>
+  <div class="pair"><button type="button" class="b" id="fixStill">Still need help</button><button type="button" class="b go" id="fixSolved">Resolved</button></div><button type="button" class="b small" id="fixLater">Hide this while I try it</button></div></div>
 
 <script src="/ui.js"></script>
 <script src="/pin.js"></script>
+<script src="/welcome.js"></script>
 <script src="/kids.js"></script>
 </body>
 </html>

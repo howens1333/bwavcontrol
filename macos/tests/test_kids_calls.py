@@ -78,12 +78,12 @@ def main():
     room = lambda: call(18081, "GET", "/api/room")[1]["call"]
     screen = lambda source: call(8080, "GET", "/api/calls", source=source)[1]
     app = lambda: call(8080, "GET", "/api/calls?app=%s&name=Booth%%20Mac" % mac)[1]
-    ask = lambda reason="sound": call(18081, "POST", "/api/room/call", {"reason": reason})
+    ask = lambda reason="mic": call(18081, "POST", "/api/room/call", {"reason": reason})
     listing = lambda: call(8080, "GET", "/api/calls/screens")[1]
     row = lambda key: next((s for s in listing()["screens"] if s["id"] == key), None)
     try:
         check("both servers start", until(lambda: answers(18081, "/api/room") and answers(8080, "/api/calls/screens"), 15))
-        check("nothing about calls until it is set up", room() == {"can": "off", "state": ""} and ask()[0] == 503)
+        check("nothing about calls until it is set up", room()["can"] == "off" and room()["state"] == "" and ask()[0] == 503)
 
         # ---- choosing screens
         check("a new screen gets nothing", screen(booth) == {"on": False, "every": 30, "call": None, "told": None}, screen(booth))
@@ -104,14 +104,14 @@ def main():
         check("the rooms connect", until(lambda: listing()["link"] == "ok" and room()["can"] == "ready"), (listing(), room()))
 
         # ---- a call
-        check("an unknown reason is refused", ask("pizza")[0] == 400 and ask("test")[0] == 400)
+        check("an unknown reason is refused", ask("pizza")[0] == 400 and ask("test")[0] == 400 and ask("sound")[0] == 400)
         check("the Kids Room can call", ask()[1]["call"]["state"] == "sending")
-        check("it reaches the chosen screens", until(lambda: (screen(booth)["call"] or {}).get("reason") == "Sound") and app()["call"]["reason"] == "Sound")
+        check("it reaches the chosen screens", until(lambda: (screen(booth)["call"] or {}).get("reason") == "No sound from the microphone") and app()["call"]["reason"] == "No sound from the microphone")
         check("the Kids Room sees it was sent", room()["state"] == "sent")
         check("a screen that is off shows nothing", screen(stage)["call"] is None and screen(stage)["on"] is False)
         first = screen(booth)["call"]["id"]
-        ask("tv")
-        check("changing the reason is still one call", until(lambda: screen(booth)["call"]["reason"] == "TV") and screen(booth)["call"]["id"] == first)
+        ask("blank")
+        check("changing the reason is still one call", until(lambda: screen(booth)["call"]["reason"] == "TV is green or blank") and screen(booth)["call"]["id"] == first)
         check("a screen that is off can't answer", call(8080, "POST", "/api/calls/answer", {"id": first}, source=stage)[0] == 403)
         check("another website can't answer", call(8080, "POST", "/api/calls/answer", {"id": first}, source=booth, X_AVControl="")[0] == 403)
         check("answering needs no PIN", call(8080, "POST", "/api/calls/answer", {"id": first}, source=booth)[0] == 200)
@@ -126,6 +126,44 @@ def main():
         call(18081, "POST", "/api/room/stopcall")
         check("Never mind clears it downstairs", until(lambda: app()["call"] is None) and room()["state"] == "")
 
+        # ---- suggesting a fix
+        ids = lambda: [i["id"] for i in room()["issues"]]
+        check("the mixer is offered only while it isn't answering", ids() == ["nosound", "mic", "playlister", "blank", "tvapp", "backtv", "lights", "person"], ids())
+        reply = lambda how, id: call(18081, "POST", "/api/room/" + how, {"id": id})
+        ask("mic")
+        until(lambda: screen(booth)["call"])
+        first = screen(booth)["call"]
+        check("downstairs gets ideas for that problem", first["fixes"] and "Put fresh batteries in the microphone." in first["ideas"] and first["tried"] == [], first)
+        check("an empty suggestion is refused", call(8080, "POST", "/api/calls/answer", {"id": first["id"], "fix": "  "}, source=booth)[0] == 400 and screen(booth)["call"])
+        check("a screen that is off can't suggest", call(8080, "POST", "/api/calls/answer", {"id": first["id"], "fix": "x"}, source=stage)[0] == 403)
+        batteries = "Put fresh batteries in the microphone."
+        check("a suggestion is sent", call(8080, "POST", "/api/calls/answer", {"id": first["id"], "fix": batteries}, source=booth)[0] == 200)
+        check("the Kids Room sees it", until(lambda: room()["state"] == "fix") and room()["fix"] == batteries and room()["by"] == "Booth left", room())
+        check("the other screens see what was suggested", app()["call"] is None and app()["told"]["kind"] == "fix" and app()["told"]["text"] == batteries, app())
+        reply("still", "something else")
+        check("an answer to another call does nothing", room()["state"] == "fix")
+        reply("still", room()["id"])
+        check("Still need help calls again, saying what was tried", until(lambda: screen(booth)["call"]) and screen(booth)["call"]["tried"] == [batteries]
+              and screen(booth)["call"]["id"] != first["id"] and batteries not in screen(booth)["call"]["ideas"], screen(booth))
+        call(8080, "POST", "/api/calls/answer", {"id": screen(booth)["call"]["id"], "fix": "a <b>\n" + "x" * 300, "app": mac})
+        check("typed text is one line that fits", until(lambda: room()["state"] == "fix") and room()["fix"].startswith("a <b> xxx") and len(room()["fix"]) == 140)
+        reply("solved", room()["id"])
+        check("Resolved ends it", room()["state"] == "" and until(lambda: (screen(booth)["told"] or {}).get("kind") == "solved") and screen(booth)["told"]["text"] == "No sound from the microphone", screen(booth))
+        time.sleep(9)
+        check("and downstairs is told once", screen(booth)["told"] is None and app()["told"] is None)
+        ask("backtv"); until(lambda: screen(booth)["call"])
+        call(8080, "POST", "/api/calls/answer", {"id": screen(booth)["call"]["id"]}, source=booth)
+        until(lambda: room()["state"] == "seen")
+        reply("still", room()["id"])
+        check("nothing to try means nothing to try again", room()["state"] == "seen")
+        reply("solved", room()["id"])
+        check("it can be resolved before anyone gets there", until(lambda: (app()["told"] or {}).get("kind") == "solved"))
+        old = lambda **more: call(18081, "POST", "/api/room/calls", dict({"on": 1, "awake": 1}, **more))[1]["call"]["reason"]
+        call(8080, "GET", "/api/calls", source=booth)
+        ask("backtv")
+        check("an Auditorium that hasn't updated still understands", old() == "tv" and old(fixes=True) == "backtv")
+        call(18081, "POST", "/api/room/stopcall"); until(lambda: screen(booth)["call"] is None)
+
         # ---- things going wrong
         ask()
         until(lambda: app()["call"])
@@ -136,7 +174,7 @@ def main():
         check("the chosen screens survive a restart", row("at-" + booth)["on"] and row("at-" + booth)["name"] == "Booth left" and row("at-" + stage) is None)
         time.sleep(3)
         check("no open screen means nobody is listening", room()["can"] == "lost", room())
-        check("a waiting call comes through after a restart", until(lambda: (screen(booth)["call"] or {}).get("reason") == "Sound") and until(lambda: room()["state"] == "sent"))
+        check("a waiting call comes through after a restart", until(lambda: (screen(booth)["call"] or {}).get("reason") == "No sound from the microphone") and until(lambda: room()["state"] == "sent"))
         waiting = screen(booth)["call"]["id"]
         room_server.kill(); room_server.wait()
         check("a lost connection is shown", until(lambda: listing()["link"] == "down"))
@@ -144,8 +182,8 @@ def main():
         call(8080, "POST", "/api/calls/answer", {"id": waiting}, source=booth)
         room_server = up()
         check("the rooms find each other again", until(lambda: listing()["link"] == "ok", 15) and until(lambda: room()["can"] == "ready"))
-        ask("tv")
-        check("and calls work", until(lambda: (screen(booth)["call"] or {}).get("reason") == "TV"))
+        ask("blank")
+        check("and calls work", until(lambda: (screen(booth)["call"] or {}).get("reason") == "TV is green or blank"))
         call(18081, "POST", "/api/room/stopcall"); until(lambda: screen(booth)["call"] is None)
 
         # ---- test calls

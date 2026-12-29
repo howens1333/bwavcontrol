@@ -1,11 +1,11 @@
 /* Welcome screen: covers the page after a set time without a touch, and when
    the logo is tapped. The first tap only wakes it (it never reaches a button)
-   and always lands on Home. The time and wording come from AVControl's
+   and always lands on Home. In the Kids Room, kids.js decides when. The time and wording come from AVControl's
    Configuration window. Plain ES5 for the older Crestron browser. */
 (function () {
   "use strict";
   var ZONE = "America/Chicago";
-  var minutes = 0, title = "Welcome to Crosspoint", timer = null, tick = null, root = null, time, date, heading;
+  var held = false, awake = null, minutes = 0, title = "Welcome to Crosspoint", timer = null, tick = null, root = null, time, date, heading;
   // Someone watching the program picture isn't touching the screen, so the
   // Cameras page never covers itself; the logo still works there.
   var watching = document.body.className.indexOf("live-page") >= 0;
@@ -50,10 +50,14 @@
     root.addEventListener("click", function (event) {
       event.stopPropagation();
       if (document.body.className.indexOf("home-page") < 0) { window.location.href = "index.html"; return; }
-      root.style.display = "none";
-      clearInterval(tick);
-      restart();
+      hide();
+      if (awake) awake();
     }, false);
+  }
+  function hide() {
+    if (root) root.style.display = "none";
+    clearInterval(tick);
+    restart();
   }
   function show() {
     clearTimeout(timer);
@@ -66,7 +70,7 @@
   }
   function restart() {
     clearTimeout(timer);
-    if (minutes > 0 && !watching && (!root || root.style.display === "none")) timer = setTimeout(show, minutes * 60000);
+    if (minutes > 0 && !watching && !held && (!root || root.style.display === "none")) timer = setTimeout(show, minutes * 60000);
   }
 
   var events = ["touchstart", "mousedown", "mousemove", "keydown", "wheel"], i;
@@ -74,6 +78,13 @@
 
   var mark = document.querySelector(".home-mark");
   if (mark) { mark.style.cursor = "pointer"; mark.addEventListener("click", show, false); }
+
+  window.AVWelcome = {
+    after: function (n) { if (n !== minutes) { minutes = n; restart(); } },
+    onwake: function (run) { awake = run; },
+    // While something needs to be seen: uncover the page and leave it uncovered.
+    hold: function (on) { if (on !== held) { held = on; if (on) hide(); else restart(); } }
+  };
 
   var xhr = new XMLHttpRequest();
   xhr.open("GET", "/api/welcome", true);

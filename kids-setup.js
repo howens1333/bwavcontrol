@@ -4,7 +4,7 @@
   var toast = window.AV.toast, token = "", settings = null, help = null, found = "", dirty = false;
   var BUTTONS = [["tvOn", "TV on"], ["tvOff", "TV off"], ["wake", "Wake the Apple TV"], ["playlister", "Open Playlister"], ["up", "Up"], ["down", "Down"],
     ["left", "Left"], ["right", "Right"], ["ok", "OK"], ["back", "Go back"], ["play", "Play or pause"]];
-  var TEXTS = ["mixer", "appleTV", "contact", "soundAt", "tvOffAt"];
+  var TEXTS = ["mixer", "appleTV", "contact", "soundAt", "tvOffAt", "logoAfter"];
   function byId(id) { return document.getElementById(id); }
   function make(tag, className, content) {
     var node = document.createElement(tag);
@@ -149,6 +149,7 @@
   }
   function save(done) {
     TEXTS.forEach(function (id) { settings[id] = byId(id).value.trim(); });
+    settings.logoAfter = Number(settings.logoAfter);
     if (byId("demo").checked) settings.mixer = "demo";
     settings.lights.address = byId("lightsAddress").value.trim();
     BUTTONS.forEach(function (b) { settings.buttons[b[0]] = byId("b-" + b[0]).value.trim(); });

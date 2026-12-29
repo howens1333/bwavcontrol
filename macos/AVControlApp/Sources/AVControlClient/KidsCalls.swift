@@ -21,13 +21,16 @@ final class KidsCalls: NSObject, ObservableObject {
     private var server: URL?
     private var loop: Task<Void, Never>?
     private var showing: String?
-    private static let category = "kids-call", answer = "on-it"
+    private var resolved: String?
+    private static let category = "kids-call", simple = "kids-call-simple", answer = "on-it", fix = "fix"
 
     private struct Reply: Decodable {
-        struct Call: Decodable { let id: String; let reason: String; let test: Bool }
+        struct Call: Decodable { let id: String; let reason: String; let test: Bool; let fixes: Bool?; let tried: [String]? }
+        struct Told: Decodable { let id: String; let kind: String?; let text: String? }
         let on: Bool
         let every: Double
         let call: Call?
+        let told: Told?
     }
 
     init(identifier: String) {
@@ -44,10 +47,13 @@ final class KidsCalls: NSObject, ObservableObject {
     func start() {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        center.setNotificationCategories([UNNotificationCategory(
-            identifier: Self.category,
-            actions: [UNNotificationAction(identifier: Self.answer, title: "On it", options: [])],
-            intentIdentifiers: [], options: [])])
+        let soon = UNNotificationAction(identifier: Self.answer, title: "Will be up soon", options: [])
+        let suggest = UNTextInputNotificationAction(identifier: Self.fix, title: "Suggest a fix", options: [],
+                                                    textInputButtonTitle: "Send", textInputPlaceholder: "What should they try?")
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.category, actions: [soon, suggest], intentIdentifiers: [], options: []),
+            // A test, or a Kids Room too old to show a suggestion.
+            UNNotificationCategory(identifier: Self.simple, actions: [soon], intentIdentifiers: [], options: [])])
     }
 
     func serverChanged(to url: URL) {
@@ -87,6 +93,13 @@ final class KidsCalls: NSObject, ObservableObject {
             await checkPermission()
         }
         if let call = reply.call { show(call) } else { clear() }
+        if let told = reply.told, told.kind == "solved", told.id != resolved {
+            resolved = told.id
+            let content = UNMutableNotificationContent()
+            content.title = "Kids Room: resolved"
+            content.body = told.text ?? ""
+            _ = try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: told.id, content: content, trigger: nil))
+        }
         return min(max(reply.every, 1), 60)
     }
 
@@ -95,10 +108,10 @@ final class KidsCalls: NSObject, ObservableObject {
         clear()
         showing = call.id
         let content = UNMutableNotificationContent()
-        content.title = call.test ? "Test call from the Kids Room" : "Kids Room needs help"
-        content.body = call.reason
+        content.title = call.test ? "Test call from the Kids Room" : call.tried?.isEmpty == false ? "Kids Room still needs help" : "Kids Room needs help"
+        content.body = call.reason + (call.tried?.last.map { "\nAlready tried: " + $0 } ?? "")
         content.sound = .default
-        content.categoryIdentifier = Self.category
+        content.categoryIdentifier = call.fixes == true ? Self.category : Self.simple
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: call.id, content: content, trigger: nil))
         // Bounces the Dock icon until Control is clicked, in case notifications are off.
         NSApp.requestUserAttention(.criticalRequest)
@@ -112,13 +125,13 @@ final class KidsCalls: NSObject, ObservableObject {
         center.removePendingNotificationRequests(withIdentifiers: [old])
     }
 
-    private func onIt(_ id: String) async {
+    private func reply(to id: String, fix: String? = nil) async {
         guard let server, let url = URL(string: "/api/calls/answer", relativeTo: server) else { return }
         var request = URLRequest(url: url, timeoutInterval: 8)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("1", forHTTPHeaderField: "X-AVControl")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: ["id": id, "app": identifier])
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["id": id, "app": identifier].merging(fix.map { ["fix": $0] } ?? [:]) { old, _ in old })
         for _ in 0..<3 {
             if let (_, response) = try? await URLSession.shared.data(for: request),
                (response as? HTTPURLResponse)?.statusCode == 200 { return }
@@ -151,8 +164,11 @@ extension KidsCalls: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         let id = response.notification.request.identifier, answered = response.actionIdentifier == "on-it"
+        let fix = (response as? UNTextInputNotificationResponse)?.userText.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         Task { @MainActor in
-            if answered { await self.onIt(id) } else { NSApp.activate(ignoringOtherApps: true) }
+            if answered { await self.reply(to: id) }
+            else if !fix.isEmpty { await self.reply(to: id, fix: fix) }
+            else { NSApp.activate(ignoringOtherApps: true) }
         }
         completionHandler()
     }

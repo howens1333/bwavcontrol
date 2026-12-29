@@ -72,6 +72,13 @@ needs an opening: forward port 8080 to the Kids Mac, for the Auditorium router's
 Then in the Auditorium open **Devices**, enter the Kids router's address, and switch on the
 screens that should get calls. All are off at first. Test with `python3 macos/tests/test_kids_calls.py`.
 
+Downstairs answers **Will be up soon** or **Suggest a fix** (pick one or type it). A fix goes to the touchscreen,
+which answers **Resolved** or **Still need help**; the second calls again and says what was already tried.
+The problems and ready-made fixes are `ISSUES` and `IDEAS` in `kids_calls.py`. The mixer is listed only while it isn't answering.
+
+**Logo screen:** the touchscreen shows the Crosspoint logo after 5 minutes without a touch (Room Settings). A TSW-1060
+can't show a logo while it sleeps, so stop it sleeping: on the panel's own setup, Standby Timeout 0 and Screensaver off.
+
 Volunteers need no PIN, and the server won't let them past each input's limits. The mixer
 is spoken to directly (`xair.py`, UDP 10024), because the sliders need its real levels; the TV
 and Apple TV go through Companion. Nothing is sent to the mixer on connecting or
