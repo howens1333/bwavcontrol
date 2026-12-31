@@ -21,6 +21,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -40,6 +41,9 @@ CURRENT = OPT + "/current"
 USER = "avcontrol"
 UNIT = "/etc/systemd/system/avcontrol@.service"
 NETPLAN = "/etc/netplan/90-avcontrol.yaml"
+HELPER = "/etc/systemd/system/avcontrol-helper"
+ASK = DATA + "/auditorium/ask.json"
+JOB = "/run/avcontrol/job.json"
 UPSTAIRS = "10.101.90.50"
 HOST = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,98}[A-Za-z0-9])?")
 
@@ -64,6 +68,29 @@ ReadWritePaths=/var/lib/avcontrol/%i
 
 [Install]
 WantedBy=multi-user.target
+"""
+
+# The Devices page can restart things and update, but the server itself has no such rights. It leaves
+# a request in its data folder; this does it as root, if it is one of a few fixed words (helper()).
+HELPER_PATH = """[Unit]
+Description=Control Server: requests from the Devices page
+
+[Path]
+PathExists=%s
+
+[Install]
+WantedBy=multi-user.target
+""" % ASK
+HELPER_SERVICE = """[Unit]
+Description=Control Server: does what the Devices page asked
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/avcontrol/current/linux/avcontrol.py helper
+RuntimeDirectory=avcontrol
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
 """
 
 
@@ -204,7 +231,19 @@ def set_version(version):
         write_env(room, dict(read_env(room), AVCONTROL_VERSION=version))
 
 
-def install_from(source):
+def units():
+    """Writes the services, so an update can also improve them."""
+    write(UNIT, SERVICE)
+    write(HELPER + ".service", HELPER_SERVICE)
+    write(HELPER + ".path", HELPER_PATH)
+    run("systemctl", "daemon-reload")
+    if "auditorium" in installed():
+        run("systemctl", "enable", "--now", "avcontrol-helper.path")
+    else:
+        run("systemctl", "disable", "--now", "avcontrol-helper.path", check=False)
+
+
+def install_from(source, step=lambda n: None):
     """Puts the program in place. If a room doesn't come back, the old version returns."""
     version = version_of(source) or "dev"
     for needed in ("server.py", "linux/avcontrol.py"):
@@ -221,7 +260,11 @@ def install_from(source):
     rooms = [r for r in installed() if run("systemctl", "is-enabled", "avcontrol@" + r, check=False).strip() == "enabled"]
     before = version_of(old) if old else ""
     set_version(version)
-    failed = restart(rooms)
+    step(2)
+    for room in rooms:
+        run("systemctl", "restart", "avcontrol@" + room, check=False)
+    step(3)
+    failed = [room for room in rooms if not healthy(room)]
     if failed and old:
         switch(old)
         set_version(before)
@@ -233,6 +276,8 @@ def install_from(source):
         if path not in (target, old):
             shutil.rmtree(path, ignore_errors=True)
     write("/usr/local/bin/avcontrol", '#!/bin/sh\nexec /usr/bin/python3 -I %s/linux/avcontrol.py "$@"\n' % CURRENT, 0o755)
+    if rooms:                                           # by the new version, which knows its own services best
+        run("/usr/local/bin/avcontrol", "units", check=False)
     return version
 
 
@@ -259,8 +304,6 @@ def apply(answers):
     if run("id", USER, check=False, quiet=True):
         run("useradd", "--system", "--home-dir", DATA, "--shell", "/usr/sbin/nologin", USER)
     os.makedirs(ETC, exist_ok=True)
-    write(UNIT, SERVICE)
-    run("systemctl", "daemon-reload")
     for room in rooms:
         folder = "%s/%s" % (DATA, room)
         os.makedirs(folder, exist_ok=True)
@@ -275,6 +318,7 @@ def apply(answers):
         if room not in rooms and room in installed():
             run("systemctl", "disable", "--now", "avcontrol@" + room, check=False)
             os.rename("%s/%s.env" % (ETC, room), "%s/%s.env.off" % (ETC, room))
+    units()
     announce(rooms)
     if answers.get("timezone"):
         run("timedatectl", "set-timezone", answers["timezone"])
@@ -329,7 +373,7 @@ def newest():
     return version, url, signature
 
 
-def download(url, signature, folder):
+def download(url, signature, folder, step=lambda n: None):
     """Fetches a published version, checks its signature and unpacks the server into folder."""
     path = os.path.join(folder, "update.zip")
     try:
@@ -337,6 +381,7 @@ def download(url, signature, folder):
             shutil.copyfileobj(reply, f)
     except OSError as exc:
         raise Stop("The download didn't finish (%s). Try again." % exc)
+    step(1)
     if not signed(path, signature):
         raise Stop("That download isn't signed by this project, so nothing was installed.")
     out, inside = os.path.join(folder, "server"), ".app/Contents/Resources/server/"
@@ -354,17 +399,90 @@ def download(url, signature, folder):
     return out
 
 
-def update(first=False):
+def update(first=False, step=lambda n: None):
     version, url, signature = newest()
     have = version_of(CURRENT)
     if not first and have and numbers(version) <= numbers(have):
+        if installed():
+            units()
         print("This is the newest version (%s)." % have)
-        return
+        return have
     print("Getting version %s…" % version)
     with tempfile.TemporaryDirectory() as folder:
-        source = download(url, signature, folder)
+        source = download(url, signature, folder, step)
         write(os.path.join(source, "VERSION"), version + "\n")
-        print("Version %s is running." % install_from(source) if installed() else "Version %s is installed." % install_from(source))
+        install_from(source, step)
+        print("Version %s is %s." % (version, "running" if installed() else "installed"))
+    return version
+
+
+# ---- what the Devices page asks for --------------------------------------------------------
+
+def request():
+    """What was asked, or None. The server's own user can write that folder, so nothing in it is trusted."""
+    try:
+        fd = os.open(ASK, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as f:
+            text = f.read(400) if stat.S_ISREG(os.fstat(f.fileno()).st_mode) else b""
+    except OSError:
+        text = b""
+    try:
+        os.unlink(ASK)
+    except IsADirectoryError:
+        shutil.rmtree(ASK, ignore_errors=True)
+    except FileNotFoundError:
+        pass
+    try:
+        asked = json.loads(text)
+        if re.fullmatch(r"[0-9a-f]{16}", asked["id"]) and asked["do"] in ("update", "restart auditorium", "restart kids", "restart companion"):
+            return {"id": asked["id"], "do": asked["do"]}
+    except (ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def companion_answers(seconds=60):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8000/", timeout=5):
+                return True
+        except OSError:
+            time.sleep(1)
+    return False
+
+
+def helper():
+    asked = request()
+    if not asked:
+        return
+    os.makedirs(os.path.dirname(JOB), exist_ok=True)
+    now = dict(asked, state="working", step=0, message="", version="", before=version_of(CURRENT))
+
+    def tell(**change):
+        now.update(change, at=time.time())
+        write(JOB, json.dumps(now))
+    tell()
+    print("Asked for:", asked["do"])
+    try:
+        verb, _, what = asked["do"].partition(" ")
+        if verb == "update":
+            tell(version=update(step=lambda n: tell(step=n)))
+        elif what == "companion":
+            run("systemctl", "restart", "companion")
+            if not companion_answers():
+                raise Stop("Companion didn't start again.")
+        elif what not in installed():
+            raise Stop("This computer doesn't run the %s." % ROOMS[what][0])
+        elif restart([what]):
+            raise Stop("The %s didn't start again." % ROOMS[what][0])
+        tell(state="done")
+    except Stop as stop:
+        print(stop)
+        tell(state="failed", message=str(stop).splitlines()[0][:300])
+    except Exception as exc:
+        tell(state="failed", message="Something went wrong on the server.")
+        raise exc
 
 
 # ---- bringing a room over from its Mac ---------------------------------------------------
@@ -504,6 +622,8 @@ def main(argv=None):
     s.add_parser("status", help="what is running, and where")
     s.add_parser("restart", help="restart every room on this computer")
     s.add_parser("logs", help="what the servers say").add_argument("room", nargs="?", choices=list(ROOMS))
+    s.add_parser("units", help=argparse.SUPPRESS)
+    s.add_parser("helper", help=argparse.SUPPRESS)
     s.add_parser("install", help=argparse.SUPPRESS).add_argument("--from", dest="source")
     a = p.parse_args(argv)
     try:
@@ -524,6 +644,10 @@ def main(argv=None):
             bring(a.file)
         elif a.command == "update":
             update()
+        elif a.command == "units":
+            units()
+        elif a.command == "helper":
+            helper()
         elif a.command == "restart":
             failed = restart(installed())
             if failed:

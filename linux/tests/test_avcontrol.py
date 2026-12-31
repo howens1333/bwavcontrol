@@ -79,6 +79,35 @@ class Test(unittest.TestCase):
         for word in ("gateway", "routes", "nameservers", "dhcp4: true"):
             self.assertNotIn(word, text)
 
+    def test_only_known_requests_are_done(self):
+        good = {"id": "0123456789abcdef", "do": "restart kids"}
+        with mock.patch.object(av, "ASK", self.path("ask.json")):
+            self.assertIsNone(av.request())
+            for text, wanted in ((json.dumps(good), good), ("junk", None), ("[]", None), ("5", None), (json.dumps(dict(good, do="restart ssh")), None),
+                                 (json.dumps(dict(good, do=["update"])), None), (json.dumps(dict(good, id="../x")), None), (json.dumps(dict(good, id=5)), None), (" " * 500 + json.dumps(good), None)):
+                with open(av.ASK, "w") as f:
+                    f.write(text)
+                self.assertEqual(av.request(), wanted, text)
+                self.assertFalse(os.path.lexists(av.ASK))           # else systemd would start it again and again
+            with open(self.path("real"), "w") as f:
+                f.write(json.dumps(good))
+            os.symlink(self.path("real"), av.ASK)
+            self.assertIsNone(av.request())
+            self.assertTrue(os.path.exists(self.path("real")) and not os.path.lexists(av.ASK))
+            for odd in (os.mkfifo, os.mkdir):
+                odd(av.ASK)
+                self.assertIsNone(av.request())
+                self.assertFalse(os.path.lexists(av.ASK))
+
+    def test_a_failed_request_says_why(self):
+        with mock.patch.object(av, "ASK", self.path("ask.json")), mock.patch.object(av, "JOB", self.path("job/job.json")), mock.patch.object(av, "installed", return_value=[]):
+            with open(av.ASK, "w") as f:
+                json.dump({"id": "0123456789abcdef", "do": "restart kids"}, f)
+            av.helper()
+            with open(av.JOB) as f:
+                job = json.load(f)
+            self.assertEqual((job["state"], job["message"]), ("failed", "This computer doesn't run the Kids Room."))
+
     @unittest.skipUnless(os.environ.get("ONLINE"), "ONLINE=1 checks a real release")
     def test_a_real_release_is_accepted_and_a_changed_one_is_not(self):
         try:

@@ -469,6 +469,14 @@ def main():
         time.sleep(0.3)
         check("live: offline after the app disconnects", live_reason() == "offline")
 
+        # 6b. The Server card. On a Mac nothing can be restarted from the page: Control Server updates itself.
+        st, _, b = http("/api/server")
+        card = json.loads(b)
+        check("server card: version, address and Companion", st == 200 and card["version"] and card["address"] and "up" in card["companion"], card)
+        check("server card: nothing to restart without the Linux helper", card["helper"] is False and
+              http("/api/server/do", "POST", b'{"do": "restart auditorium"}', {"X-AVControl": "1"})[0] in (400, 401))
+        check("server card: another website can't ask", http("/api/server/do", "POST", b'{"do": "update"}', {})[0] == 403)
+
         # 6c. Another Mac holding devices: let in once, then both ways on one connection.
         ours = {"X-AVControl": "1"}
         post = lambda path, body=b"{}", headers=ours: http(path, "POST", body, headers)

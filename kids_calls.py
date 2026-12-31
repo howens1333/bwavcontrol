@@ -16,10 +16,13 @@ needs none. A screen is known by its network address, or in the Control app by
 an identifier of its own, which keeps working when the address changes.
 """
 import http.client
+import ipaddress
 import json
 import os
 import re
 import secrets
+import socket
+import struct
 import tempfile
 import threading
 import time
@@ -54,8 +57,12 @@ LATE_SECONDS = 60               # unanswered this long: say so, and show who to 
 END_SECONDS = 15 * 60           # nobody answered; it would only be confusing by now
 SEEN_SECONDS = 5 * 60           # how long the Kids Room shows that someone answered
 AWAKE_SECONDS = 40              # a screen that hasn't asked for this long isn't showing anything
+EVERY_SECONDS = 5               # how often a screen without alerts asks, so Refresh is quick
+REFRESH_SECONDS = 30            # a screen that isn't back by then didn't refresh
+PING_SECONDS = 10
 TOLD_SECONDS = 8                # how long the other screens show who answered
 MAX_SCREENS = 100
+VERSION = os.environ.get("AVCONTROL_VERSION", "dev")
 KINDS = ("Touchscreen", "Control app", "iPad", "iPhone", "Mac", "Computer", "Screen", "Browser on the server’s Mac")
 NOTIFY = ("allowed", "blocked", "unknown")      # whether macOS lets the Control app show notifications
 
@@ -159,7 +166,10 @@ _APP = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 _ID = re.compile(r"^(?:server|app-[A-Za-z0-9-]{8,64}|at-[0-9A-Fa-f.:]{2,45})$")
 
 _config = {"address": "", "screens": {}}    # screens: id -> {"name", "on"}
-_here = {}                      # screen id -> {"at", "kind", "address", "name"}
+_here = {}                      # screen id -> {"at", "kind", "address", "name", "notify", "page"}
+_fresh = {}                     # screen id -> a refresh from the Devices page: at, page (the one to replace), state (going, done, failed)
+_ping = {}                      # address -> {"at", "up"}: whether a screen that isn't showing Control is on the network
+_pinging = threading.Lock()
 _link = {"state": "unset"}      # unset, trying, ok, down, wrong
 _now = {}                       # the call being shown: id, reason, at, words, tried, fixes (can be sent one)
 _told = {}                      # what happened to the last one: id, kind (soon, fix, solved), by, key, text, at
@@ -187,6 +197,11 @@ def _clean(data):
     for key, item in data.get("screens", {}).items():
         if not _ID.match(key) or not isinstance(item, dict):
             raise ValueError("That request isn't readable.")
+        if key.startswith("at-"):
+            try:
+                ipaddress.ip_address(key[3:])
+            except ValueError:
+                raise ValueError("The address looks like 192.168.0.50.") from None
         screens[key] = {"name": _name(item.get("name", "")), "on": item.get("on") is True}
         if item.get("kind") in KINDS:           # so a screen that is off still says what it is
             screens[key]["kind"] = item["kind"]
@@ -328,18 +343,110 @@ def _label(key):
     return item.get("name") or seen.get("name") or seen.get("kind") or item.get("kind") or "A screen"
 
 
+def _kind(key):
+    """What it is. One that was added as a touchscreen stays one, whatever its browser says."""
+    saved, seen = (_config["screens"].get(key) or {}).get("kind", ""), (_here.get(key) or {}).get("kind", "")
+    return saved if saved == "Touchscreen" else seen or saved
+
+
+def _refreshing(key, page, now):
+    """Whether this page should load itself again. A different page than before means it did."""
+    asked = _fresh.get(key)
+    if not asked or asked["state"] != "going":
+        return False
+    if page and page != asked["page"]:
+        asked.update(state="done", at=now)
+        return False
+    return now - asked["at"] < REFRESH_SECONDS
+
+
+def _refresh_state(key, now):
+    asked = _fresh.get(key)
+    if not asked:
+        return ""
+    if asked["state"] == "going" and now - asked["at"] > REFRESH_SECONDS:
+        asked.update(state="failed", at=now)
+    if asked["state"] != "going" and now - asked["at"] > (4 if asked["state"] == "done" else 60):
+        del _fresh[key]
+        return ""
+    return asked["state"]
+
+
+def _refresh(handler, body):
+    key, now = body.get("id"), time.monotonic()
+    with _lock:
+        seen = _here.get(key) if isinstance(key, str) else None
+        if not seen or now - seen["at"] > AWAKE_SECONDS:
+            raise ValueError("That screen isn’t showing Control, so it can’t be refreshed from here.")
+        if not seen["page"]:
+            raise ValueError("That screen has an old page open. Reload it once on the screen itself; after that this button works.")
+        _fresh[key] = {"at": now, "page": seen["page"], "state": "going"}
+    handler.send_json(200, _listing())
+
+
+def _answers_ping(address):
+    """An ICMP echo, without needing root; else whether anything answers on a web port."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_ICMP) as s:
+            s.settimeout(1)
+            packet = struct.pack(">BBHHH", 8, 0, 0, 1, 1)
+            total = sum(struct.unpack(">4H", packet))
+            packet = struct.pack(">BBHHH", 8, 0, ~total & 0xFFFF, 1, 1)
+            for _ in range(2):
+                s.sendto(packet, (address, 0))
+                try:
+                    s.recvfrom(200)
+                    return True
+                except socket.timeout:
+                    pass
+    except OSError:
+        pass
+    for port in (80, 443):
+        try:
+            socket.create_connection((address, port), timeout=1).close()
+            return True
+        except ConnectionRefusedError:
+            return True
+        except OSError:
+            pass
+    return False
+
+
+def _ping_all(addresses):
+    try:
+        for address in addresses:
+            up = _answers_ping(address)
+            with _lock:
+                _ping[address] = {"at": time.monotonic(), "up": up}
+    finally:
+        _pinging.release()
+
+
+def _look_for(rows):
+    """Behind the page's back, looks for the saved touchscreens that aren't showing Control."""
+    now = time.monotonic()
+    quiet = [r["address"] for r in rows if r["kind"] == "Touchscreen" and r["saved"] and not r["awake"] and r["address"]]
+    due = [a for a in quiet if a not in _ping or now - _ping[a]["at"] > PING_SECONDS]
+    for address in [a for a in _ping if a not in quiet]:
+        del _ping[address]
+    if due and _pinging.acquire(blocking=False):
+        threading.Thread(target=_ping_all, args=(due,), daemon=True).start()
+
+
 def _screen(handler):
     query = parse_qs(urlparse(handler.path).query)
     key, kind, address = _who(handler, query.get("app", [""])[0])
-    now = time.monotonic()
+    now, page = time.monotonic(), ""
     with _lock:
         if "hidden" not in query:               # a tab nobody can see doesn't count
             if key not in _here and len(_here) >= MAX_SCREENS:
                 del _here[min(_here, key=lambda k: _here[k]["at"])]
-            _here[key] = {"at": now, "kind": kind, "address": address, "name": _name(query.get("name", [""])[0]),
+            page = query.get("page", [""])[0][:20]
+            _here[key] = {"at": now, "page": page, "kind": kind, "address": address, "name": _name(query.get("name", [""])[0]),
                           "notify": next((n for n in query.get("notify", []) if n in NOTIFY), "") or (_here.get(key) or {}).get("notify", "")}
         on = bool((_config["screens"].get(key) or {}).get("on"))
-        reply = {"on": on, "every": 3 if on else 10 if _config["address"] else 30, "call": None, "told": None}
+        reply = {"on": on, "every": 3 if on else EVERY_SECONDS, "call": None, "told": None, "version": VERSION,
+                 "touch": _kind(key) == "Touchscreen", "refresh": "hidden" not in query and _refreshing(key, page, now)}
         if on and _now:
             reply["call"] = {"id": _now["id"], "reason": _now["words"], "test": _now["reason"] == "test", "seconds": int(now - _now["at"]),
                              "tried": _now["tried"], "fixes": _now["fixes"], "ideas": [i for i in IDEAS.get(_now["reason"], []) if i not in _now["tried"]]}
@@ -356,9 +463,12 @@ def _listing():
         for key in keys:
             item, seen = _config["screens"].get(key) or {}, _here.get(key) or {}
             rows.append({"id": key, "name": item.get("name", ""), "label": _label(key), "on": bool(item.get("on")),
-                         "kind": seen.get("kind") or item.get("kind", ""), "notify": seen.get("notify", ""),
+                         "kind": _kind(key), "saved": key in _config["screens"], "refresh": _refresh_state(key, now), "notify": seen.get("notify", ""),
                          "address": seen.get("address") or (key[3:] if key.startswith("at-") else ""),
                          "awake": bool(seen) and now - seen["at"] < AWAKE_SECONDS})
+        _look_for(rows)
+        for r in rows:                          # None: not known yet, or it's showing Control
+            r["network"] = (_ping.get(r["address"]) or {}).get("up") if not r["awake"] else None
         rows.sort(key=lambda r: (not r["on"], not r["awake"], r["label"].lower(), r["id"]))
         return {"address": _config["address"], "link": _link["state"], "screens": rows, "calling": bool(_now)}
 
@@ -413,8 +523,8 @@ def _save(handler, body):
     with _lock:
         moved = config["address"] != _config["address"]
         for key, item in config["screens"].items():
-            kind = (_here.get(key) or {}).get("kind") or (_config["screens"].get(key) or {}).get("kind")
-            if kind:
+            kind = _kind(key)
+            if kind and item.get("kind") != "Touchscreen":
                 item["kind"] = kind
         _store(config)
         for key in [k for k in _here if k not in config["screens"] and time.monotonic() - _here[k]["at"] > AWAKE_SECONDS]:
@@ -440,7 +550,7 @@ def get(handler, path):
 
 def post(handler, path):
     # Answering is for anyone at a screen that shows the call. The rest needs the PIN.
-    action = {"/api/calls/answer": _answer, "/api/calls/test": _test, "/api/calls/screens": _save}.get(path)
+    action = {"/api/calls/answer": _answer, "/api/calls/test": _test, "/api/calls/screens": _save, "/api/calls/refresh": _refresh}.get(path)
     if not action:
         return False
     if handler.headers.get("X-AVControl") != "1":       # another website can't add this

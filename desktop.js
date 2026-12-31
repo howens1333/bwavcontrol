@@ -90,7 +90,7 @@
   // Calls for help from the Kids Room can appear on any page.
   function calls() {
     var script = document.createElement("script");
-    script.src = "/calls.js?v=1";
+    script.src = "/calls.js?v=2";
     document.body.appendChild(script);
   }
   if (document.body) calls(); else document.addEventListener("DOMContentLoaded", calls, false);

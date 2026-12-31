@@ -69,8 +69,8 @@ connection to Manually (10.101.90.50, mask 255.255.0.0, no router), then enter t
 **Calls for help** (`kids_calls.py`): the Help page's button reaches chosen screens in the Auditorium.
 The Auditorium's server connects to the Kids Room's, never the other way, so only the Kids router
 needs an opening: forward port 8080 to the Kids Mac, for the Auditorium router's address only.
-Then in the Auditorium open **Devices**, enter the Kids router's address under **Alerts**, and switch on
-**Show alerts** for touchscreens and **Notifications** for Macs with the Control app. All are off at first. Test with `python3 macos/tests/test_kids_calls.py`.
+Then in the Auditorium open **Devices**, choose **Kids Room address** in its settings menu, enter the Kids router's address, and press
+the bell on each touchscreen and Mac that should get alerts. All are off at first. Test with `python3 macos/tests/test_kids_calls.py`.
 
 Downstairs answers **Will be up soon** or **Suggest a fix** (pick one or type it). A fix goes to the touchscreen,
 which answers **Resolved** or **Still need help**; the second calls again and says what was already tried.
@@ -96,6 +96,7 @@ curl -fLO https://raw.githubusercontent.com/howens1333/bwavcontrol/main/linux/in
 
 - `avcontrol status` and `avcontrol logs`: what is running. `sudo avcontrol setup`: change rooms, PINs or logins.
 - `sudo avcontrol update`: the newest published version, only if it is signed like the Mac updates. If it doesn't start, the old one comes back.
+- Or press **Update** on the Devices page. The server itself has no rights for that: it leaves a request that `avcontrol-helper` (root) accepts only if it's one of four fixed words.
 - `sudo avcontrol network`: gives a second network port 10.101.90.50 for the Kids Room's switch. Unplug the iMac from that switch first.
 - Moving a room from its Mac: run `linux/export-from-mac.command` there, then `sudo avcontrol import FILE` here.
 - The ATEM picture, sound meter and Reaper stay on Macs that have Control open.
@@ -133,7 +134,20 @@ ProPresenter's stage screen use `http://<server>:8080/display` (the old options
 still work: `?bg=transparent`, `?color=ffcc00`, `?label=0`). Recordings are in
 `sound.sqlite` in the data folder.
 
-**Devices** (`/devices.html`) lists the connected Macs and what each one holds.
+**Devices** (`/devices.html`) shows the server, the touchscreens and the Macs, each with a green, yellow or red dot
+(gray is simply off). The bell turns alerts on for a screen or Mac; click a name to rename or remove it. The turning
+arrow refreshes a touchscreen; plus adds one by its address, so it is listed even while it's off. Touchscreens also
+refresh by themselves after an update. On Linux the page can restart things and update (`machine.py`); that needs the PIN every time.
+
+| Code | What it means |
+|---|---|
+| A1, A2, A3 | The server isn't answering; its buttons aren't turned on yet (run `sudo avcontrol update` once); a restart didn't work |
+| C1 | Companion isn't running |
+| K1, K2 | The Kids Room can't be reached; something else answers at its address |
+| T1, T2, T3 | A touchscreen is on the network but not showing Control; isn't on the network; didn't come back after a refresh |
+| M1–M4 | Sound meter: not answering, blocked by macOS, used by another app, can't be opened |
+| M5, M6 | ATEM: no picture, blocked by macOS |
+| M7 | macOS is blocking this Mac's alerts |
 
 **Sermon Export** (`/sermon.html`) replaces the Audacity step: drop in the REAPER
 recording of the speaker's microphone. It finds the first and last words, keeps 3
@@ -180,7 +194,7 @@ needs the server's network. It counts as its own browser, so where the PIN is ne
 The sound meter, the ATEM's USB and REAPER don't have to be on the server's Mac.
 On the Mac that has them, open Control, choose **Control › Devices on This Mac…**
 and turn on sharing. It asks for the PIN once, if there is one, and then gets its
-own key; **Remove** on the Devices page takes that back. Control keeps one
+own key; click the Mac's name on the Devices page and choose **Remove** to take that back. Control keeps one
 connection open that carries readings and video up and requests (restart REAPER)
 down. Keep Control open on that Mac; closing its window is fine. If two Macs have
 the same kind of device, the first one is used until it stops. See `devices.py`

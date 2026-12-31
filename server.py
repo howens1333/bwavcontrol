@@ -24,6 +24,7 @@ import devices
 import guides
 import kids_calls
 import live_feed
+import machine
 import pin
 import plan_annotations
 import playbook
@@ -634,7 +635,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         # Pages ask for these many times a second; don't fill the log with them.
-        if getattr(self, "path", "").startswith(("/api/live/", "/api/spl?", "/api/devices?", "/api/room", "/api/calls")):
+        if getattr(self, "path", "").startswith(("/api/live/", "/api/spl?", "/api/devices?", "/api/server?", "/api/room", "/api/calls")):
             return
         super().log_message(fmt, *args)
 
@@ -806,7 +807,7 @@ class Handler(SimpleHTTPRequestHandler):
             live_feed.get_status(self)
             return
 
-        if devices.get(self, path) or spl.get(self, path) or kids_calls.get(self, path):
+        if devices.get(self, path) or spl.get(self, path) or kids_calls.get(self, path) or machine.get(self, path):
             return
 
         if path == "/display":  # the address CM170 Meter used, for ProPresenter
@@ -849,7 +850,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if devices.post(self, urlparse(self.path).path) or spl.post(self, urlparse(self.path).path):
             return
-        if kids_calls.post(self, urlparse(self.path).path):
+        if kids_calls.post(self, urlparse(self.path).path) or machine.post(self, urlparse(self.path).path):
             return
         if urlparse(self.path).path == "/api/pin":
             pin.enter(self)

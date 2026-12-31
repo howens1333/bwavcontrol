@@ -40,7 +40,7 @@ jobs:
           fi
 
       - name: Server tests (next service, Reaper, sound level, Kids Room)
-        run: python3 macos/tests/test_plan_selection.py && python3 macos/tests/test_reaper.py && python3 macos/tests/test_sound.py && python3 macos/tests/test_kids_room.py && for n in 2 3 9; do sudo ifconfig lo0 alias 127.0.0.$n; done && python3 macos/tests/test_kids_calls.py
+        run: python3 macos/tests/test_plan_selection.py && python3 macos/tests/test_reaper.py && python3 macos/tests/test_sound.py && python3 macos/tests/test_kids_room.py && for n in 2 3 4 5 9; do sudo ifconfig lo0 alias 127.0.0.$n; done && python3 macos/tests/test_kids_calls.py
 
       - name: Export of a room for the Linux version
         run: |

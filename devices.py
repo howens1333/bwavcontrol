@@ -277,7 +277,7 @@ def listing():
     with _lock:
         links, paired = dict(_links), _paired()
     result = []
-    if SERVER_ID not in links:
+    if SERVER_ID not in links and TOKEN:        # only a Mac's server has an app beside it
         result.append({"id": SERVER_ID, "name": "Control Server", "online": False, "server": True})
     for identifier in [SERVER_ID] + sorted(paired, key=lambda key: str(paired[key].get("name", "")).lower()):
         link = links.get(identifier)

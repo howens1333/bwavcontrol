@@ -3,7 +3,8 @@
    the Devices page. Plain ES5 for the older Crestron browsers. */
 (function () {
   "use strict";
-  var app = window.AVDevice || {}, bar, words, about, button, shown = "", told = "", hide = null, timer = null, answered = "", fix, form, ideas, box, sent, typing = "";
+  var app = window.AVDevice || {}, bar, words, about, button, shown = "", told = "", hide = null, timer = null, answered = "", fix, form, ideas, box, sent, typing = "",
+    page = Math.random().toString(36).slice(2, 12), version = "", going = false;
   if (window.top !== window) return;
 
   function make(tag, className, parent) {
@@ -130,14 +131,22 @@
       put(about, "That didn’t go through. Try again.");
     });
   }
+  // The Devices page can refresh a screen. Touchscreens also refresh by themselves once the server has a new version.
+  function renew(reply) {
+    var newer = reply.touch && version && reply.version && reply.version !== version, at = document.activeElement;
+    version = version || reply.version || "";
+    if (going || !(reply.refresh || newer) || reply.call || (at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName))) return;
+    going = true;
+    window.location.reload();
+  }
   function look() {
-    var query = "?at=" + new Date().getTime();
+    var query = "?at=" + new Date().getTime() + "&page=" + page;
     clearTimeout(timer);
     if (app.id) query += "&app=" + encodeURIComponent(app.id) + "&name=" + encodeURIComponent(app.name || "");
     if (document.hidden) query += "&hidden=1";
     send("GET", "/api/calls" + query, null, function (status, reply) {
       // If the server is busy or restarting, keep what is on the screen.
-      if (status === 200 && reply) show(reply);
+      if (status === 200 && reply) { show(reply); renew(reply); }
       clearTimeout(timer);
       timer = setTimeout(look, 1000 * (status === 200 && reply ? reply.every : status === 404 ? 60 : 5));
     });

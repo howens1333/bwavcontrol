@@ -37,6 +37,34 @@ OLD="$(systemctl show -p MainPID --value avcontrol@kids)"
 curl -s -X POST -H 'X-AVControl: 1' -H 'Content-Type: application/json' -H "X-AVControl-Admin: $TOKEN" -d '{}' $K/api/room/admin/restart >/dev/null; sleep 4
 wait_for $K/api/room && [ "$(systemctl show -p MainPID --value avcontrol@kids)" != "$OLD" ] && ok "the Restart button works" || fail "the Restart button works"
 
+# The Devices page's buttons: the server asks, a root service does it
+ask() { # what
+  local P; P="$(curl -s -X POST -H 'X-AVControl: 1' -H 'Content-Type: application/json' -d '{"pin":"2468"}' $A/api/pin | python3 -c 'import json,sys; print(json.load(sys.stdin)["pass"])')"
+  curl -s -X POST -H 'X-AVControl: 1' -H 'Content-Type: application/json' -H "X-AVControl-Pass: $P" -d "{\"do\": \"$1\"}" $A/api/server/do | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["job"]["id"] if "job" in r else r)'
+}
+finished() { # id -> how it ended
+  for _ in $(seq 1 180); do
+    S="$(curl -s -m 5 $A/api/server | python3 -c 'import json,sys; j=json.load(sys.stdin)["job"] or {}; print(j["state"], j["message"]) if j.get("id") == sys.argv[1] and j["state"] != "working" else None' "$1" 2>/dev/null || true)"
+    [ -n "$S" ] && [ "$S" != None ] && { echo "$S"; return; }; sleep 0.5
+  done; echo "never finished"
+}
+curl -s $A/api/server | python3 -c 'import json,sys; c=json.load(sys.stdin); print(c); assert c["helper"] and c["linux"] and c["pin"] and c["uptime"] and not c["address"].startswith("127.")' && ok "the Server card knows this computer" || fail "server card"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-AVControl: 1' -H 'Content-Type: application/json' -d '{"do":"restart kids"}' $A/api/server/do)" = 401 ] && ok "restarting needs the PIN" || fail "restarting needs the PIN"
+for r in kids auditorium; do
+  OLD="$(systemctl show -p MainPID --value avcontrol@$r)"; R="$(finished "$(ask "restart $r")")"
+  [ "$R" = "done " ] && [ "$(systemctl show -p MainPID --value avcontrol@$r)" != "$OLD" ] && ok "the page restarts: $r" || { sudo journalctl --no-pager -n 30 -o cat -u avcontrol-helper; fail "the page restarts $r: $R"; }
+done
+for _ in 1 2 3 4 5 6 7; do R="$(finished "$(ask "restart kids")")"; done
+[ "$R" = "done " ] && systemctl is-active -q avcontrol-helper.path && ok "and again and again" || fail "again and again: $R"
+R="$(finished "$(ask "restart companion")")"; case "$R" in failed*) ok "what can't be restarted says so";; *) fail "missing Companion: $R";; esac
+sudo mkdir -p /opt/fakecompanion; printf '[Service]\nExecStart=/usr/bin/python3 -m http.server 8000 -d /opt/fakecompanion\n' | sudo tee /etc/systemd/system/companion.service >/dev/null; sudo systemctl daemon-reload
+curl -s $A/api/server >/dev/null; sleep 1
+curl -s $A/api/server | grep -q '"up": false' && R="$(finished "$(ask "restart companion")")" && [ "$R" = "done " ] && sleep 4 && curl -s $A/api/server >/dev/null && sleep 1 && curl -s $A/api/server | grep -q '"up": true' && ok "Companion is started from the page" || fail "start Companion: $R"
+sudo systemctl stop companion; sudo rm /etc/systemd/system/companion.service; sudo systemctl daemon-reload
+sudo -u avcontrol bash -c 'echo "{\"id\": \"0123456789abcdef\", \"do\": \"restart ssh\"}" > /var/lib/avcontrol/auditorium/ask.json'; sleep 3
+sudo test ! -e /var/lib/avcontrol/auditorium/ask.json && ! grep -q 0123456789abcdef /run/avcontrol/job.json && ok "anything else is thrown away" || fail "odd requests"
+sudo -u avcontrol bash -c 'echo x > /run/avcontrol/job.json' 2>/dev/null && fail "the server can't fake how it went" || ok "the server can't fake how it went"
+
 # A room's data from its Mac
 T="$(mktemp -d)"; mkdir "$T/data"; echo '{"room": "kids", "welcomeTitle": "It'"'"'s Sunday"}' > "$T/settings.json"
 echo '{"mixer": "demo", "contact": "Pat, 555-0100"}' > "$T/data/kids_room.json"; tar -czf /tmp/kids.tgz -C "$T" settings.json data

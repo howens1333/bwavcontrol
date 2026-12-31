@@ -3,7 +3,7 @@
 
     python3 macos/tests/test_kids_calls.py          (ports 8080 and 18081 must be free)
 
-It plays several screens, so a Mac first needs: sudo ifconfig lo0 alias 127.0.0.2 (and .3, .9)
+It plays several screens, so a Mac first needs: sudo ifconfig lo0 alias 127.0.0.2 (and .3, .4, .5, .9)
 """
 import http.client
 import json
@@ -86,7 +86,7 @@ def main():
         check("nothing about calls until it is set up", room()["can"] == "off" and room()["state"] == "" and ask()[0] == 503)
 
         # ---- choosing screens
-        check("a new screen gets nothing", screen(booth) == {"on": False, "every": 30, "call": None, "told": None}, screen(booth))
+        check("a new screen gets nothing", screen(booth) == {"on": False, "every": 5, "call": None, "told": None, "version": "dev", "touch": False, "refresh": False}, screen(booth))
         screen(stage), app()
         check("screens are listed, all off", {s["id"] for s in listing()["screens"]} == {"at-" + booth, "at-" + stage, "app-" + mac} and not any(s["on"] for s in listing()["screens"]), listing())
         check("the Mac app goes by its own name", row("app-" + mac)["label"] == "Booth Mac")
@@ -106,6 +106,22 @@ def main():
         check("another website can't change it", call(8080, "POST", "/api/calls/screens", setup, X_AVControl="", X_AVControl_Unlock=unlock)[0] == 403)
         check("it saves", save(dict(setup, address="http://127.0.0.1:18081/"))[1]["address"] == "127.0.0.1:18081")
         check("the rooms connect", until(lambda: listing()["link"] == "ok" and room()["can"] == "ready"), (listing(), room()))
+
+        # ---- touchscreens: added by address, refreshed from the Devices page
+        panel, page = {"User-Agent": "Mozilla/5.0 (Linux; Android 5.1; Crestron)"}, lambda n, **h: call(8080, "GET", "/api/calls?page=" + n, source="127.0.0.4", **h)[1]
+        added = dict(setup["screens"], **{"at-127.0.0.4": {"name": "Lobby", "kind": "Touchscreen", "on": False}, "at-127.0.0.5": {"name": "Gone", "kind": "Touchscreen"}})
+        check("an address that can't exist is refused", save(dict(setup, screens={"at-1.2.3": {}}))[0] == 400 and save(dict(setup, screens={"at-300.1.1.1": {}}))[0] == 400)
+        check("a touchscreen can be added before it is on", save(dict(setup, screens=added))[0] == 200 and row("at-127.0.0.4")["kind"] == "Touchscreen" and not row("at-127.0.0.4")["awake"])
+        check("one that is on the network but not showing Control is noticed", until(lambda: row("at-127.0.0.4")["network"] is True, 15), row("at-127.0.0.4"))
+        refresh = lambda key, **h: call(8080, "POST", "/api/calls/refresh", {"id": key}, **h)
+        check("refreshing needs the PIN", refresh("at-127.0.0.4")[0] == 401)
+        check("one that is off can't be refreshed", refresh("at-127.0.0.4", X_AVControl_Unlock=unlock)[0] == 400 and refresh("at-9.9.9.9", X_AVControl_Unlock=unlock)[0] == 400 and refresh(5, X_AVControl_Unlock=unlock)[0] == 400)
+        check("it stays a touchscreen whatever its browser says", page("one")["refresh"] is False and row("at-127.0.0.4")["kind"] == "Touchscreen" and page("one")["touch"] is True)
+        check("refreshing tells that screen only", refresh("at-127.0.0.4", X_AVControl_Unlock=unlock)[0] == 200 and page("one")["refresh"] is True and screen(booth)["refresh"] is False and row("at-127.0.0.4")["refresh"] == "going")
+        check("it's done once the page is a new one", page("two")["refresh"] is False and row("at-127.0.0.4")["refresh"] == "done" and page("two")["refresh"] is False)
+        check("a page from before this version says so", call(8080, "GET", "/api/calls", source="127.0.0.4")[0] == 200 and "Reload it once" in refresh("at-127.0.0.4", X_AVControl_Unlock=unlock)[1]["message"])
+        check("a Crestron is a touchscreen without being added", call(8080, "GET", "/api/calls", source="127.0.0.5", **panel)[1]["touch"] is True)
+        check("back to two screens", save(setup)[0] == 200)
 
         # ---- a call
         check("an unknown reason is refused", ask("pizza")[0] == 400 and ask("test")[0] == 400 and ask("sound")[0] == 400)

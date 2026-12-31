@@ -14,35 +14,44 @@
 <link rel="stylesheet" href="components.css?v=20261223-5">
 <link rel="stylesheet" href="home-look.css?v=20261223-6">
 <link rel="stylesheet" href="desktop.css?v=20261223-5">
-<link rel="stylesheet" href="devices.css?v=3">
-<script src="desktop.js?v=20261228-1"></script>
+<link rel="stylesheet" href="devices.css?v=4">
+<script src="desktop.js?v=20261231-1"></script>
 </head>
 <body class="devices-page hl" data-page="devices">
 <div class="app">
   <header class="bar home">
     <img class="home-mark" src="/assets/crosspoint-white-mark-only.png" alt="Crosspoint">
     <h1 class="page-title">Devices</h1>
-    <div class="clock">
-      <div class="clock-time" id="clockTime">--:--</div>
-      <div class="clock-date" id="clockDate"></div>
+    <div class="menu-spot">
+      <button type="button" class="icon-btn" id="menuButton" title="Settings" aria-label="Device settings" aria-expanded="false" aria-controls="menu"></button>
+      <div class="menu" id="menu" hidden>
+        <button type="button" id="menuTest">Send a test alert</button>
+        <button type="button" id="menuKids">Kids Room address</button>
+        <button type="button" id="menuCheck" hidden>Check for updates</button>
+      </div>
     </div>
   </header>
 
   <main>
-    <section class="hl-card" id="calls">
-      <div class="list-head calls-head"><div><p class="hl-label">Alerts</p><h2 class="hl-title">Screens and Macs</h2></div>
-        <button type="button" class="hl-btn small" id="callsTest" disabled>Send a test alert</button></div>
-      <p class="note" id="callsNote" role="status"></p>
-      <div id="screens"></div>
-      <div class="screen"><label for="callsAddress">Kids Room address<small id="callsLink"></small></label><input type="text" id="callsAddress" placeholder="192.168.1.50" autocomplete="off" spellcheck="false" maxlength="100"></div>
-      <p class="quiet">When the Kids Room calls for help, screens with alerts on show it across the top, and Macs with the Control app get a notification while Control is open. Give each touchscreen a reserved address in the router, so it stays the same screen here.</p>
+    <p class="note" id="note" role="alert" hidden></p>
+    <section class="hl-card update" id="update" aria-live="polite" hidden></section>
+    <section class="hl-card" id="server">
+      <div class="card-head"><h2>Server</h2><p id="about"></p></div>
+      <div id="serverRows"></div>
     </section>
-    <section class="hl-card">
-      <div class="list-head"><div><p class="hl-label">Sound meter, ATEM and REAPER</p><h2 class="hl-title" id="heading">Shared devices</h2></div></div>
-      <p class="note" id="note" role="status"></p>
-      <div class="rows" id="rows"></div>
-      <p class="quiet">Plug a sound meter or the ATEM into any Mac with Control. On that Mac, choose <b>Devices on This Mac…</b> in the Control menu and turn on sharing.</p>
-    </section>
+    <div class="columns">
+      <section class="hl-card" id="screens">
+        <div class="card-head"><h2>Touchscreens</h2><button type="button" class="icon-btn" id="addScreen" title="Add a touchscreen" aria-label="Add a touchscreen" aria-expanded="false"></button></div>
+        <div id="screenForm"></div>
+        <div id="screenRows"></div>
+      </section>
+      <section class="hl-card" id="macs">
+        <div class="card-head"><h2>Macs</h2><button type="button" class="icon-btn" id="addMac" title="Add a Mac" aria-label="Add a Mac" aria-expanded="false"></button></div>
+        <div id="macForm"></div>
+        <div id="macRows"></div>
+      </section>
+    </div>
+    <details class="others" id="others" hidden><summary></summary><section class="hl-card"><div id="otherRows"></div></section></details>
   </main>
 </div>
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -55,7 +64,6 @@
 <script src="ui.js?v=20261222-1"></script>
 <script>AV.initHeader();</script>
 <script src="pin.js?v=20261222-30"></script>
-<script src="devices.js?v=3"></script>
-<script src="devices-calls.js?v=2"></script>
+<script src="devices.js?v=4"></script>
 </body>
 </html>
