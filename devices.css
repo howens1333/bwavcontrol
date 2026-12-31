@@ -17,3 +17,6 @@
 .screen label:not([for]) { display:flex; align-items:center; gap:10px; cursor:pointer; } .screen input[type=checkbox] { width:22px; height:22px; margin:0; accent-color:#5a86d6; }
 .quiet { flex:none; padding-top:18px; color:#a5acb7; font-size:14px; line-height:1.45; } .quiet b { color:#c3c9d2; font-weight:600; }
 .devices-page :focus-visible { outline:2px solid #9bbfff; outline-offset:2px; }
+.screen small + small { margin-top:3px; }
+.group { margin:22px 0 0; color:#a5acb7; font-size:14px; font-weight:600; } .empty { padding:14px 0 18px; border-bottom:1px solid rgba(255,255,255,.055); color:#c3c9d2; font-size:16px; line-height:1.45; }
+.calls-head { gap:20px; } .calls-head .hl-btn { flex:none; }

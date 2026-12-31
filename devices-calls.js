@@ -1,4 +1,4 @@
-/* Devices page: which screens get calls for help from the Kids Room (kids_calls.py). */
+/* Devices page: the screens and Macs, and which get alerts (calls for help from the Kids Room, kids_calls.py). */
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -30,17 +30,32 @@
     change(next);
     return send("/api/calls/screens", next);
   }
+  const APP = "Control app";
+  const GROUPS = [["Touchscreens", s => s.kind === "Touchscreen" || s.kind === "iPad"], ["Macs with the Control app", s => s.kind === APP], ["Other browsers", () => true]];
   function row(s) {
     const name = make("input", { type: "text", maxLength: 30, value: s.name, placeholder: s.label });
     name.setAttribute("aria-label", "Name for " + s.label);
+    name.onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
     name.onchange = () => save(n => { n.screens[s.id] = { name: name.value, on: s.on }; });
     const on = make("input", { type: "checkbox", checked: s.on });
     on.onchange = () => save(n => { n.screens[s.id] = { name: name.value, on: on.checked }; });
-    const about = [s.kind, s.address, s.awake ? "Open now" : "Not open"].filter(Boolean).join(" · ");
-    const line = make("div", { className: "screen" }, make("div", {}, name, make("small", { textContent: about, className: s.on && !s.awake ? "bad" : "" })),
-      make("label", {}, on, "Gets calls"));
+    const app = s.kind === APP, blocked = app && s.on && s.awake && s.notify === "blocked";
+    const about = [app ? "" : s.kind, s.address, s.awake ? "Online" : app ? "Control isn’t open" : "Not showing Control"].filter(Boolean).join(" · ");
+    const first = make("div", {}, name, make("small", { textContent: about, className: s.on && !s.awake ? "bad" : s.awake ? "good" : "" }));
+    if (blocked) first.append(make("small", { className: "bad", textContent: "Notifications are blocked. On that Mac, allow Control in System Settings, Notifications." }));
+    const line = make("div", { className: "screen" }, first, make("label", {}, on, app ? "Notifications" : "Show alerts"));
     line.append(s.awake ? make("span", {}) : make("button", { type: "button", className: "hl-btn small", textContent: "Remove", onclick: () => save(n => { delete n.screens[s.id]; }) }));
     return line;
+  }
+  function groups(screens) {
+    let left = screens;
+    return GROUPS.flatMap(([title, fits], i) => {
+      const mine = left.filter(fits);
+      left = left.filter(s => !mine.includes(s));
+      if (!mine.length && i) return [];
+      return [make("h3", { className: "group", textContent: title }), ...(mine.length ? mine.map(row)
+        : [make("p", { className: "empty", textContent: "None yet. Open " + location.origin + " on a touchscreen, and it appears here within a minute." })])];
+    });
   }
   function show(reply, always) {
     const text = JSON.stringify(reply);
@@ -53,7 +68,7 @@
     const [words, kind] = LINK[reply.link] || LINK.unset;
     $("callsLink").textContent = words;
     $("callsLink").className = kind;
-    $("screens").replaceChildren(...reply.screens.map(row));
+    $("screens").replaceChildren(...groups(reply.screens));
     $("callsTest").disabled = !reply.screens.some(s => s.on);
   }
   $("callsAddress").onchange = () => save(n => { n.address = $("callsAddress").value; });

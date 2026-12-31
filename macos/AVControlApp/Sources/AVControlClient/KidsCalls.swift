@@ -9,7 +9,7 @@ import UserNotifications
 /// open, even with its window closed or behind others.
 @MainActor
 final class KidsCalls: NSObject, ObservableObject {
-    enum Permission { case unknown, allowed, blocked }
+    enum Permission: String { case unknown, allowed, blocked }        // the words kids_calls.py uses
 
     /// Whether the server sends this Mac calls.
     @Published private(set) var isOn = false
@@ -75,7 +75,8 @@ final class KidsCalls: NSObject, ObservableObject {
     private func look() async -> Double {
         guard let server, var parts = URLComponents(url: server, resolvingAgainstBaseURL: false) else { return 60 }
         parts.path = "/api/calls"
-        parts.queryItems = [URLQueryItem(name: "app", value: identifier), URLQueryItem(name: "name", value: name)]
+        parts.queryItems = [URLQueryItem(name: "app", value: identifier), URLQueryItem(name: "name", value: name),
+                            URLQueryItem(name: "notify", value: permission.rawValue)]
         guard let url = parts.url else { return 60 }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
         guard let (data, response) = try? await URLSession.shared.data(for: request) else { return 5 }
@@ -142,6 +143,17 @@ final class KidsCalls: NSObject, ObservableObject {
     }
 
     // MARK: - Permission
+
+    /// From this Mac's own window, to see that notifications work here without calling anybody.
+    func tryNotification() async {
+        await askPermission()
+        guard permission == .allowed else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Notifications work on this Mac"
+        content.body = "Calls for help from the Kids Room will look like this."
+        content.sound = .default
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "try", content: content, trigger: nil))
+    }
 
     private func askPermission() async {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])

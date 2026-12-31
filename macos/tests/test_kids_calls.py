@@ -90,6 +90,10 @@ def main():
         screen(stage), app()
         check("screens are listed, all off", {s["id"] for s in listing()["screens"]} == {"at-" + booth, "at-" + stage, "app-" + mac} and not any(s["on"] for s in listing()["screens"]), listing())
         check("the Mac app goes by its own name", row("app-" + mac)["label"] == "Booth Mac")
+        call(8080, "GET", "/api/calls?notify=blocked&app=" + mac)
+        check("a Mac says whether notifications are allowed", row("app-" + mac)["notify"] == "blocked" and row("at-" + booth)["notify"] == "")
+        call(8080, "GET", "/api/calls?notify=%3Cb%3E&app=" + mac)
+        check("only in words we know", row("app-" + mac)["notify"] == "blocked")
         call(8080, "GET", "/api/calls?hidden=1", source="127.0.0.9")
         check("a tab nobody can see isn't listed", row("at-127.0.0.9") is None)
         setup = {"address": "127.0.0.1:18081", "screens": {"at-" + booth: {"name": "Booth left", "on": True}, "app-" + mac: {"name": "", "on": True}}}
@@ -172,6 +176,7 @@ def main():
         hall_server = down()
         until(lambda: answers(8080, "/api/calls/screens"), 15)
         check("the chosen screens survive a restart", row("at-" + booth)["on"] and row("at-" + booth)["name"] == "Booth left" and row("at-" + stage) is None)
+        check("a Mac that is closed is still listed as one", row("app-" + mac)["kind"] == "Control app" and not row("app-" + mac)["awake"], row("app-" + mac))
         time.sleep(3)
         check("no open screen means nobody is listening", room()["can"] == "lost", room())
         check("a waiting call comes through after a restart", until(lambda: (screen(booth)["call"] or {}).get("reason") == "No sound from the microphone") and until(lambda: room()["state"] == "sent"))

@@ -69,8 +69,8 @@ connection to Manually (10.101.90.50, mask 255.255.0.0, no router), then enter t
 **Calls for help** (`kids_calls.py`): the Help page's button reaches chosen screens in the Auditorium.
 The Auditorium's server connects to the Kids Room's, never the other way, so only the Kids router
 needs an opening: forward port 8080 to the Kids Mac, for the Auditorium router's address only.
-Then in the Auditorium open **Devices**, enter the Kids router's address, and switch on the
-screens that should get calls. All are off at first. Test with `python3 macos/tests/test_kids_calls.py`.
+Then in the Auditorium open **Devices**, enter the Kids router's address under **Alerts**, and switch on
+**Show alerts** for touchscreens and **Notifications** for Macs with the Control app. All are off at first. Test with `python3 macos/tests/test_kids_calls.py`.
 
 Downstairs answers **Will be up soon** or **Suggest a fix** (pick one or type it). A fix goes to the touchscreen,
 which answers **Resolved** or **Still need help**; the second calls again and says what was already tried.

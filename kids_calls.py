@@ -56,6 +56,8 @@ SEEN_SECONDS = 5 * 60           # how long the Kids Room shows that someone answ
 AWAKE_SECONDS = 40              # a screen that hasn't asked for this long isn't showing anything
 TOLD_SECONDS = 8                # how long the other screens show who answered
 MAX_SCREENS = 100
+KINDS = ("Touchscreen", "Control app", "iPad", "iPhone", "Mac", "Computer", "Screen", "Browser on the server’s Mac")
+NOTIFY = ("allowed", "blocked", "unknown")      # whether macOS lets the Control app show notifications
 
 _lock = threading.RLock()
 
@@ -186,6 +188,8 @@ def _clean(data):
         if not _ID.match(key) or not isinstance(item, dict):
             raise ValueError("That request isn't readable.")
         screens[key] = {"name": _name(item.get("name", "")), "on": item.get("on") is True}
+        if item.get("kind") in KINDS:           # so a screen that is off still says what it is
+            screens[key]["kind"] = item["kind"]
     if len(screens) > MAX_SCREENS:
         raise ValueError("That's too many screens. Remove some first.")
     return {"address": address, "screens": screens}
@@ -321,7 +325,7 @@ def _who(handler, app, name=""):
 
 def _label(key):
     item, seen = _config["screens"].get(key) or {}, _here.get(key) or {}
-    return item.get("name") or seen.get("name") or seen.get("kind") or "A screen"
+    return item.get("name") or seen.get("name") or seen.get("kind") or item.get("kind") or "A screen"
 
 
 def _screen(handler):
@@ -332,7 +336,8 @@ def _screen(handler):
         if "hidden" not in query:               # a tab nobody can see doesn't count
             if key not in _here and len(_here) >= MAX_SCREENS:
                 del _here[min(_here, key=lambda k: _here[k]["at"])]
-            _here[key] = {"at": now, "kind": kind, "address": address, "name": _name(query.get("name", [""])[0])}
+            _here[key] = {"at": now, "kind": kind, "address": address, "name": _name(query.get("name", [""])[0]),
+                          "notify": next((n for n in query.get("notify", []) if n in NOTIFY), "") or (_here.get(key) or {}).get("notify", "")}
         on = bool((_config["screens"].get(key) or {}).get("on"))
         reply = {"on": on, "every": 3 if on else 10 if _config["address"] else 30, "call": None, "told": None}
         if on and _now:
@@ -350,7 +355,8 @@ def _listing():
         rows = []
         for key in keys:
             item, seen = _config["screens"].get(key) or {}, _here.get(key) or {}
-            rows.append({"id": key, "name": item.get("name", ""), "label": _label(key), "on": bool(item.get("on")), "kind": seen.get("kind", ""),
+            rows.append({"id": key, "name": item.get("name", ""), "label": _label(key), "on": bool(item.get("on")),
+                         "kind": seen.get("kind") or item.get("kind", ""), "notify": seen.get("notify", ""),
                          "address": seen.get("address") or (key[3:] if key.startswith("at-") else ""),
                          "awake": bool(seen) and now - seen["at"] < AWAKE_SECONDS})
         rows.sort(key=lambda r: (not r["on"], not r["awake"], r["label"].lower(), r["id"]))
@@ -406,6 +412,10 @@ def _save(handler, body):
     config = _clean(body)
     with _lock:
         moved = config["address"] != _config["address"]
+        for key, item in config["screens"].items():
+            kind = (_here.get(key) or {}).get("kind") or (_config["screens"].get(key) or {}).get("kind")
+            if kind:
+                item["kind"] = kind
         _store(config)
         for key in [k for k in _here if k not in config["screens"] and time.monotonic() - _here[k]["at"] > AWAKE_SECONDS]:
             del _here[key]                      # removed on the page

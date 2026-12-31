@@ -33,7 +33,7 @@
     shown = text;
     $("rows").replaceChildren(...reply.devices.map(row));
     const on = reply.devices.filter(d => d.online).length;
-    $("heading").textContent = on === 1 ? "1 Mac" : on + " Macs";
+    $("heading").textContent = on === 1 ? "1 Mac sharing" : on + " Macs sharing";
   }
   async function forget(mac) {
     if (!confirm("Remove " + mac.name + "? Its devices stop working here until it’s let in again.")) return;

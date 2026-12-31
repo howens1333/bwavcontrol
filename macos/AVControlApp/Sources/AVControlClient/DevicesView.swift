@@ -39,13 +39,15 @@ struct DevicesView: View {
                     LabeledContent("REAPER", value: sharing.host.reaper == .open ? "Open" : sharing.host.reaper == .closed ? "Installed, not open" : "Not installed")
                 }
             }
-            Section("Kids Room") {
-                LabeledContent("Calls for help", value: !calls.isOn ? "Off" : calls.permission == .blocked ? "Notifications are blocked" : "On")
+            Section("Alerts") {
+                LabeledContent("Kids Room calls for help", value: !calls.isOn ? "Off" : calls.permission == .blocked ? "Notifications are blocked" : "On")
                 if !calls.isOn {
-                    Text("Switch this Mac on in Control, on the Devices page.").font(.caption).foregroundStyle(.secondary)
-                } else if calls.permission == .blocked {
+                    Text("Turn on Notifications for this Mac in Control, on the Devices page.").font(.caption).foregroundStyle(.secondary)
+                }
+                if calls.permission == .blocked {
                     Text("Allow Control in System Settings › Notifications.").font(.caption).foregroundStyle(.orange)
                 }
+                Button("Try a Notification") { Task { await calls.tryNotification() } }
             }
             Section {
                 Toggle("Open Control at login", isOn: Binding(get: { atLogin }, set: setLogin))
