@@ -57,3 +57,7 @@ This app polls at 4 Hz and flags "not responding" after 4 failures.
 2. Whether the CM170 answers `A` exactly as the SE323 does (the repo's software is for the "323").
 3. Which HID interface macOS exposes first, if there are several.
 4. Whether macOS needs Input Monitoring permission for this interface.
+
+## 5. Seen on hardware
+* A stuck CM170 stays connected but stalls every feature report (`0xe0005000`, pipe stalled). Restarting the Mac doesn't
+  clear it. On a KVM's hub it took the keyboard and mouse down too. So `MeterMonitor` waits longer after each silent round.

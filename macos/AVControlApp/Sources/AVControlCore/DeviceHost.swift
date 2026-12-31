@@ -18,10 +18,10 @@ public final class DeviceHost: ObservableObject {
             case .live: return "Live"
             case .connecting: return "Connecting…"
             case .disconnected: return "Not plugged in"
-            case .notResponding: return "Not answering. Is it switched on?"
+            case .notResponding: return "Not answering. Plug it straight into the Mac"
             case .accessDenied: return "Blocked by macOS"
             case .error: return "Can’t be opened"
-            case .busy: return "Quit CM170 Meter to use it here"
+            case .busy: return "Quit the old CM170 app to use it here"
             }
         }
     }
@@ -39,7 +39,7 @@ public final class DeviceHost: ObservableObject {
     private var target: DeviceLink.Target?
     private var cancellables = Set<AnyCancellable>()
 
-    private static let oldApp = "local.cm170meter"
+    private static let oldApps = ["local.cm170meter", "com.howens1333.cm170monitor"]     // CM170 Meter, CM170 Monitor
     private let simulated = ProcessInfo.processInfo.environment["AVCONTROL_SIMULATE_METER"] == "1"
 
     public init() {
@@ -92,7 +92,7 @@ public final class DeviceHost: ObservableObject {
     private func tick() {
         reaper = Reaper.state
         // Two apps talking to the meter at once would garble both.
-        if !simulated, !NSRunningApplication.runningApplications(withBundleIdentifier: Self.oldApp).isEmpty {
+        if !simulated, Self.oldApps.contains(where: { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }) {
             stopMeter()
             meter = .busy
         } else if monitor == nil {

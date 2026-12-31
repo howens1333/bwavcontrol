@@ -22,7 +22,13 @@ public final class MeterMonitor {
     public struct Timing {
         public var pollInterval: TimeInterval = 0.25
         public var idleInterval: TimeInterval = 1.0      // nothing attached (hotplug also wakes us)
-        public var retryInterval: TimeInterval = 1.5     // after an open failure / no response
+        public var retryInterval: TimeInterval = 1.5     // after an open failure
+        /// Waits after a meter that is plugged in doesn't answer, longer each time. A CM170 whose USB is
+        /// stuck refuses everything, and asking nonstop can take down a hub or KVM it shares with a keyboard.
+        public var backoff: [TimeInterval] = [2, 5, 15, 30, 60]
+        /// Plugged back in within this long of the last change, it may be a flapping hub: keep waiting.
+        public var settleInterval: TimeInterval = 5
+        public var stopTimeout: TimeInterval = 0.5       // longest that stop() may hold up the app
         public var readTimeout: TimeInterval = 0.4
         public var maxConsecutiveFailures = 4
         public init() {}
@@ -42,6 +48,8 @@ public final class MeterMonitor {
     private var session: MeterSession?
     private var failures = 0
     private var generation = 0
+    private var silentRounds = 0            // times in a row that it was given up on
+    private var lastChange = Date.distantPast
     private var lastPublished: MeterState?
 
     public init(provider: HIDDeviceProvider, timing: Timing = Timing(), log: CM170Log? = nil) {
@@ -54,25 +62,51 @@ public final class MeterMonitor {
         queue.async {
             guard !self.running else { return }
             self.running = true
-            self.provider.onDevicesChanged = { [weak self] in self?.wake() }
+            self.provider.onDevicesChanged = { [weak self] in self?.devicesChanged() }
             self.provider.start()
             self.schedule(after: 0)
         }
     }
 
-    /// Synchronous so the device is closed before the process exits.
+    /// Waits for the device to be closed, so that it is before the process exits, but only briefly:
+    /// macOS can hold a USB request to a stuck meter for seconds, and this is called on the main thread.
+    /// The rest then finishes by itself.
     public func stop() {
-        queue.sync {
-            running = false
-            generation += 1
-            provider.onDevicesChanged = nil
-            closeSession()
-            provider.stop()
+        let done = DispatchSemaphore(value: 0)
+        queue.async {
+            self.running = false
+            self.generation += 1
+            self.provider.onDevicesChanged = nil
+            self.closeSession()
+            self.provider.stop()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + timing.stopTimeout)
+    }
+
+    private func devicesChanged() {
+        queue.async {
+            guard self.running else { return }
+            let now = Date(), settled = now.timeIntervalSince(self.lastChange) > self.timing.settleInterval
+            self.lastChange = now
+            if settled { self.silentRounds = 0 }        // somebody replugged it: try straight away
+            let waiting = self.silentRounds > 0 && self.provider.isDevicePresent
+            self.schedule(after: waiting ? self.pause : 0)
         }
     }
 
-    private func wake() {
-        queue.async { if self.running { self.schedule(after: 0) } }
+    private var pause: TimeInterval {
+        guard !timing.backoff.isEmpty else { return timing.retryInterval }
+        return timing.backoff[min(max(silentRounds, 1), timing.backoff.count) - 1]
+    }
+
+    /// Plugged in but silent: let go of it and wait, longer each time.
+    private func giveUpForNow() {
+        closeSession()
+        failures = 0
+        silentRounds += 1
+        publish(provider.isDevicePresent ? .notResponding : .disconnected)
+        schedule(after: provider.isDevicePresent ? pause : timing.idleInterval)
     }
 
     private func schedule(after delay: TimeInterval) {
@@ -113,7 +147,10 @@ public final class MeterMonitor {
                 schedule(after: timing.idleInterval)
                 return
             }
-            if case .live = lastPublished ?? .disconnected {} else { publish(.connecting) }
+            switch lastPublished ?? .disconnected {
+            case .live, .notResponding: break       // no flicker between the two on every retry
+            default: publish(.connecting)
+            }
             do {
                 let transport = try provider.openDevice()
                 session = MeterSession(transport: transport, readTimeout: timing.readTimeout, log: log)
@@ -138,24 +175,21 @@ public final class MeterMonitor {
         do {
             let reading = try session.readMeasurement()
             failures = 0
+            silentRounds = 0
             onReading?(reading)
             publish(.live(reading))
         } catch TransportError.disconnected {
             log?("disconnected during read")
-            closeSession()
-            failures = 0
-            publish(provider.isDevicePresent ? .notResponding : .disconnected)
-            schedule(after: timing.retryInterval)
+            giveUpForNow()
             return
         } catch {
             failures += 1
             log?("poll failed (\(failures)/\(timing.maxConsecutiveFailures)): \(error)")
-            if failures >= timing.maxConsecutiveFailures {
+            // One that has been silent before gets one try each time, not four.
+            if failures >= timing.maxConsecutiveFailures || silentRounds > 0 {
                 // Mirror the Windows app ("No Connection" after repeated failures),
                 // then drop the handle and reopen, which clears any wedged state.
-                closeSession()
-                publish(.notResponding)
-                schedule(after: timing.retryInterval)
+                giveUpForNow()
                 return
             }
         }

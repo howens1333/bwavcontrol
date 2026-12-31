@@ -16,9 +16,9 @@
   }
   const WHY = {
     disconnected: () => "No sound meter is plugged into a Mac with Control.", connecting: () => "Connecting to the meter…",
-    notResponding: where => "The meter" + where + " isn’t answering. Is it switched on?",
+    notResponding: where => "The meter" + where + " isn’t answering. Switch it on, and plug it straight into the Mac, not a hub or KVM.",
     accessDenied: where => "macOS is blocking the meter" + where + ". There, allow this app in System Settings, Privacy & Security, Input Monitoring, then plug the meter in again.",
-    busy: where => "CM170 Meter is still open" + where + ". Quit it, so Control can read the meter.",
+    busy: where => "An old CM170 app is still open" + where + ". Quit it, so Control can read the meter.",
     stale: where => "No recent reading from the meter" + where + ".", error: where => "The meter" + where + " can’t be opened. Unplug it and plug it back in."
   };
   let state = null, open = null;

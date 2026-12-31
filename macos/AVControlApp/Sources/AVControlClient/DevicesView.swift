@@ -8,7 +8,7 @@ struct DevicesView: View {
     @ObservedObject var sharing: DeviceSharing
     @ObservedObject var calls: KidsCalls
     @State private var pin = ""
-    @State private var atLogin = LaunchAtLogin.isEnabled
+    @State private var atLogin = false        // read when the window opens: asking macOS is slow, and this runs on every reading
     @State private var loginProblem: String?
 
     var body: some View {
@@ -24,6 +24,10 @@ struct DevicesView: View {
             if sharing.isOn, sharing.host.link == .connected {
                 Section("On this Mac") {
                     LabeledContent("Sound meter", value: sharing.host.level ?? sharing.host.meter.title).monospacedDigit()
+                    if sharing.host.meter == .notResponding {
+                        Text("Switch the meter off, take its batteries out for 30 seconds, then plug it straight into this Mac. On a hub or KVM, a stuck meter can stop the keyboard and mouse too.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                     if sharing.host.meter == .accessDenied {
                         Text("Allow Control in System Settings › Privacy & Security › Input Monitoring, then plug the meter in again.")
                             .font(.caption).foregroundStyle(.secondary)

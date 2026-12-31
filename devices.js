@@ -4,8 +4,8 @@
   const $ = id => document.getElementById(id);
   const make = (tag, props, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
   // [words, kind]. "none": nothing there. "bad": there, but something needs doing.
-  const METER = { live: ["Sending readings"], connecting: ["Connecting…"], disconnected: ["Not plugged in", "none"], notResponding: ["Plugged in, but not answering. Is it switched on?", "bad"],
-    accessDenied: ["Blocked. Allow it in System Settings, Privacy & Security, Input Monitoring", "bad"], busy: ["CM170 Meter is still open. Quit it", "bad"], error: ["Can’t be opened. Unplug it and plug it back in", "bad"] };
+  const METER = { live: ["Sending readings"], connecting: ["Connecting…"], disconnected: ["Not plugged in", "none"], notResponding: ["Plugged in, but not answering. Switch it on, and plug it straight into the Mac, not a hub or KVM", "bad"],
+    accessDenied: ["Blocked. Allow it in System Settings, Privacy & Security, Input Monitoring", "bad"], busy: ["An old CM170 app is still open. Quit it", "bad"], error: ["Can’t be opened. Unplug it and plug it back in", "bad"] };
   const PROGRAM = { live: ["Sending the picture"], starting: ["Starting…"], "no-device": ["Not plugged in", "none"], "no-video": ["Plugged in, but no picture", "bad"],
     "no-permission": ["Blocked. Allow it in System Settings, Privacy & Security, Camera", "bad"] };
   const REAPER = { open: ["Open"], closed: ["Installed, not open"], none: ["Not installed", "none"] };

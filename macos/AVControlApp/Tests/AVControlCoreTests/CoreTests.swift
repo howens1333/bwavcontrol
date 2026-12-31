@@ -256,3 +256,94 @@ final class RoomTests: XCTestCase {
         XCTAssertEqual(Room.auditorium.companionHost, ServerDefaults.companionHost)
     }
 }
+
+/// A CM170 whose USB is stuck: it is there and opens, but refuses every request (seen December 2026).
+private final class StuckMeter: HIDDeviceProvider, HIDTransport {
+    let reportSizes = HIDReportSizes.holtekDefault
+    var onDevicesChanged: (() -> Void)?
+    private let lock = NSLock()
+    private var opens = 0, requests = 0, present = true
+    private let holds: TimeInterval
+    private var working: HIDTransport?
+
+    init(holds: TimeInterval = 0) { self.holds = holds }
+    private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
+    var openCount: Int { locked { opens } }
+    var requestCount: Int { locked { requests } }
+    var isDevicePresent: Bool { locked { present } }
+    func set(present new: Bool) { locked { present = new }; onDevicesChanged?() }
+    func recover() { locked { working = SimulatedMeterTransport(levelTenths: { 700 }) } }
+
+    func start() { onDevicesChanged?() }
+    func stop() {}
+    func openDevice() throws -> HIDTransport { locked { opens += 1; return working ?? self } }
+    func sendFeatureReport(_ bytes: [UInt8]) throws {
+        locked { requests += 1 }
+        if holds > 0 { Thread.sleep(forTimeInterval: holds) }
+        throw TransportError.ioFailure(code: Int32(bitPattern: 0xE000_5000))
+    }
+    func sendOutputReport(_ bytes: [UInt8]) throws { throw TransportError.timeout }
+    func flushInputReports() {}
+    func receiveInputReport(timeout: TimeInterval) throws -> [UInt8] { throw TransportError.timeout }
+    func close() {}
+}
+
+final class StuckMeterTests: XCTestCase {
+    private func timing(_ backoff: [TimeInterval], settle: TimeInterval = 5) -> MeterMonitor.Timing {
+        var t = MeterMonitor.Timing()
+        t.pollInterval = 0.02; t.idleInterval = 0.05; t.retryInterval = 0.02
+        t.backoff = backoff; t.settleInterval = settle; t.stopTimeout = 0.3
+        return t
+    }
+
+    func testWaitsLongerEachTimeInsteadOfAskingNonstop() {
+        let meter = StuckMeter(), monitor = MeterMonitor(provider: meter, timing: timing([0.1, 0.3, 30]))
+        let silent = expectation(description: "says so"); silent.assertForOverFulfill = true    // once, without flickering
+        monitor.onStateChange = { if $0 == .notResponding { silent.fulfill() } }
+        monitor.start()
+        wait(for: [silent], timeout: 5)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(meter.openCount, 3)                  // at once, after 0.1 and after 0.3; then a long wait
+        XCTAssertLessThanOrEqual(meter.requestCount, 24)    // 4 polls, then 1 and 1, each tried 4 times
+        monitor.stop()
+    }
+
+    func testStoppingNeverHoldsUpTheApp() {
+        let meter = StuckMeter(holds: 2), monitor = MeterMonitor(provider: meter, timing: timing([1]))
+        monitor.start()
+        while meter.requestCount == 0 { Thread.sleep(forTimeInterval: 0.01) }
+        let started = Date()
+        monitor.stop()
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
+    }
+
+    func testPluggingItBackInTriesAtOnceAndRecovers() {
+        let meter = StuckMeter(), monitor = MeterMonitor(provider: meter, timing: timing([60], settle: 0.2))
+        let silent = expectation(description: "silent"), live = expectation(description: "live")
+        live.assertForOverFulfill = false
+        monitor.onStateChange = { if $0 == .notResponding { silent.fulfill() } }
+        monitor.onReading = { _ in live.fulfill() }
+        monitor.start()
+        wait(for: [silent], timeout: 5)
+        Thread.sleep(forTimeInterval: 0.3)
+        meter.set(present: false)
+        meter.recover()
+        Thread.sleep(forTimeInterval: 0.3)
+        meter.set(present: true)
+        wait(for: [live], timeout: 5)
+        monitor.stop()
+    }
+
+    func testAFlappingHubDoesNotCutTheWaitShort() {
+        let meter = StuckMeter(), monitor = MeterMonitor(provider: meter, timing: timing([60], settle: 5))
+        let silent = expectation(description: "silent")
+        monitor.onStateChange = { if $0 == .notResponding { silent.fulfill() } }
+        monitor.start()
+        wait(for: [silent], timeout: 5)
+        monitor.onStateChange = nil
+        for _ in 0..<5 { meter.set(present: false); Thread.sleep(forTimeInterval: 0.05); meter.set(present: true); Thread.sleep(forTimeInterval: 0.05) }
+        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertEqual(meter.openCount, 1)
+        monitor.stop()
+    }
+}
