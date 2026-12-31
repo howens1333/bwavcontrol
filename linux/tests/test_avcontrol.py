@@ -81,7 +81,12 @@ class Test(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("ONLINE"), "ONLINE=1 checks a real release")
     def test_a_real_release_is_accepted_and_a_changed_one_is_not(self):
-        version, url, signature = av.newest()
+        try:
+            version, url, signature = av.newest()
+        except av.Stop as stop:
+            if "still being built" in str(stop):
+                self.skipTest(str(stop))
+            raise
         source = av.download(url, signature, self.dir)
         self.assertTrue(os.path.exists(source + "/server.py"), version)
         with open(self.path("update.zip"), "r+b") as f:

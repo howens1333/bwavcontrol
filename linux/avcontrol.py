@@ -321,6 +321,8 @@ def newest():
         file = item.find("enclosure")
         version, url, signature = item.findtext(ns + "shortVersionString"), file.get("url"), file.get(ns + "edSignature")
     except (OSError, ET.ParseError, AttributeError) as exc:
+        if getattr(exc, "code", None) == 404:       # published, but GitHub hasn't finished building it
+            raise Stop("A new version is still being built. Try again in about 20 minutes.")
         raise Stop("Can't look for updates right now (%s)." % exc)
     if not version or not signature or not url.startswith(REPO + "/releases/download/"):
         raise Stop("The update list isn't readable.")
