@@ -679,8 +679,8 @@ def main(argv=None):
                 raise Stop("Didn't start: " + ", ".join(failed))
             status()
         elif a.command == "logs":
-            units = [x for r in ([a.room] if a.room else ROOMS) for x in ("-u", "avcontrol@" + r)]
-            os.execvp("journalctl", ["journalctl", "-n", "60", "-f", "-o", "cat"] + units)
+            which = [x for r in ([a.room] if a.room else ROOMS) for x in ("-u", "avcontrol@" + r)]
+            os.execvp("journalctl", ["journalctl", "-n", "60", "-f", "-o", "cat"] + which)
         else:
             status()
     except Stop as exc:
