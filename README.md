@@ -96,6 +96,7 @@ curl -fLO https://raw.githubusercontent.com/howens1333/bwavcontrol/main/linux/in
 
 - `avcontrol status` and `avcontrol logs`: what is running. `sudo avcontrol setup`: change rooms, PINs or logins.
 - `sudo avcontrol update`: the newest published version, only if it is signed like the Mac updates. If it doesn't start, the old one comes back.
+- Its name works too, with no port: `http://NAME.local`, where NAME is the computer's name (`avcontrol status` shows it). Macs, iPhones and iPads know such names; give touchscreens the number.
 - Or press **Update** on the Devices page. The server itself has no rights for that: it leaves a request that `avcontrol-helper` (root) accepts only if it's one of four fixed words.
 - `sudo avcontrol network`: gives a second network port 10.101.90.50 for the Kids Room's switch. Unplug the iMac from that switch first.
 - Moving a room from its Mac: run `linux/export-from-mac.command` there, then `sudo avcontrol import FILE` here.

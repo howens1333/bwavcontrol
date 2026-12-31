@@ -21,6 +21,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -60,6 +61,9 @@ ExecStart=/usr/bin/python3 -s /opt/avcontrol/current/server.py
 # Always: after a crash, and after the Restart button on the Admin page.
 Restart=always
 RestartSec=2
+# Port 80, so the address needs no :8080. Nothing else that root can do.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -231,8 +235,25 @@ def set_version(version):
         write_env(room, dict(read_env(room), AVCONTROL_VERSION=version))
 
 
-def units():
-    """Writes the services, so an update can also improve them."""
+def short_address(rooms):
+    """The Auditorium, or the only room, is also on port 80. Returns the rooms whose settings changed."""
+    changed = []
+    for room in rooms:
+        env, port = read_env(room), "80" if room == rooms[0] else ""
+        if env.get("AVCONTROL_ALSO_PORT", "") != port:
+            write_env(room, dict(env, AVCONTROL_ALSO_PORT=port))
+            changed.append(room)
+    return changed
+
+
+def units(again=False):
+    """Writes the services, so an update can also improve them. again: restart rooms that need it."""
+    try:
+        with open(UNIT) as f:
+            same = f.read() == SERVICE
+    except OSError:
+        same = False
+    changed = short_address(installed())
     write(UNIT, SERVICE)
     write(HELPER + ".service", HELPER_SERVICE)
     write(HELPER + ".path", HELPER_PATH)
@@ -241,6 +262,8 @@ def units():
         run("systemctl", "enable", "--now", "avcontrol-helper.path")
     else:
         run("systemctl", "disable", "--now", "avcontrol-helper.path", check=False)
+    if again:
+        restart([r for r in (changed if same else installed()) if run("systemctl", "is-active", "avcontrol@" + r, check=False).strip() == "active"])
 
 
 def install_from(source, step=lambda n: None):
@@ -404,7 +427,7 @@ def update(first=False, step=lambda n: None):
     have = version_of(CURRENT)
     if not first and have and numbers(version) <= numbers(have):
         if installed():
-            units()
+            units(again=True)
         print("This is the newest version (%s)." % have)
         return have
     print("Getting version %s…" % version)
@@ -608,6 +631,8 @@ def status():
         if run("systemctl", "is-enabled", "avcontrol@" + room, check=False).strip() != "enabled":
             continue
         print("\n%s: %s" % (title, "running" if state == "active" and healthy(room, 3) else "NOT RUNNING (%s)" % state))
+        if room == installed()[0]:
+            print("  http://%s.local" % socket.gethostname().split(".")[0])
         for address in addresses():
             print("  http://%s:%d" % (address, port))
 
@@ -645,7 +670,7 @@ def main(argv=None):
         elif a.command == "update":
             update()
         elif a.command == "units":
-            units()
+            units(again=True)
         elif a.command == "helper":
             helper()
         elif a.command == "restart":

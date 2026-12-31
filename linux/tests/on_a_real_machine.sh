@@ -18,6 +18,10 @@ J
 sudo avcontrol setup --answers /tmp/answers.json
 [ "$(code $A/)" = 200 ] && ok "the Auditorium answers" || fail "the Auditorium answers"
 curl -s $K/api/room | grep -q '"title": "Kids Room"' && ok "the Kids Room answers" || fail "the Kids Room answers"
+[ "$(code http://127.0.0.1/devices.html)" = 200 ] && [ "$(code "http://$(hostname -s).local/devices.html")" = 200 ] && avcontrol status | grep -q "http://$(hostname -s).local" && ok "the Auditorium is at its name, with no port" || fail "port 80"
+[ "$(sudo grep -c ALSO_PORT /etc/avcontrol/kids.env)" = 0 ] && ok "only one room has port 80" || fail "only one room has port 80"
+sudo sed -i '/ALSO_PORT/d' /etc/avcontrol/auditorium.env; sudo sed -i '/CAP_NET/d' /etc/systemd/system/avcontrol@.service; sudo systemctl daemon-reload; sudo systemctl restart avcontrol@auditorium; wait_for $A/
+[ "$(code http://127.0.0.1/)" = 000 ] && sudo avcontrol units && wait_for http://127.0.0.1/ && ok "an older install gets it when it updates" || fail "older install gets port 80"
 [ "$(code $K/services.html)" = 404 ] && ok "the Kids Room serves nothing of the Auditorium's" || fail "rooms are separate"
 [ "$(timedatectl show -p Timezone --value)" = America/Chicago ] && ok "time zone" || fail "time zone"
 [ "$(sudo stat -c '%a %U' /etc/avcontrol/auditorium.env)" = "600 root" ] && ok "logins are private" || fail "logins are private"
@@ -85,5 +89,5 @@ python3 - <<'P'
 import json; a = json.load(open("/tmp/answers.json")); del a["rooms"]["auditorium"]; json.dump(a, open("/tmp/one.json", "w"))
 P
 sudo avcontrol setup --answers /tmp/one.json; sleep 1
-[ "$(code $A/)" = 000 ] && [ "$(code $K/api/room)" = 200 ] && ok "a room can be turned off" || fail "a room can be turned off"
+[ "$(code $A/)" = 000 ] && [ "$(code $K/api/room)" = 200 ] && [ "$(code http://127.0.0.1/api/room)" = 200 ] && ok "a room can be turned off" || fail "a room can be turned off"
 sudo journalctl --no-pager -o cat -u avcontrol@auditorium -u avcontrol@kids | grep -A12 Traceback && fail "no errors in the logs" || ok "no errors in the logs"

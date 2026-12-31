@@ -913,10 +913,25 @@ class KidsHandler(Handler):
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_HEAD = _room
 
 
+def also_listen(handler):
+    """The same server on port 80 too, so an address needs no :8080 (Linux version). Never stops the real one."""
+    extra = os.environ.get("AVCONTROL_ALSO_PORT", "")
+    if not extra.isdigit():
+        return
+    try:
+        second = ThreadingHTTPServer((HOST, int(extra)), handler)
+    except (OSError, OverflowError) as exc:
+        print(f"Can't also use port {extra}: {exc}")
+        return
+    threading.Thread(target=second.serve_forever, daemon=True).start()
+    print(f"Also on port {extra}")
+
+
 if __name__ == "__main__":
     if room.KIDS:
         httpd = ThreadingHTTPServer((HOST, PORT), KidsHandler)
         room.start()
+        also_listen(KidsHandler)
         print(f"AVControl {APP_VERSION}, {room.TITLE}, running at http://{HOST}:{PORT}")
         httpd.serve_forever()
 
@@ -933,5 +948,6 @@ if __name__ == "__main__":
 
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     kids_calls.begin()
+    also_listen(Handler)
     spl.start()                 # only once the port is ours, so two servers never record
     httpd.serve_forever()
