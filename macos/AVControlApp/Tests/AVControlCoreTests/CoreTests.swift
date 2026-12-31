@@ -335,7 +335,7 @@ final class StuckMeterTests: XCTestCase {
     }
 
     func testAFlappingHubDoesNotCutTheWaitShort() {
-        let meter = StuckMeter(), monitor = MeterMonitor(provider: meter, timing: timing([60], settle: 5))
+        let meter = StuckMeter(), monitor = MeterMonitor(provider: meter, timing: timing([600], settle: 600))
         let silent = expectation(description: "silent")
         monitor.onStateChange = { if $0 == .notResponding { silent.fulfill() } }
         monitor.start()

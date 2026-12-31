@@ -50,6 +50,7 @@ public final class MeterMonitor {
     private var generation = 0
     private var silentRounds = 0            // times in a row that it was given up on
     private var lastChange = Date.distantPast
+    private var quietUntil = Date.distantPast       // a silent meter is left alone until then, whatever wakes us
     private var lastPublished: MeterState?
 
     public init(provider: HIDDeviceProvider, timing: Timing = Timing(), log: CM170Log? = nil) {
@@ -89,9 +90,11 @@ public final class MeterMonitor {
             guard self.running else { return }
             let now = Date(), settled = now.timeIntervalSince(self.lastChange) > self.timing.settleInterval
             self.lastChange = now
-            if settled { self.silentRounds = 0 }        // somebody replugged it: try straight away
-            let waiting = self.silentRounds > 0 && self.provider.isDevicePresent
-            self.schedule(after: waiting ? self.pause : 0)
+            if settled {                                // somebody replugged it: try straight away
+                self.silentRounds = 0
+                self.quietUntil = .distantPast
+            }
+            self.schedule(after: 0)
         }
     }
 
@@ -105,6 +108,7 @@ public final class MeterMonitor {
         closeSession()
         failures = 0
         silentRounds += 1
+        quietUntil = Date().addingTimeInterval(pause)
         publish(provider.isDevicePresent ? .notResponding : .disconnected)
         schedule(after: provider.isDevicePresent ? pause : timing.idleInterval)
     }
@@ -145,6 +149,12 @@ public final class MeterMonitor {
                 failures = 0
                 publish(.disconnected)
                 schedule(after: timing.idleInterval)
+                return
+            }
+            let quiet = quietUntil.timeIntervalSince(started)
+            guard quiet <= 0 else {
+                publish(.notResponding)
+                schedule(after: quiet)
                 return
             }
             switch lastPublished ?? .disconnected {
