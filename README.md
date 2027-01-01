@@ -8,6 +8,8 @@ grid, announcements, cameras, sermon tools) and the two Mac apps around it:
 | **Control Server** (called AVControl before 1.5) | The one Mac that runs everything | Menu bar app that runs the server the touchscreens and other Macs open |
 | **Control** | Any other Mac in the booth | A normal app window onto Control Server. Finds it on the network by itself |
 
+What's planned but not built yet is in [NEXT.md](NEXT.md).
+
 ## Install Control Server
 
 Works on Apple Silicon and Intel, macOS 13 Ventura or newer.
